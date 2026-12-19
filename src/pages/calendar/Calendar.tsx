@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
 
 import CalendarGrid from '../../components/calendar/CalendarGrid';
 import EventCardList from '../../components/calendar/EventCardList';
 import Loading from '../../components/common/Loading';
 import { NAV_MENU_GROUPS } from '../../constants/navMenu';
+import { GetRoleAuthorization } from '../../functions/authFunctions';
 import {
   DateKey,
   addMonths,
@@ -155,8 +156,15 @@ const PreviewTitle = styled(H2)`
   margin-bottom: 12px;
 `;
 
+const AddButton = styled(ToolButton)`
+  font-weight: 700;
+`;
+
 const Calendar = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  // 총무 이상만 행사를 등록·수정·삭제한다
+  const { isAuthorizedOverSecretary: canManage } = GetRoleAuthorization();
 
   const today = getTodayKST(new Date());
 
@@ -178,11 +186,14 @@ const Calendar = () => {
 
   const selectDate = (date: DateKey) => go({ ...view, date }, false);
 
+  // 고른 날짜를 등록 폼의 시작 날짜로 넘긴다
+  const goCreate = () => navigate(view.date ? `/calendar/new?date=${view.date}` : '/calendar/new');
+
   const renderPreview = () => {
     if (!view.date) return <P color="grey3">날짜를 선택하면 그날의 일정을 볼 수 있어요.</P>;
     if (!data) return <Loading />;
     if (selectedMarks.length === 0) return <P color="grey3">이 날에는 일정이 없습니다.</P>;
-    return <EventCardList marks={selectedMarks} />;
+    return <EventCardList marks={selectedMarks} canManage={canManage} />;
   };
 
   return (
@@ -214,6 +225,11 @@ const Calendar = () => {
               ›
             </ToolButton>
           </MonthNav>
+          {canManage && (
+            <AddButton type="button" $active onClick={goCreate}>
+              + 행사 추가
+            </AddButton>
+          )}
         </Toolbar>
 
         <CalendarGrid
