@@ -4,7 +4,7 @@
 
 import { DateKey, addDays, formatTime, isValidDateKey, toDateKey } from './calendarDate';
 import { getLastDay } from './dayMarks';
-import { EventCategory, EventRequest } from '../../types/TypeEvent';
+import { CalendarEventDetail, EventCategory, EventRequest } from '../../types/TypeEvent';
 
 export const EVENT_NAME_MAX = 255;
 export const EVENT_LOCATION_MAX = 255;
@@ -27,17 +27,6 @@ export interface EventFormValues {
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
 
-// 수정 폼을 채우는 데 쓰는 값. name·category는 상세 응답에 아직 없어서 없을 수 있다
-export interface EventFormSource {
-  name?: string;
-  category?: EventCategory;
-  startsAt: string;
-  endsAt: string | null;
-  allDay: boolean;
-  location: string | null;
-  description?: string | null;
-}
-
 export const emptyEventForm = (startDate: DateKey | null): EventFormValues => ({
   name: '',
   category: '',
@@ -50,7 +39,8 @@ export const emptyEventForm = (startDate: DateKey | null): EventFormValues => ({
   description: '',
 });
 
-export const toEventForm = (source: EventFormSource): EventFormValues => {
+// 상세 응답으로 수정 폼을 채운다. name·category는 아직 상세에 없어서 비어 있을 수 있다
+export const toEventForm = (source: CalendarEventDetail): EventFormValues => {
   const { startsAt, endsAt, allDay } = source;
   const base: Pick<
     EventFormValues,

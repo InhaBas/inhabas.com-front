@@ -23,16 +23,14 @@ export interface CalendarEvent {
 }
 
 // 행사 상세(GET /events/:id). 월별 목록에 없는 안내를 준다.
-// id·name·category·color는 백엔드에 추가를 요청했고, 들어오기 전까지 응답에 없다
+// name·category는 백엔드에 추가를 요청했고, 들어오기 전까지 응답에 없다
 export interface CalendarEventDetail {
-  id?: number;
   name?: string;
   startsAt: string;
   endsAt: string | null;
   allDay: boolean;
   location: string | null;
   category?: EventCategory;
-  color?: string;
   description: string | null;
 }
 
