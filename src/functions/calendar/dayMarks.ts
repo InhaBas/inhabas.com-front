@@ -22,7 +22,10 @@ export const DAY_MARK_LABEL: Record<DayMarkType, string | null> = {
 };
 
 // 행사가 표시되는 마지막 날. endsAt은 포함하지 않으므로 자정에 끝나면 그 전날이다
-export const getLastDay = ({ startsAt, endsAt }: CalendarEvent): DateKey => {
+export const getLastDay = ({
+  startsAt,
+  endsAt,
+}: Pick<CalendarEvent, 'startsAt' | 'endsAt'>): DateKey => {
   if (!endsAt) return toDateKey(startsAt);
   const endDate = toDateKey(endsAt);
   return endsAt.slice(11, 19) === '00:00:00' ? addDays(endDate, -1) : endDate;
