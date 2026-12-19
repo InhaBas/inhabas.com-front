@@ -28,3 +28,7 @@ export const toCalendarParams = ({ month, date }: CalendarView) => {
   if (date) params.set('date', date);
   return params;
 };
+
+// 그 날짜를 고른 캘린더 주소
+export const toCalendarUrl = (date: DateKey) =>
+  `/calendar?${toCalendarParams({ month: toMonthKey(date), date })}`;

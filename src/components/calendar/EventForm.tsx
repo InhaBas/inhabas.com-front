@@ -1,6 +1,7 @@
-import { FormEvent, ReactNode, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import styled, { css } from 'styled-components';
 
+import EventFormField, { Hint } from './EventFormField';
 import { EVENT_CATEGORY_LABEL } from '../../constants/eventCategory';
 import {
   EVENT_DESCRIPTION_MAX,
@@ -17,24 +18,6 @@ const Form = styled.form`
   display: flex;
   flex-direction: column;
   gap: 20px;
-`;
-
-const Field = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-`;
-
-const FieldLabel = styled.label`
-  font-size: ${({ theme }) => theme.fontSize.sm};
-  font-weight: 700;
-  color: ${({ theme }) => theme.color.bk};
-`;
-
-const Required = styled.span`
-  margin-left: 2px;
-  color: ${({ theme }) => theme.color.red};
 `;
 
 const Row = styled.div`
@@ -89,26 +72,6 @@ const CheckLabel = styled.label`
   cursor: pointer;
 `;
 
-const Hint = styled.p`
-  margin: 0;
-  white-space: normal;
-  font-size: ${({ theme }) => theme.fontSize.xs};
-  color: ${({ theme }) => theme.color.grey3};
-`;
-
-const ErrorText = styled.p`
-  margin: 0;
-  white-space: normal;
-  font-size: ${({ theme }) => theme.fontSize.xs};
-  color: ${({ theme }) => theme.color.red};
-`;
-
-const FieldFooter = styled.div`
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-`;
-
 const Counter = styled(Hint)`
   flex-shrink: 0;
   margin-left: auto;
@@ -143,33 +106,6 @@ const ActionButton = styled.button<{ $primary?: boolean }>`
   }
 `;
 
-interface FieldBoxProps {
-  label: string;
-  htmlFor: string;
-  required?: boolean;
-  error?: string;
-  hint?: string;
-  // 도움말 줄 오른쪽에 붙는 내용 (글자 수 등)
-  aside?: ReactNode;
-  children: ReactNode;
-}
-
-const FieldBox = ({ label, htmlFor, required, error, hint, aside, children }: FieldBoxProps) => (
-  <Field>
-    <FieldLabel htmlFor={htmlFor}>
-      {label}
-      {required && <Required aria-hidden="true">*</Required>}
-    </FieldLabel>
-    {children}
-    {(error || hint || aside) && (
-      <FieldFooter>
-        {error ? <ErrorText role="alert">{error}</ErrorText> : hint && <Hint>{hint}</Hint>}
-        {aside}
-      </FieldFooter>
-    )}
-  </Field>
-);
-
 interface EventFormProps {
   initialValues: EventFormValues;
   submitLabel: string;
@@ -198,7 +134,7 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
 
   return (
     <Form onSubmit={handleSubmit} noValidate>
-      <FieldBox label="행사명" htmlFor="event-name" required error={errors.name}>
+      <EventFormField label="행사명" htmlFor="event-name" required error={errors.name}>
         <Control
           id="event-name"
           type="text"
@@ -207,9 +143,9 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
           $invalid={!!errors.name}
           onChange={(e) => set('name', e.target.value)}
         />
-      </FieldBox>
+      </EventFormField>
 
-      <FieldBox label="행사 종류" htmlFor="event-category" required error={errors.category}>
+      <EventFormField label="행사 종류" htmlFor="event-category" required error={errors.category}>
         <Select
           id="event-category"
           value={values.category}
@@ -223,7 +159,7 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
             </option>
           ))}
         </Select>
-      </FieldBox>
+      </EventFormField>
 
       <CheckLabel>
         <input
@@ -234,7 +170,7 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
         종일
       </CheckLabel>
 
-      <FieldBox
+      <EventFormField
         label={values.allDay ? '시작 날짜' : '시작'}
         htmlFor="event-start-date"
         required
@@ -259,9 +195,9 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
             />
           )}
         </Row>
-      </FieldBox>
+      </EventFormField>
 
-      <FieldBox
+      <EventFormField
         label={values.allDay ? '마지막 날' : '종료'}
         htmlFor="event-end-date"
         error={errors.endDate ?? errors.endTime}
@@ -291,9 +227,9 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
             />
           )}
         </Row>
-      </FieldBox>
+      </EventFormField>
 
-      <FieldBox label="장소" htmlFor="event-location" error={errors.location}>
+      <EventFormField label="장소" htmlFor="event-location" error={errors.location}>
         <Control
           id="event-location"
           type="text"
@@ -302,9 +238,9 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
           $invalid={!!errors.location}
           onChange={(e) => set('location', e.target.value)}
         />
-      </FieldBox>
+      </EventFormField>
 
-      <FieldBox
+      <EventFormField
         label="안내"
         htmlFor="event-description"
         error={errors.description}
@@ -322,7 +258,7 @@ const EventForm = ({ initialValues, submitLabel, pending, onSubmit, onCancel }: 
           $invalid={!!errors.description}
           onChange={(e) => set('description', e.target.value)}
         />
-      </FieldBox>
+      </EventFormField>
 
       <Actions>
         <ActionButton type="button" onClick={onCancel}>
