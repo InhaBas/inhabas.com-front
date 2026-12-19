@@ -10,11 +10,12 @@ import Loading from '../common/Loading';
 
 const EventEditForm = ({ id }: { id: number }) => {
   const navigate = useNavigate();
-  const { data, isFetchedAfterMount } = useQuery(eventQueries.detail(id));
+  const { data, isFetchedAfterMount, isError } = useQuery(eventQueries.detail(id));
   const mutation = useMutation(eventMutations.update());
 
-  // 수정은 전체 교체라서, 캐시에 남은 예전 상세로 폼을 채우지 않도록 새로 받은 뒤에 그린다
-  if (!data || !isFetchedAfterMount) return <Loading />;
+  // 수정은 전체 교체라서, 캐시에 남은 예전 상세로 폼을 채우지 않는다. 새로 받은 뒤에 그리고,
+  // 다시 받기에 실패하면 alert·이동은 handleApiError에 맡기고 스피너를 둔다
+  if (!data || !isFetchedAfterMount || isError) return <Loading />;
 
   // 상세 응답에 name·category가 없으면 받아 둔 월별 목록에서 채운다. 목록도 없으면 빈칸으로 두어
   // 필수 검증이 다시 입력하게 한다. 백엔드가 상세에 넣어 주면 상세 값을 그대로 쓴다

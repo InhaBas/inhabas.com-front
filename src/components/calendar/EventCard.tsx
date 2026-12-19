@@ -111,7 +111,7 @@ const EventCard = ({ event, mark, canManage }: EventCardProps) => {
   const descriptionId = `event-${event.id}-${mark}-description`;
 
   const handleDelete = () => {
-    if (!window.confirm(`'${event.name}' 행사를 정말로 삭제하시겠습니까?`)) return;
+    if (!window.confirm('정말로 삭제하시겠습니까?')) return;
     deleteMutation.mutate(event.id);
   };
 

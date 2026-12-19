@@ -28,7 +28,7 @@ const Title = styled(H2)`
 `;
 
 // /calendar/new, /calendar/:id/edit. 총무 이상만 쓸 수 있다.
-// 비로그인은 App.tsx가 막고(화이트리스트 밖), 권한이 없으면 캘린더로 돌려보낸다
+// 비로그인은 App.tsx가 막고(화이트리스트 밖), 권한이 없으면 이전 페이지로 돌려보낸다 (ROUTING.md 주의사항 3)
 const EventEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ const EventEditor = () => {
   useEffect(() => {
     if (!isDenied) return;
     alert('행사를 관리할 권한이 없습니다');
-    navigate('/calendar', { replace: true });
+    navigate(-1);
   }, [isDenied, navigate]);
 
   const eventId = id === undefined ? null : Number(id);
