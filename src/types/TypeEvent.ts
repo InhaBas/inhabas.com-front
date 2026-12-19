@@ -21,3 +21,30 @@ export interface CalendarEvent {
   // `#RRGGBB`
   color: string;
 }
+
+// 행사 상세(GET /events/:id). 월별 목록에 없는 안내를 준다.
+// id·name·category·color는 백엔드에 추가를 요청했고, 들어오기 전까지 응답에 없다
+export interface CalendarEventDetail {
+  id?: number;
+  name?: string;
+  startsAt: string;
+  endsAt: string | null;
+  allDay: boolean;
+  location: string | null;
+  category?: EventCategory;
+  color?: string;
+  description: string | null;
+}
+
+// 행사 등록·수정(POST /events, PUT /events/:id) 본문. 수정은 전체 교체라
+// 보내지 않은 장소·안내는 지워진다. 색은 서버가 category로 정한다
+export interface EventRequest {
+  name: string;
+  startsAt: string;
+  // 종일 행사면 마지막 날의 다음 날 00:00:00. 시간 지정 행사는 null이면 시작 시각에만 표시한다
+  endsAt: string | null;
+  allDay: boolean;
+  location: string | null;
+  category: EventCategory;
+  description: string | null;
+}
