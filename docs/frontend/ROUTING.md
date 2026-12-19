@@ -112,6 +112,8 @@ src/
 /introduce                # 동아리 소개
 /honor                    # 명예의 전당
 /calendar                 # 행사 캘린더 (비로그인 공개, 내비 메뉴는 출시 전까지 숨김)
+/calendar/new             # 행사 등록 (총무 이상, 권한은 페이지가 검사)
+/calendar/:id/edit        # 행사 수정 (총무 이상, 권한은 페이지가 검사)
 /myInfo                   # 내 정보
 /scholarship              # 장학금
 /*                        # HeaderTitleLayout 하위로 위임
