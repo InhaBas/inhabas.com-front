@@ -9,9 +9,6 @@ export type MonthKey = string;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KST = 'Asia/Seoul';
 
-// 주는 일요일에 시작하고, 그리드는 항상 6주다
-export const GRID_DAYS = 42;
-
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const toUTC = (date: DateKey) => {
@@ -50,47 +47,32 @@ export const addMonths = (month: MonthKey, months: number): MonthKey => {
 // 0 = 일요일
 export const dayOfWeek = (date: DateKey) => new Date(toUTC(date)).getUTCDay();
 
-export const startOfWeek = (date: DateKey): DateKey => addDays(date, -dayOfWeek(date));
-
 // to − from 일수
 export const diffDays = (from: DateKey, to: DateKey) =>
   Math.round((toUTC(to) - toUTC(from)) / DAY_MS);
 
+export const lastDayOfMonth = (month: MonthKey): DateKey =>
+  addDays(firstDayOfMonth(addMonths(month, 1)), -1);
+
 // ---- 그리드 ----
 
-// 그 달의 1일이 든 주의 일요일부터 42칸
-export const getGridDays = (month: MonthKey): DateKey[] => {
-  const first = startOfWeek(firstDayOfMonth(month));
-  return Array.from({ length: GRID_DAYS }, (_, i) => addDays(first, i));
-};
-
-// API 조회 범위는 그리드의 첫 칸과 마지막 칸이다
-export const getGridRange = (month: MonthKey) => {
-  const from = startOfWeek(firstDayOfMonth(month));
-  return { from, to: addDays(from, GRID_DAYS - 1) };
+// 그 달의 날짜만 주 단위(일요일 시작)로 채운다. 1일 앞과 말일 뒤의 빈 칸은 null이고,
+// 주 수는 달에 따라 4~6주다
+export const getGridDays = (month: MonthKey): (DateKey | null)[] => {
+  const first = firstDayOfMonth(month);
+  const leading = dayOfWeek(first);
+  const count = diffDays(first, lastDayOfMonth(month)) + 1;
+  const cells = Math.ceil((leading + count) / 7) * 7;
+  return Array.from({ length: cells }, (_, i) => {
+    const offset = i - leading;
+    return offset >= 0 && offset < count ? addDays(first, offset) : null;
+  });
 };
 
 // ---- 지금·오늘 (KST) ----
 
 export const getTodayKST = (now: Date): DateKey =>
   new Intl.DateTimeFormat('en-CA', { timeZone: KST }).format(now);
-
-// 지금을 API와 같은 형식(`YYYY-MM-DDTHH:mm:ss`, KST)으로. 문자열끼리 비교하려고 쓴다
-export const getNowKST = (now: Date): string => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: KST,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? '00';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}`;
-};
 
 // API 날짜·시각 문자열의 앞 10자를 날짜 키로 쓴다. new Date로 파싱하지 않는다
 export const toDateKey = (dateTime: string): DateKey => dateTime.slice(0, 10);

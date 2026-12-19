@@ -12,8 +12,6 @@ import {
   formatDateWithWeekday,
   formatMonth,
   getGridDays,
-  getGridRange,
-  getNowKST,
   getTodayKST,
   toMonthKey,
 } from '../../functions/calendar/calendarDate';
@@ -23,7 +21,6 @@ import {
   toCalendarParams,
 } from '../../functions/calendar/calendarParams';
 import { getDayMarks } from '../../functions/calendar/dayMarks';
-import { filterRecruiting } from '../../functions/calendar/recruitStatus';
 import { eventQueries } from '../../queries/event';
 import { Div } from '../../styles/assets/Div';
 import { H1, H2 } from '../../styles/assets/H';
@@ -150,11 +147,6 @@ const ToolButton = styled.button<{ $active?: boolean }>`
   }
 `;
 
-const Filter = styled.div`
-  display: flex;
-  gap: 6px;
-`;
-
 const Preview = styled.section`
   margin-top: 24px;
 `;
@@ -166,20 +158,16 @@ const PreviewTitle = styled(H2)`
 const Calendar = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // 모집 상태는 렌더할 때의 현재 시각으로 판정한다 (실시간 타이머 없음)
-  const now = new Date();
-  const today = getTodayKST(now);
-  const nowKST = getNowKST(now);
+  const today = getTodayKST(new Date());
 
   const view = parseCalendarParams(searchParams, today);
   const days = getGridDays(view.month);
-  const { data } = useQuery(eventQueries.list(getGridRange(view.month)));
+  const { data } = useQuery(eventQueries.list(view.month));
 
-  const events = data ? (view.recruitingOnly ? filterRecruiting(data, nowKST) : data) : [];
-  const dayMarks = getDayMarks(events);
+  const dayMarks = getDayMarks(data ?? [], view.month);
   const selectedMarks = view.date ? (dayMarks[view.date] ?? []) : [];
 
-  // 월 이동만 history에 쌓고, 날짜 선택과 필터 변경은 replace
+  // 월 이동만 history에 쌓고, 날짜 선택은 replace
   const go = (next: CalendarView, push: boolean) =>
     setSearchParams(toCalendarParams(next), { replace: !push });
 
@@ -188,29 +176,13 @@ const Calendar = () => {
 
   const goToday = () => go({ ...view, month: toMonthKey(today), date: today }, true);
 
-  // 앞뒤 달 칸을 누르면 그 달로 옮기고 그 날짜를 선택한다
-  const selectDate = (date: DateKey) => {
-    const month = toMonthKey(date);
-    go({ ...view, month, date }, month !== view.month);
-  };
-
-  const setRecruitingOnly = (recruitingOnly: boolean) => go({ ...view, recruitingOnly }, false);
+  const selectDate = (date: DateKey) => go({ ...view, date }, false);
 
   const renderPreview = () => {
-    // 백엔드에 행사 API가 아직 없다 (404). 다른 안내보다 먼저 보인다
-    if (data === null) return <P color="grey3">행사 일정을 준비하고 있어요</P>;
     if (!view.date) return <P color="grey3">날짜를 선택하면 그날의 일정을 볼 수 있어요.</P>;
     if (!data) return <Loading />;
-    if (selectedMarks.length === 0) {
-      return (
-        <P color="grey3">
-          {view.recruitingOnly
-            ? '이 날에는 모집 중인 행사가 없습니다.'
-            : '이 날에는 일정이 없습니다.'}
-        </P>
-      );
-    }
-    return <EventCardList marks={selectedMarks} nowKST={nowKST} />;
+    if (selectedMarks.length === 0) return <P color="grey3">이 날에는 일정이 없습니다.</P>;
+    return <EventCardList marks={selectedMarks} />;
   };
 
   return (
@@ -242,28 +214,9 @@ const Calendar = () => {
               ›
             </ToolButton>
           </MonthNav>
-          <Filter role="group" aria-label="모집 상태 필터">
-            <ToolButton
-              type="button"
-              aria-pressed={!view.recruitingOnly}
-              $active={!view.recruitingOnly}
-              onClick={() => setRecruitingOnly(false)}
-            >
-              전체
-            </ToolButton>
-            <ToolButton
-              type="button"
-              aria-pressed={view.recruitingOnly}
-              $active={view.recruitingOnly}
-              onClick={() => setRecruitingOnly(true)}
-            >
-              모집중
-            </ToolButton>
-          </Filter>
         </Toolbar>
 
         <CalendarGrid
-          month={view.month}
           days={days}
           today={today}
           selectedDate={view.date}
@@ -272,7 +225,7 @@ const Calendar = () => {
         />
 
         <Preview aria-live="polite">
-          {view.date && data !== null && (
+          {view.date && (
             <PreviewTitle fontSize="lg" fontWeight={700}>
               {formatDateWithWeekday(view.date)}
               {data && ` · ${selectedMarks.length}개`}

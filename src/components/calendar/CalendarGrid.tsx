@@ -2,11 +2,9 @@ import styled, { css } from 'styled-components';
 
 import {
   DateKey,
-  MonthKey,
   WEEKDAY_LABELS,
   dayOfWeek,
   formatDateWithWeekday,
-  toMonthKey,
 } from '../../functions/calendar/calendarDate';
 import { DAY_MARK_LABEL, DayMark, DayMarks } from '../../functions/calendar/dayMarks';
 import { media } from '../../styles/theme';
@@ -14,10 +12,8 @@ import { media } from '../../styles/theme';
 // 칸에 보이는 일정 최대 개수. 넘치면 +N
 const MAX_MARKS = 3;
 
-// 디자인 전 임시 색 (06 프로토타입). 신청 기간은 보라, 나머지 일정은 회색
-export const RECRUITMENT_LIGHT = '#efe8fb';
-const GENERAL_LIGHT = '#f0f0f3';
-const SELECTED_BG = RECRUITMENT_LIGHT;
+// 디자인 전 임시 색 (06 프로토타입). 행사 칩 색은 서버가 분류별로 주는 color를 쓴다
+const SELECTED_BG = '#efe8fb';
 const HOVER_BG = '#faf9fd';
 const SATURDAY = '#3b6fd8';
 
@@ -41,19 +37,34 @@ const Grid = styled.div`
   border-left: 1px solid ${({ theme }) => theme.color.border};
 `;
 
-const Cell = styled.button<{ $selected: boolean; $outside: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+const cellBox = css`
   box-sizing: border-box;
   min-width: 0;
   height: 104px;
+  border-right: 1px solid ${({ theme }) => theme.color.border};
+  border-bottom: 1px solid ${({ theme }) => theme.color.border};
+
+  ${media.mobile} {
+    height: 56px;
+  }
+`;
+
+// 그 달 밖의 빈 칸
+const EmptyCell = styled.div`
+  ${cellBox}
+  background: ${({ theme }) => theme.color.wh};
+`;
+
+const Cell = styled.button<{ $selected: boolean }>`
+  ${cellBox}
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 4px;
   overflow: hidden;
-  border: none;
-  border-right: 1px solid ${({ theme }) => theme.color.border};
-  border-bottom: 1px solid ${({ theme }) => theme.color.border};
+  border-top: none;
+  border-left: none;
   background: ${({ $selected, theme }) => ($selected ? SELECTED_BG : theme.color.wh)};
   font: inherit;
   text-align: left;
@@ -68,22 +79,13 @@ const Cell = styled.button<{ $selected: boolean; $outside: boolean }>`
     outline-offset: -2px;
   }
 
-  ${({ $outside }) =>
-    $outside &&
-    css`
-      & > *:last-child {
-        opacity: 0.45;
-      }
-    `}
-
   ${media.mobile} {
-    height: 56px;
     padding: 2px;
     align-items: center;
   }
 `;
 
-const DayNumber = styled.span<{ $today: boolean; $dow: number; $outside: boolean }>`
+const DayNumber = styled.span<{ $today: boolean; $dow: number }>`
   display: flex;
   flex: none;
   align-items: center;
@@ -93,9 +95,8 @@ const DayNumber = styled.span<{ $today: boolean; $dow: number; $outside: boolean
   border-radius: 50%;
   font-size: ${({ theme }) => theme.fontSize.xs};
   font-weight: ${({ $today }) => ($today ? 700 : 500)};
-  color: ${({ theme, $today, $dow, $outside }) => {
+  color: ${({ theme, $today, $dow }) => {
     if ($today) return theme.color.wh;
-    if ($outside) return theme.color.grey1;
     if ($dow === 0) return theme.color.red;
     if ($dow === 6) return SATURDAY;
     return theme.color.grey;
@@ -119,8 +120,8 @@ const Marks = styled.span`
   }
 `;
 
-// 데스크톱은 행사명 칩, 모바일은 점
-const Mark = styled.span<{ $recruitment: boolean }>`
+// 데스크톱은 행사명 칩(옅은 분류색 바탕), 모바일은 분류색 점
+const Mark = styled.span<{ $color: string }>`
   display: block;
   min-width: 0;
   padding: 1px 5px;
@@ -130,8 +131,8 @@ const Mark = styled.span<{ $recruitment: boolean }>`
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  background: ${({ $recruitment }) => ($recruitment ? RECRUITMENT_LIGHT : GENERAL_LIGHT)};
-  color: ${({ theme, $recruitment }) => ($recruitment ? theme.color.bgColor : theme.color.grey)};
+  background: ${({ $color }) => `${$color}1a`};
+  color: ${({ $color }) => $color};
 
   ${media.mobile} {
     flex: none;
@@ -141,8 +142,7 @@ const Mark = styled.span<{ $recruitment: boolean }>`
     border-radius: 50%;
     font-size: 0;
     line-height: 0;
-    background: ${({ theme, $recruitment }) =>
-      $recruitment ? theme.color.bgColor : theme.color.grey2};
+    background: ${({ $color }) => $color};
   }
 `;
 
@@ -165,16 +165,14 @@ const More = styled.span`
 
 interface DayCellProps {
   date: DateKey;
-  month: MonthKey;
   today: DateKey;
   selected: boolean;
   marks: DayMark[];
   onSelect: (date: DateKey) => void;
 }
 
-const DayCell = ({ date, month, today, selected, marks, onSelect }: DayCellProps) => {
+const DayCell = ({ date, today, selected, marks, onSelect }: DayCellProps) => {
   const dow = dayOfWeek(date);
-  const outside = toMonthKey(date) !== month;
   const isToday = date === today;
   const shown = marks.slice(0, MAX_MARKS);
   const rest = marks.length - shown.length;
@@ -186,21 +184,16 @@ const DayCell = ({ date, month, today, selected, marks, onSelect }: DayCellProps
       aria-selected={selected}
       aria-current={isToday ? 'date' : undefined}
       $selected={selected}
-      $outside={outside}
       onClick={() => onSelect(date)}
     >
-      <DayNumber $today={isToday} $dow={dow} $outside={outside}>
+      <DayNumber $today={isToday} $dow={dow}>
         {Number(date.slice(8))}
       </DayNumber>
       <Marks>
-        {shown.map(({ event, schedule, mark }) => (
-          <Mark
-            key={`${schedule.id}-${mark}`}
-            $recruitment={schedule.kind === 'RECRUITMENT'}
-            title={event.title}
-          >
+        {shown.map(({ event, mark }) => (
+          <Mark key={`${event.id}-${mark}`} $color={event.color} title={event.name}>
             {DAY_MARK_LABEL[mark] && <MarkTag>{DAY_MARK_LABEL[mark]}</MarkTag>}
-            {event.title}
+            {event.name}
           </Mark>
         ))}
         {rest > 0 && <More>+{rest}</More>}
@@ -210,22 +203,14 @@ const DayCell = ({ date, month, today, selected, marks, onSelect }: DayCellProps
 };
 
 interface CalendarGridProps {
-  month: MonthKey;
-  days: DateKey[];
+  days: (DateKey | null)[];
   today: DateKey;
   selectedDate: DateKey | null;
   dayMarks: DayMarks;
   onSelect: (date: DateKey) => void;
 }
 
-const CalendarGrid = ({
-  month,
-  days,
-  today,
-  selectedDate,
-  dayMarks,
-  onSelect,
-}: CalendarGridProps) => (
+const CalendarGrid = ({ days, today, selectedDate, dayMarks, onSelect }: CalendarGridProps) => (
   <div>
     <Weekdays aria-hidden>
       {WEEKDAY_LABELS.map((label, dow) => (
@@ -235,17 +220,22 @@ const CalendarGrid = ({
       ))}
     </Weekdays>
     <Grid>
-      {days.map((date) => (
-        <DayCell
-          key={date}
-          date={date}
-          month={month}
-          today={today}
-          selected={date === selectedDate}
-          marks={dayMarks[date] ?? []}
-          onSelect={onSelect}
-        />
-      ))}
+      {days.map((date, i) =>
+        date ? (
+          <DayCell
+            key={date}
+            date={date}
+            today={today}
+            selected={date === selectedDate}
+            marks={dayMarks[date] ?? []}
+            onSelect={onSelect}
+          />
+        ) : (
+          // 빈 칸은 위치로만 구분된다
+          // eslint-disable-next-line react/no-array-index-key
+          <EmptyCell key={`empty-${i}`} aria-hidden />
+        ),
+      )}
     </Grid>
   </div>
 );
