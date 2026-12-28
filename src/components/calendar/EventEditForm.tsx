@@ -5,7 +5,7 @@ import EventForm from './EventForm';
 import { toDateKey } from '../../functions/calendar/calendarDate';
 import { toCalendarUrl } from '../../functions/calendar/calendarParams';
 import { toEventForm } from '../../functions/calendar/eventForm';
-import { eventMutations, eventQueries, findCachedEvent } from '../../queries/event';
+import { eventMutations, eventQueries } from '../../queries/event';
 import Loading from '../common/Loading';
 
 const EventEditForm = ({ id }: { id: number }) => {
@@ -17,18 +17,9 @@ const EventEditForm = ({ id }: { id: number }) => {
   // 다시 받기에 실패하면 alert·이동은 handleApiError에 맡기고 스피너를 둔다
   if (!data || !isFetchedAfterMount || isError) return <Loading />;
 
-  // 상세 응답에 name·category가 없으면 받아 둔 월별 목록에서 채운다. 목록도 없으면 빈칸으로 두어
-  // 필수 검증이 다시 입력하게 한다. 백엔드가 상세에 넣어 주면 상세 값을 그대로 쓴다
-  const cached = findCachedEvent(id);
-  const initialValues = toEventForm({
-    ...data,
-    name: data.name ?? cached?.name,
-    category: data.category ?? cached?.category,
-  });
-
   return (
     <EventForm
-      initialValues={initialValues}
+      initialValues={toEventForm(data)}
       submitLabel="수정"
       pending={mutation.isPending}
       onCancel={() => navigate(-1)}

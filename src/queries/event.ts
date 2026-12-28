@@ -3,7 +3,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { queryClient } from './queryClient';
 import { createEvent, deleteEvent, getEvent, getEvents, updateEvent } from '../api/event';
 import { MonthKey } from '../functions/calendar/calendarDate';
-import { CalendarEvent, EventRequest } from '../types/TypeEvent';
+import { EventRequest } from '../types/TypeEvent';
 
 export const eventQueries = {
   all: () => ['events'] as const,
@@ -21,16 +21,6 @@ export const eventQueries = {
       queryFn: () => getEvent(id),
     }),
 };
-
-/*
-  이미 받아 둔 월별 목록에서 행사를 찾는다. 없으면 undefined.
-  상세 응답에 name·category가 없어서 수정 폼이 이 값으로 채운다. 백엔드가 상세에 넣어 주면 지운다
-*/
-export const findCachedEvent = (id: number): CalendarEvent | undefined =>
-  queryClient
-    .getQueriesData<CalendarEvent[]>({ queryKey: eventQueries.lists() })
-    .flatMap(([, events]) => events ?? [])
-    .find((event) => event.id === id);
 
 // 여러 달에 걸친 행사는 달마다 목록에 들어 있어서, 어느 달이 바뀌었는지 따지지 않고 월별 목록을 모두 다시 받는다
 const invalidateEventLists = () => {

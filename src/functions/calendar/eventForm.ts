@@ -39,15 +39,15 @@ export const emptyEventForm = (startDate: DateKey | null): EventFormValues => ({
   description: '',
 });
 
-// 상세 응답으로 수정 폼을 채운다. name·category는 아직 상세에 없어서 비어 있을 수 있다
+// 상세 응답으로 수정 폼을 채운다
 export const toEventForm = (source: CalendarEventDetail): EventFormValues => {
   const { startsAt, endsAt, allDay } = source;
   const base: Pick<
     EventFormValues,
     'name' | 'category' | 'allDay' | 'startDate' | 'location' | 'description'
   > = {
-    name: source.name ?? '',
-    category: source.category ?? '',
+    name: source.name,
+    category: source.category,
     allDay,
     startDate: toDateKey(startsAt),
     location: source.location ?? '',
