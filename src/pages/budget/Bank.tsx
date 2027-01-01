@@ -110,7 +110,6 @@ const Bank = () => {
                   options={['전체보기', ...sortedYears]}
                   value={['', ...sortedYears]}
                   onChange={handleSelectedYear}
-                  purple
                 />
               </Div>
             </BankHeader>
