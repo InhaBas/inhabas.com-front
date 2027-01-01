@@ -1,10 +1,12 @@
 import { type ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useRecoilValue } from 'recoil';
 
 import LazyFallback from '@/components/common/LazyFallback';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { notify } from '@/lib/notify';
 import { useMyRole } from '@/queries/myInfo';
+import { tokenAccess } from '@/recoil/backState';
 
 interface RoleGuardProps {
   role: 'OverSecretary' | 'OverVice';
@@ -18,12 +20,14 @@ interface RoleGuardProps {
 const RoleGuard = ({ role, children }: RoleGuardProps) => {
   const navigate = useNavigate();
   const myRole = useMyRole();
+  // 가입 중인 사람은 내 정보를 조회하지 않아 역할을 기다려도 오지 않는다
+  const isSigningUp = useRecoilValue(tokenAccess) === 'signing';
   const { isAuthorizedOverSecretary, isAuthorizedOverVice } = GetRoleAuthorization();
   const isAllowed = { OverSecretary: isAuthorizedOverSecretary, OverVice: isAuthorizedOverVice }[
     role
   ];
   // 내 정보를 받기 전이거나 로그아웃하는 중이면 아직 판단하지 않는다
-  const isWaiting = myRole === '' || myRole === 'logout';
+  const isWaiting = !isSigningUp && (myRole === '' || myRole === 'logout');
   const isDenied = !isWaiting && !isAllowed;
 
   useEffect(() => {
@@ -33,7 +37,7 @@ const RoleGuard = ({ role, children }: RoleGuardProps) => {
   }, [isDenied, navigate]);
 
   if (isAllowed) return children;
-  return isWaiting ? <LazyFallback label="화면을" failed={false} /> : null;
+  return isWaiting ? <LazyFallback label="화면을" /> : null;
 };
 
 export default RoleGuard;

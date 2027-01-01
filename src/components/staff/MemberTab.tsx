@@ -50,7 +50,7 @@ const MemberTab = ({ list }: MemberTabProps) => {
     useMemberListState();
   const [dialog, setDialog] = useState<'role' | 'type' | null>(null);
 
-  const { data, isError } = useQuery(
+  const { data } = useQuery(
     list === 'graduated'
       ? memberQueries.graduatedList(params)
       : memberQueries.notGraduatedList(params),
@@ -65,6 +65,11 @@ const MemberTab = ({ list }: MemberTabProps) => {
   const isAllSelected = selectable.length > 0 && selected.length === selectable.length;
 
   const memberIdList = selected.map(({ memberId }) => memberId);
+  const isPending = roleMutation.isPending || typeMutation.isPending;
+  // 보내는 동안 닫으면 응답이 왔을 때 새로 고른 사람까지 지워지므로 닫지 않는다
+  const closeDialog = () => {
+    if (!isPending) setDialog(null);
+  };
   const finish = (message: string) => {
     notify.success(message);
     setDialog(null);
@@ -78,7 +83,6 @@ const MemberTab = ({ list }: MemberTabProps) => {
         value,
         label: convertRoleLabel(value),
       })),
-      isPending: roleMutation.isPending,
       onSubmit: (role: string) =>
         roleMutation.mutate(
           { memberIdList, role },
@@ -88,7 +92,6 @@ const MemberTab = ({ list }: MemberTabProps) => {
     type: {
       subject: '소속',
       options: TYPES[list].map((value) => ({ value, label: convertTypeLabel(value) })),
-      isPending: typeMutation.isPending,
       onSubmit: (type: string) =>
         typeMutation.mutate(
           { memberIdList, type },
@@ -114,121 +117,125 @@ const MemberTab = ({ list }: MemberTabProps) => {
         <SearchField label="이름이나 학번으로 찾아요" {...searchField} />
       </div>
 
-      {!data ? (
-        <LazyFallback label="회원 목록을" failed={isError} />
-      ) : members.length === 0 ? (
-        <p className="px-5 py-12 text-center text-body text-muted-foreground">
-          {params.search ? '찾는 사람이 없어요' : '아직 아무도 없어요'}
-        </p>
-      ) : (
-        <>
-          <table className="hidden w-full text-left text-caption md:table xl:text-label">
-            <thead>
-              <tr className="text-caption text-muted-foreground">
-                {canChangeRole && (
-                  <td className="w-15 pl-3.5">
-                    <label className="flex size-11 cursor-pointer items-center justify-center">
-                      {checkAll}
-                    </label>
-                  </td>
-                )}
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="h-12 px-2 font-normal whitespace-nowrap first:pl-6 last:pr-6 xl:px-3"
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((member) => {
-                const isChecked = checkedIds.includes(member.memberId);
-                const cell =
-                  'h-14 border-t px-2 font-normal whitespace-nowrap first:pl-6 last:pr-6 xl:px-3';
-                return (
-                  <tr
-                    key={member.memberId}
-                    className={cn('text-foreground-sub', isChecked && 'bg-secondary')}
-                  >
-                    {canChangeRole && (
-                      <td className="border-t pl-3.5">
-                        <label className="flex size-11 cursor-pointer items-center justify-center">
-                          <Checkbox
-                            checked={isChecked}
-                            disabled={!canSelect(member.role)}
-                            onChange={() => toggle(member.memberId)}
-                            aria-label={`${member.name} 고르기`}
-                          />
-                        </label>
-                      </td>
-                    )}
-                    <th scope="row" className={cn(cell, 'font-semibold text-foreground')}>
-                      {member.name}
-                    </th>
-                    <td className={cell}>{member.studentId}</td>
-                    <td className={cn(cell, 'whitespace-normal')}>{member.major}</td>
-                    <td className={cell}>{member.phoneNumber}</td>
-                    <td className={cell}>
-                      <Badge tone={getRoleTone(member.role)}>{convertRoleLabel(member.role)}</Badge>
+      <div className="flex-1">
+        {!data ? (
+          <LazyFallback label="회원 목록을" />
+        ) : members.length === 0 ? (
+          <p className="px-5 py-12 text-center text-body text-muted-foreground">
+            {params.search ? '찾는 사람이 없어요' : '아직 아무도 없어요'}
+          </p>
+        ) : (
+          <>
+            <table className="hidden w-full text-left text-caption md:table xl:text-label">
+              <thead>
+                <tr className="text-caption text-muted-foreground">
+                  {canChangeRole && (
+                    <td className="w-15 pl-3.5">
+                      <label className="flex size-11 cursor-pointer items-center justify-center">
+                        {checkAll}
+                      </label>
                     </td>
-                    <td className={cell}>{convertTypeLabel(member.memberType)}</td>
-                    <td className={cell}>{member.generation}기</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  )}
+                  {COLUMNS.map((column) => (
+                    <th
+                      key={column}
+                      scope="col"
+                      className="h-12 px-2 font-normal whitespace-nowrap first:pl-6 last:pr-6 xl:px-3"
+                    >
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((member) => {
+                  const isChecked = checkedIds.includes(member.memberId);
+                  const cell =
+                    'h-14 border-t px-2 font-normal whitespace-nowrap first:pl-6 last:pr-6 xl:px-3';
+                  return (
+                    <tr
+                      key={member.memberId}
+                      className={cn('text-foreground-sub', isChecked && 'bg-secondary')}
+                    >
+                      {canChangeRole && (
+                        <td className="border-t pl-3.5">
+                          <label className="flex size-11 cursor-pointer items-center justify-center">
+                            <Checkbox
+                              checked={isChecked}
+                              disabled={!canSelect(member.role)}
+                              onChange={() => toggle(member.memberId)}
+                              aria-label={`${member.name} 고르기`}
+                            />
+                          </label>
+                        </td>
+                      )}
+                      <th scope="row" className={cn(cell, 'font-semibold text-foreground')}>
+                        {member.name}
+                      </th>
+                      <td className={cell}>{member.studentId}</td>
+                      <td className={cn(cell, 'whitespace-normal')}>{member.major}</td>
+                      <td className={cell}>{member.phoneNumber}</td>
+                      <td className={cell}>
+                        <Badge tone={getRoleTone(member.role)}>
+                          {convertRoleLabel(member.role)}
+                        </Badge>
+                      </td>
+                      <td className={cell}>{convertTypeLabel(member.memberType)}</td>
+                      <td className={cell}>{member.generation}기</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
 
-          {/* 767px 이하에서는 표 대신 목록으로 보인다 */}
-          <div className="px-2 md:hidden">
-            {canChangeRole && (
-              <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2.5 px-3.5 text-caption text-muted-foreground">
-                {checkAll}
-                모두 고르기
-              </label>
-            )}
-            <ul>
-              {members.map((member) => (
-                <li key={member.memberId}>
-                  <label className="flex min-h-20 items-center gap-3 rounded-lg px-3.5 py-2">
-                    {canChangeRole && (
-                      <Checkbox
-                        checked={checkedIds.includes(member.memberId)}
-                        disabled={!canSelect(member.role)}
-                        onChange={() => toggle(member.memberId)}
-                        aria-label={`${member.name} 고르기`}
-                      />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-body font-semibold">
-                        {member.name}{' '}
-                        <span className="text-caption font-normal text-muted-foreground">
-                          {member.generation}기 · {convertTypeLabel(member.memberType)}
+            {/* 767px 이하에서는 표 대신 목록으로 보인다 */}
+            <div className="px-2 md:hidden">
+              {canChangeRole && (
+                <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2.5 px-3.5 text-caption text-muted-foreground">
+                  {checkAll}
+                  모두 고르기
+                </label>
+              )}
+              <ul>
+                {members.map((member) => (
+                  <li key={member.memberId}>
+                    <label className="flex min-h-20 items-center gap-3 rounded-lg px-3.5 py-2">
+                      {canChangeRole && (
+                        <Checkbox
+                          checked={checkedIds.includes(member.memberId)}
+                          disabled={!canSelect(member.role)}
+                          onChange={() => toggle(member.memberId)}
+                          aria-label={`${member.name} 고르기`}
+                        />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-body font-semibold">
+                          {member.name}{' '}
+                          <span className="text-caption font-normal text-muted-foreground">
+                            {member.generation}기 · {convertTypeLabel(member.memberType)}
+                          </span>
+                        </span>
+                        <span className="block text-caption text-muted-foreground">
+                          {member.major} · {member.studentId}
                         </span>
                       </span>
-                      <span className="block text-caption text-muted-foreground">
-                        {member.major} · {member.studentId}
-                      </span>
-                    </span>
-                    <Badge tone={getRoleTone(member.role)}>{convertRoleLabel(member.role)}</Badge>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </div>
+                      <Badge tone={getRoleTone(member.role)}>{convertRoleLabel(member.role)}</Badge>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {data.pageInfo.totalPages > 1 && (
-            <Pagination
-              currentPage={params.page}
-              totalPage={data.pageInfo.totalPages}
-              onPageChange={setPage}
-            />
-          )}
-        </>
-      )}
+            {data.pageInfo.totalPages > 1 && (
+              <Pagination
+                currentPage={params.page}
+                totalPage={data.pageInfo.totalPages}
+                onPageChange={setPage}
+              />
+            )}
+          </>
+        )}
+      </div>
 
       <SelectionBar count={selected.length} onClear={() => setCheckedIds([])}>
         <div className="grid auto-cols-fr grid-flow-col gap-2 md:flex">
@@ -254,13 +261,14 @@ const MemberTab = ({ list }: MemberTabProps) => {
       {dialog && (
         <Dialog
           open
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
           title={`${selected.length}명의 ${dialogs[dialog].subject} 바꾸기`}
         >
           <ChangeMembersDialog
             {...dialogs[dialog]}
+            isPending={isPending}
             members={selected}
-            onClose={() => setDialog(null)}
+            onClose={closeDialog}
           />
         </Dialog>
       )}

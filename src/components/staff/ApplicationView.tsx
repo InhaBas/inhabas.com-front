@@ -1,20 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
-
-import LazyFallback from '@/components/common/LazyFallback';
 import { DateFunction } from '@/functions/dateFunction';
 import { formatMajorGrade } from '@/functions/memberFunctions';
-import { memberQueries } from '@/queries/member';
+import type { applicationInterface } from '@/types/ibas/TypeMyinfo';
 
 interface ApplicationViewProps {
-  id: string;
+  application: applicationInterface;
 }
 
 // 가입 신청자 한 명의 지원서
-const ApplicationView = ({ id }: ApplicationViewProps) => {
+const ApplicationView = ({ application }: ApplicationViewProps) => {
   const { formatDateMinute } = DateFunction();
-  const { data: application, isError } = useQuery(memberQueries.application({ id }));
-
-  if (!application) return <LazyFallback label="지원서를" failed={isError} />;
 
   const details = [
     {

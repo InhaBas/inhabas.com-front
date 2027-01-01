@@ -303,7 +303,7 @@ const handleDelete = (id: number) => {
 ## 6. 페이지네이션
 
 - **page의 주인은 부모 컴포넌트의 `useState(1)`이다.** URL 검색 파라미터에 넣지 않는다. 새로고침·뒤로가기하면 1페이지로 돌아가고, 페이지를 넘겨도 히스토리가 쌓이지 않는다.
-- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange` 세 개다.
+- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange`와 좁은 자리에 놓을 때 쓰는 `compact`다.
 - `totalPage`는 쿼리 결과의 `pageInfo.totalPages`에서 바로 읽는다. atom이나 로컬 state에 담지 않는다.
 - 목록 queryKey의 마지막 요소는 `{ page, size, ...필터 }`다. 예: `['boards', 'list', { board, page, size, search }]`. 목록마다 size는 고정값 하나다.
 - **page만 바뀔 때만 이전 목록을 유지한다.** 목록 `queryOptions`에 `placeholderData: keepPreviousPage(params)`를 이유 주석과 함께 지정한다.

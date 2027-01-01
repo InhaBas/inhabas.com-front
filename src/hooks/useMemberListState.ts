@@ -25,7 +25,11 @@ export const useMemberListState = () => {
     searchField: {
       value: searchText,
       onChange: setSearchText,
-      onSearch: (text: string) => moveTo({ ...FIRST_PAGE, search: text.trim() }),
+      onSearch: (text: string) => {
+        const search = text.trim();
+        // 찾기 전에 적던 글을 지웠을 뿐이면 보던 쪽과 고른 사람을 그대로 둔다
+        if (search !== params.search) moveTo({ ...FIRST_PAGE, search });
+      },
     },
     checkedIds,
     setCheckedIds,

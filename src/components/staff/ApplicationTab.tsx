@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import LazyFallback from '@/components/common/LazyFallback';
@@ -36,13 +37,19 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
   const { params, setPage, searchField, checkedIds, setCheckedIds, toggle, reset } =
     useMemberListState();
 
-  const { data: list, isError } = useQuery(memberQueries.unapprovedList(params));
+  const { data: list } = useQuery(memberQueries.unapprovedList(params));
   const { data: application } = useQuery({
     ...memberQueries.application({ id: applicationId ?? '' }),
     enabled: applicationId !== undefined,
   });
   const decideMutation = useMutation(memberMutations.updateUnapproved());
   const pendingState = decideMutation.isPending ? decideMutation.variables.state : undefined;
+
+  // 처리하는 동안 다른 지원서를 열 수 있어 응답이 온 때의 주소로 판단한다
+  const openedId = useRef(applicationId);
+  useEffect(() => {
+    openedId.current = applicationId;
+  }, [applicationId]);
 
   const members = list?.data ?? [];
   const selected = members.filter(({ memberId }) => checkedIds.includes(memberId));
@@ -70,7 +77,8 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
           notify.success(`${targets.length}명을 ${label} 처리했어요`);
           reset();
           // 처리한 사람의 지원서는 더 볼 수 없다
-          if (memberIdList.includes(Number(applicationId))) navigate(LIST_PATH, { replace: true });
+          if (memberIdList.includes(Number(openedId.current)))
+            navigate(LIST_PATH, { replace: true });
         },
       },
     );
@@ -94,16 +102,19 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
   );
 
   return (
-    <div className="md:grid md:min-h-0 md:flex-1 md:grid-cols-[22rem_1fr] xl:grid-cols-[27.5rem_1fr]">
+    <div className="flex flex-1 flex-col md:grid md:min-h-0 md:flex-1 md:grid-cols-[22rem_1fr] xl:grid-cols-[27.5rem_1fr]">
       <div
-        className={cn('flex flex-col md:min-h-0 md:border-r', applicationId && 'hidden md:flex')}
+        className={cn(
+          'flex flex-1 flex-col md:min-h-0 md:border-r',
+          applicationId && 'hidden md:flex',
+        )}
       >
         <div className="flex-1 md:min-h-0 md:overflow-y-auto">
           <div className="px-5 pt-3 pb-1 md:pt-4">
             <SearchField label="이름이나 학번으로 찾아요" {...searchField} />
           </div>
           {!list ? (
-            <LazyFallback label="가입 신청을" failed={isError} />
+            <LazyFallback label="가입 신청을" />
           ) : members.length === 0 ? (
             <p className="px-5 py-12 text-center text-body text-muted-foreground">
               {params.search ? '찾는 사람이 없어요' : '기다리는 가입 신청이 없어요'}
@@ -181,8 +192,8 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
       </div>
 
       {applicationId ? (
-        <div className="md:min-h-0 md:overflow-y-auto">
-          <div className="px-6 pt-1 pb-10 md:px-8 md:pt-7">
+        <div className="flex flex-1 flex-col md:block md:min-h-0 md:overflow-y-auto">
+          <div className="flex-1 px-6 pt-1 pb-10 md:px-8 md:pt-7">
             <Link
               to={LIST_PATH}
               className={cn(buttonVariants({ variant: 'ghost' }), '-ml-3 px-2 md:hidden')}
@@ -190,7 +201,11 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
               <ChevronLeft aria-hidden strokeWidth={2.2} />
               목록으로
             </Link>
-            <ApplicationView key={applicationId} id={applicationId} />
+            {application ? (
+              <ApplicationView application={application} />
+            ) : (
+              <LazyFallback label="지원서를" />
+            )}
           </div>
           {/* 넓은 화면에서는 왼쪽 목록에서 골라 처리한다 */}
           {canDecide && application && (

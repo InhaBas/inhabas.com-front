@@ -16,10 +16,13 @@ const PAGE_SIZE = 10;
 const NameRequestTab = () => {
   const { convertStatusLabel } = ConvertLabel();
   const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(myInfoQueries.nameRequestList({ page, size: PAGE_SIZE }));
+  const { data } = useQuery(myInfoQueries.nameRequestList({ page, size: PAGE_SIZE }));
   const handleMutation = useMutation(myInfoMutations.handleNameRequest());
 
-  const handle = ({ id, beforeName, afterName }: changeNameUserInterface, status: string) => {
+  const handle = (
+    { id, beforeName, afterName }: changeNameUserInterface,
+    status: 'pass' | 'fail',
+  ) => {
     if (handleMutation.isPending) return;
     handleMutation.mutate(
       { id, status },
@@ -36,7 +39,7 @@ const NameRequestTab = () => {
     );
   };
 
-  if (!data) return <LazyFallback label="이름 변경 요청을" failed={isError} />;
+  if (!data) return <LazyFallback label="이름 변경 요청을" />;
   if (data.data.length === 0) {
     return (
       <p className="px-5 py-12 text-center text-body text-muted-foreground">
@@ -45,7 +48,7 @@ const NameRequestTab = () => {
     );
   }
 
-  const isSending = (id: number, status: string) =>
+  const isSending = (id: number, status: 'pass' | 'fail') =>
     handleMutation.isPending &&
     handleMutation.variables.id === id &&
     handleMutation.variables.status === status;

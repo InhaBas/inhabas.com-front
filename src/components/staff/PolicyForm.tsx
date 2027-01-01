@@ -16,7 +16,7 @@ const PolicyForm = ({ id }: PolicyFormProps) => {
   const editorRef = useRef<ElementRef<typeof TextEditor>>(null);
   // 편집기에 이미 들어 있는 내용. 처음 조회한 글이거나 마지막으로 저장한 글이다
   const appliedContent = useRef<string>();
-  const { data: policy, isError } = useQuery(policyQueries.detail({ id }));
+  const { data: policy } = useQuery(policyQueries.detail({ id }));
   const updateMutation = useMutation(policyMutations.update());
 
   /*
@@ -31,7 +31,7 @@ const PolicyForm = ({ id }: PolicyFormProps) => {
     appliedContent.current = policy.content;
   }, [policy]);
 
-  if (!policy) return <LazyFallback label="약관을" failed={isError} />;
+  if (!policy) return <LazyFallback label="약관을" />;
 
   const save = () => {
     const content = editorRef.current?.getInstance().getMarkdown();

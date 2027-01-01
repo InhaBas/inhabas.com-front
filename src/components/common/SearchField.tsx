@@ -1,5 +1,7 @@
 import { Search } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+
 interface SearchFieldProps {
   // 입력 안내. 화면 낭독기에는 이 칸의 이름이 된다
   label: string;
@@ -18,13 +20,15 @@ const SearchField = ({ label, value, onChange, onSearch }: SearchFieldProps) => 
     }}
     className="flex min-h-13 items-center rounded-lg border-2 border-transparent bg-muted px-1.5 text-muted-foreground focus-within:border-primary"
   >
-    <button
+    <Button
       type="submit"
+      variant="ghost"
+      size="icon"
       aria-label="검색"
-      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:outline-3 focus-visible:outline-ring"
+      className="text-muted-foreground"
     >
-      <Search aria-hidden strokeWidth={2.2} className="size-5.5" />
-    </button>
+      <Search aria-hidden strokeWidth={2.2} />
+    </Button>
     <input
       type="search"
       aria-label={label}

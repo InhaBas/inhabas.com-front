@@ -25,7 +25,7 @@ const HeaderTitlePage = () => {
         <Routes>
           <Route path="/*" element={<MainRoute />} />
           <Route path="/board/*" element={<BoardRoute />} />
-          {/* 탭과 지원서를 오가도 목록의 쪽수와 고른 사람이 남도록 한 화면이 아래 주소를 모두 맡는다 */}
+          {/* 목록과 지원서를 오가도 쪽수와 고른 사람이 남도록 한 화면이 아래 주소를 모두 맡는다 */}
           <Route
             path="staff/member/*"
             element={

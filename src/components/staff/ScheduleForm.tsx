@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import {
   type ScheduleField,
+  type ScheduleValues,
   toSchedule,
   toScheduleValues,
   validateSchedule,
@@ -47,19 +48,34 @@ interface ScheduleFormProps {
 
 // 모집 기수와 일정. 잘못 적은 칸은 바로 아래에 글로 알린다
 const ScheduleForm = ({ schedule }: ScheduleFormProps) => {
-  const [values, setValues] = useState(() => toScheduleValues(schedule));
+  // 고친 칸만 담는다. 다시 받은 일정이 다르면 고치지 않은 칸은 새 값을 따라가 옛 값으로 덮어쓰지 않는다
+  const [edits, setEdits] = useState<Partial<ScheduleValues>>({});
+  const values = { ...toScheduleValues(schedule), ...edits };
+  // 연도만 적는 등 날짜를 덜 적은 칸. 값이 빈 글로 읽혀 비운 칸과 구분되지 않으므로 따로 기억한다
+  const [incomplete, setIncomplete] = useState<ScheduleField[]>([]);
   // 한 번 저장을 누른 뒤부터 안내를 보여 주고, 고치는 대로 지운다
   const [isSubmitted, setIsSubmitted] = useState(false);
   const inputs = useRef<Partial<Record<ScheduleField, HTMLInputElement | null>>>({});
   const updateMutation = useMutation(signUpMutations.updateSchedule());
-  const errors = isSubmitted ? validateSchedule(values) : {};
+
+  const findErrors = (incompleteFields: ScheduleField[]) => ({
+    ...validateSchedule(values),
+    ...Object.fromEntries(
+      incompleteFields.map((name) => [name, '날짜와 시각을 끝까지 적어 주세요']),
+    ),
+  });
+  const errors: ReturnType<typeof validateSchedule> = isSubmitted ? findErrors(incomplete) : {};
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (updateMutation.isPending) return;
     setIsSubmitted(true);
 
-    const found = validateSchedule(values);
+    const incompleteFields = FIELDS.map(({ name }) => name).filter(
+      (name) => inputs.current[name]?.validity.badInput,
+    );
+    setIncomplete(incompleteFields);
+    const found: ReturnType<typeof validateSchedule> = findErrors(incompleteFields);
     const firstError = FIELDS.find(({ name }) => found[name]);
     if (firstError) {
       inputs.current[firstError.name]?.focus();
@@ -80,7 +96,10 @@ const ScheduleForm = ({ schedule }: ScheduleFormProps) => {
               inputs.current[name] = element;
             }}
             value={values[name]}
-            onChange={(event) => setValues((prev) => ({ ...prev, [name]: event.target.value }))}
+            onChange={(event) => {
+              setEdits((prev) => ({ ...prev, [name]: event.target.value }));
+              setIncomplete((prev) => prev.filter((field) => field !== name));
+            }}
             error={errors[name]}
             className={name === 'generation' ? 'md:col-span-2' : undefined}
             {...field}

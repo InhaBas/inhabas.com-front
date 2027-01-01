@@ -20,6 +20,7 @@ const MemberManage = () => {
   const isNames = isAuthorizedOverVice && searchParams.get('tab') === 'names';
   const isApplications = !isMembers && !isGraduates && !isNames;
 
+  // 탭의 인원수. 탭 목록의 첫 쪽과 같은 조회라 함께 갱신된다. 탭은 옮길 때마다 새로 받아야 하므로 refetchOnMount를 끄지 않는다
   const { data: applications } = useQuery(memberQueries.unapprovedList(FIRST_PAGE));
   const { data: members } = useQuery(memberQueries.notGraduatedList(FIRST_PAGE));
   const { data: graduates } = useQuery(memberQueries.graduatedList(FIRST_PAGE));
@@ -59,7 +60,8 @@ const MemberManage = () => {
     <StaffLayout>
       <section
         className={cn(
-          'flex flex-col bg-card md:rounded-xl',
+          // 모바일에서 목록이 짧아도 처리 버튼 줄이 화면 바닥에 붙도록 헤더 아래를 채운다
+          'flex min-h-[calc(100dvh-3.25rem)] flex-col bg-card md:min-h-0 md:rounded-xl',
           // 목록과 지원서를 따로 스크롤한다
           isApplications && 'md:h-[calc(100dvh-6rem)] md:min-h-140',
         )}
