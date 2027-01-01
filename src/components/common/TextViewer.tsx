@@ -1,82 +1,20 @@
-import '@toast-ui/editor/dist/toastui-editor-viewer.css';
-import { Viewer } from '@toast-ui/react-editor';
-import React from 'react';
-import styled from 'styled-components';
+import LazyFallback from '@/components/common/LazyFallback';
+import { useLazyModule } from '@/hooks/useLazyModule';
 
-import { theme } from '../../styles/theme';
+const loadViewer = () => import('./TextViewerCore');
 
-interface Props {
+interface TextViewerProps {
   contents: string;
 }
 
-const ViewerWrapper = styled.div`
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
+// 마크다운 본문 보기. 보기 코드는 이 부품이 처음 그려질 때 내려받는다
+const TextViewer = ({ contents }: TextViewerProps) => {
+  const { loaded, failed } = useLazyModule(loadViewer);
 
-  .toastui-editor-contents {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
+  if (!loaded) return <LazyFallback label="본문을" failed={failed} />;
 
-  .toastui-editor-contents img {
-    max-width: 100%;
-    height: auto;
-  }
-
-  .toastui-editor-contents table,
-  .toastui-editor-contents pre {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: ${theme.color.grey2} ${theme.color.border};
-  }
-
-  .toastui-editor-contents table::-webkit-scrollbar,
-  .toastui-editor-contents pre::-webkit-scrollbar {
-    display: block;
-    height: 8px;
-  }
-
-  .toastui-editor-contents table::-webkit-scrollbar-thumb,
-  .toastui-editor-contents pre::-webkit-scrollbar-thumb {
-    background: ${theme.color.grey2};
-    border-radius: 4px;
-  }
-
-  .toastui-editor-contents pre,
-  .toastui-editor-contents pre code {
-    white-space: pre;
-    word-break: normal;
-    overflow-wrap: normal;
-  }
-
-  .toastui-editor-contents p,
-  .toastui-editor-contents a,
-  .toastui-editor-contents blockquote,
-  .toastui-editor-contents li,
-  .toastui-editor-contents h1,
-  .toastui-editor-contents h2,
-  .toastui-editor-contents h3,
-  .toastui-editor-contents h4,
-  .toastui-editor-contents h5,
-  .toastui-editor-contents h6 {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-`;
-
-const TextViewer: React.FC<Props> = ({ contents }) => {
-  return (
-    <ViewerWrapper>
-      <Viewer initialValue={contents || ''} />
-    </ViewerWrapper>
-  );
+  const ViewerCore = loaded.default;
+  return <ViewerCore contents={contents} />;
 };
 
 export default TextViewer;
