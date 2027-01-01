@@ -54,7 +54,7 @@ const ActivityDetail = () => {
 
   if (!detail) {
     return (
-      <main className="w-full py-24">
+      <main className="tw-base w-full py-24">
         <LazyFallback label="글을" failed={isLoadFailure(error)} />
       </main>
     );

@@ -17,14 +17,9 @@ const pickPosts = (pinned: boardListInterface[], posts: boardListInterface[]) =>
   return [...pinned, ...posts.filter(({ id }) => !pinnedIds.has(id))].slice(0, POST_COUNT);
 };
 
-interface HomePostsProps {
-  // 주소 /board/<board>의 <board>
-  board: string;
-  menu: NavItem;
-}
-
-// 메인의 게시판 최근 글
-const HomePosts = ({ board, menu: { name, path, icon, tone } }: HomePostsProps) => {
+// 메인의 게시판 최근 글. menu는 주소가 /board/<종류>인 메뉴다
+const HomePosts = ({ menu: { name, path, icon, tone } }: { menu: NavItem }) => {
+  const board = path.replace('/board/', '');
   const { data, error } = useQuery(
     boardQueries.list({ board, page: 1, size: POST_COUNT, search: '' }),
   );

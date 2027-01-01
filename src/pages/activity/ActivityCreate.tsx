@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type ElementRef, type FormEvent, useEffect, useRef } from 'react';
+import { type ElementRef, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useRecoilState } from 'recoil';
 
@@ -50,8 +50,7 @@ const ActivityCreate = () => {
     return () => setFileIds([]);
   }, [detail, setFiles, setFileIds]);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = () => {
     if (isSubmitting) return;
 
     const title = titleRef.current?.value.trim() ?? '';
@@ -90,7 +89,7 @@ const ActivityCreate = () => {
 
   if (isUpdate && !detail) {
     return (
-      <main className="w-full py-24">
+      <main className="tw-base w-full py-24">
         <LazyFallback label="글을" failed={isLoadFailure(error)} />
       </main>
     );
@@ -99,7 +98,8 @@ const ActivityCreate = () => {
   return (
     <main className="tw-base mx-auto w-full max-w-4xl min-w-0 px-6 pt-4 pb-12 md:px-8 md:py-12">
       <h1 className="text-title">{isUpdate ? '활동 글 수정' : '활동 글 쓰기'}</h1>
-      <form onSubmit={submit} className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">
+      {/* form으로 감싸지 않는다. 편집기의 링크 입력칸에서 Enter를 누르면 글이 올라간다 */}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">
         <label className="grid gap-2 text-label">
           제목
           <Input ref={titleRef} defaultValue={detail?.title} />
@@ -108,7 +108,6 @@ const ActivityCreate = () => {
           <h2 id="activity-files" className="text-label">
             사진과 파일
           </h2>
-          <p className="text-caption text-muted-foreground">첫 번째 사진이 목록에 보여요.</p>
           <DragNDrop fileFetch initialFiles={detail && [...detail.images, ...detail.otherFiles]} />
         </section>
         <section aria-labelledby="activity-content" className="grid gap-2">
@@ -117,10 +116,10 @@ const ActivityCreate = () => {
           </h2>
           <TextEditor ref={editorRef} initialContent={detail?.content} />
         </section>
-        <Button type="submit" size="lg" loading={isSubmitting} className="md:justify-self-end">
+        <Button size="lg" loading={isSubmitting} onClick={submit} className="md:justify-self-end">
           {isUpdate ? '수정하기' : '올리기'}
         </Button>
-      </form>
+      </div>
     </main>
   );
 };
