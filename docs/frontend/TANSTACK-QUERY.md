@@ -202,6 +202,7 @@ export const commentMutations = {
 - 리소스를 넘는 관계도 그 뮤테이션의 `onSuccess`에 적는다. 예: 신입 회원 승인 → 재학생 목록, 졸업 처리 ↔ 재학생·졸업생 목록.
 - 리소스 전체(`all`)를 습관적으로 무효화하지 않는다. 한 화면에 같은 리소스 쿼리가 여럿 떠 있으면 요청이 늘어난다.
 - **`invalidateQueries`만 쓴다.** `setQueryData`·낙관적 업데이트는 과도기 기본값을 풀 때까지 쓰지 않는다.
+  - 예외: 가입 화면(`signUpMutations`)은 보낸 값이 곧 서버 값이고, 두 단계를 오갈 때 폼이 캐시 값으로 시작하므로 `setQueryData`로 넣는다.
   - 왜: `gcTime: 0`이라 관찰자 없는 쿼리에 넣은 데이터는 곧바로 사라지고, 엔드포인트마다 응답 모양을 맞추는 비용이 크다.
 
 ### 3.3 UI 부수효과는 `mutate` 쪽에
@@ -246,7 +247,7 @@ const handleDelete = (id: number) => {
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | 클라이언트 인증 | `tokenAccess`, `failRefreshing`                                                                                          |
 | UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 체크박스·모달·캐러셀 atom                                         |
-| 신호            | `relogin`(가입 완료 뒤 reload)                                                                                           |
+| 신호            | `relogin`(쓰는 곳 없음. 메인을 옮길 때 제거)                                                                             |
 | 제목 덮어쓰기   | `headerTitleInfo` — 페이지가 직접 정한 제목만 담는다. HeaderTitle은 이 값이 있으면 쓰고, 없으면 메뉴 상세 쿼리 값을 쓴다 |
 
 **role**은 atom이 아니라 `useMyRole()`로 얻는다. `/signUp/check` → `/myInfo` 쿼리 조합(`enabled`)에서 role을 꺼내며, 특수값을 그대로 돌려준다.
@@ -289,7 +290,7 @@ const handleDelete = (id: number) => {
 비로그인 사용자도 `Bearer default`를 보낸다. 그래서 새로고침하면 `/signUp/check`가 A005를 받고, refresh 쿠키(`ibas_refresh`)로 새 토큰을 받아 로그인이 복원된다. **refresh는 사실상 페이지 로드 때 로그인을 복원하는 경로다.**
 
 - **single-flight**: 진행 중인 refresh 프라미스를 모듈 변수에 두고, 동시에 들어온 A005/A006이 함께 기다린다.
-- **성공**: 토큰 저장소에 새 토큰을 넣고, `invalidateQueries({ type: 'active', predicate })`로 **A005/A006으로 실패한 활성 쿼리만** 다시 가져온다. 이미 성공한 쿼리와 실패한 뮤테이션은 다시 보내지 않는다.
+- **성공**: 토큰 저장소에 새 토큰을 넣고, `invalidateQueries({ type: 'active', predicate })`로 **A005/A006으로 실패한 활성 쿼리만** 다시 가져온다. 이미 성공한 쿼리와 실패한 뮤테이션은 다시 보내지 않는다. 다시 보내야 하는 뮤테이션(회원 탈퇴, 가입 저장·제출)만 `mutationFn`을 `retryOnExpiredToken`으로 감싼다.
 - **실패**(non-2xx, 파싱 실패, 네트워크 오류 모두): `failRefreshing = true`, 토큰 `'default'`. 알림·navigate는 하지 않는다. 로그인 유도는 `App.tsx`의 `failRefreshing` effect가 맡는다.
 - refresh 요청 함수(`POST /token/refresh`, 본문 `{ refreshToken }`)는 `src/api/auth.ts`에, 흐름은 `src/queries/apiErrorEffects.ts`에 둔다.
 - 컴포넌트 effect에 `access`를 의존성으로 넣어 토큰이 바뀌면 다시 요청하는 패턴은 쓰지 않는다. 위의 "실패한 쿼리만 다시 가져오기"가 그 역할을 한다.
@@ -340,7 +341,7 @@ const handleDelete = (id: number) => {
   // 여기부터 data는 좁혀져 있으므로 옵셔널 체이닝이 필요 없다
   ```
 
-  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.**
+  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.** 로그인·가입·약관 화면만 예외로, 스피너에 갇히지 않게 `isLoadFailure`로 걸러 다시 시도할 방법을 보여 준다.
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.

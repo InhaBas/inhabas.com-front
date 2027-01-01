@@ -13,8 +13,6 @@ import TextField from '@/components/member/TextField';
 import { Button } from '@/components/ui/button';
 import {
   formatPhoneNumber,
-  type SignUpMemberType,
-  type SignUpProfileForm,
   toSignUpProfile,
   toSignUpProfileForm,
   validateSignUpProfile,
@@ -25,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
 import { majorSelected, modalInfo, modalOpen } from '@/recoil/frontState';
-import type { signUpInterface } from '@/types/ibas/TypeMember';
+import type { signUpInterface, SignUpMemberType, SignUpProfileForm } from '@/types/ibas/TypeMember';
 
 const MEMBER_TYPES: { value: SignUpMemberType; label: string }[] = [
   { value: 'UNDERGRADUATE', label: '학생' },
@@ -75,14 +73,15 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
       return;
     }
     createMutation.mutate(toSignUpProfile(currentForm), {
-      // 교수님은 이것으로 가입이 끝나 아래에서 완료 화면을 그린다
-      onSuccess: () => {
-        if (isStudent) navigate('/signup/question');
+      // 응답을 기다리는 동안 신분을 바꿨을 수 있어 보낸 값으로 정한다. 교수님은 아래에서 완료 화면을 그린다
+      onSuccess: (_, { memberType }) => {
+        if (memberType !== 'PROFESSOR') navigate('/signup/question');
       },
     });
   };
 
-  if (createMutation.isSuccess && !isStudent) return <SignupComplete />;
+  if (createMutation.isSuccess && createMutation.variables.memberType === 'PROFESSOR')
+    return <SignupComplete />;
 
   return (
     <MemberLayout>
@@ -138,7 +137,6 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
           </p>
           <button
             type="button"
-            data-field="major"
             aria-haspopup="dialog"
             aria-labelledby="signup-major-label signup-major-value"
             aria-describedby={errors.major ? 'signup-major-error' : undefined}

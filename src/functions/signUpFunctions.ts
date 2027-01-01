@@ -1,28 +1,17 @@
 import type {
   answersInterface,
   questionnariesInterface,
+  SignUpAnswersForm,
   signUpInterface,
+  SignUpMemberType,
+  SignUpProfileErrors,
+  SignUpProfileForm,
 } from '@/types/ibas/TypeMember';
 
 // 검사 규칙은 백엔드 SignUpDto와 Name·StudentId·Grade, 답변은 AnswerServiceImpl을 따른다
 const MAX_NAME_LENGTH = 49;
 const MAX_STUDENT_ID_LENGTH = 29;
 export const MAX_ANSWER_LENGTH = 1000;
-
-export type SignUpMemberType = 'UNDERGRADUATE' | 'PROFESSOR';
-
-export interface SignUpProfileForm {
-  memberType: SignUpMemberType;
-  name: string;
-  phoneNumber: string;
-  grade: string;
-  // 교수님이면 교수번호
-  studentId: string;
-  major: string;
-  agreed: boolean;
-}
-
-export type SignUpProfileErrors = Partial<Record<keyof SignUpProfileForm, string>>;
 
 export const toSignUpProfileForm = (profile: signUpInterface): SignUpProfileForm => ({
   memberType: profile.memberType === 'PROFESSOR' ? 'PROFESSOR' : 'UNDERGRADUATE',
@@ -85,9 +74,6 @@ export const toSignUpProfile = (form: SignUpProfileForm): signUpInterface => ({
   memberType: form.memberType,
   grade: form.memberType === 'UNDERGRADUATE' ? Number(form.grade) : null,
 });
-
-// 질문 id마다 쓴 답
-export type SignUpAnswersForm = Record<number, string>;
 
 export const toSignUpAnswersForm = (answers: answersInterface[]): SignUpAnswersForm =>
   Object.fromEntries(answers.map(({ questionId, content }) => [questionId, content ?? '']));

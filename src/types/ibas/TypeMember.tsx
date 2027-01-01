@@ -18,6 +18,25 @@ export interface answersInterface {
   content: string | null;
 }
 
+// 가입 화면의 입력칸
+export type SignUpMemberType = 'UNDERGRADUATE' | 'PROFESSOR';
+
+export interface SignUpProfileForm {
+  memberType: SignUpMemberType;
+  name: string;
+  phoneNumber: string;
+  grade: string;
+  // 교수님이면 교수번호
+  studentId: string;
+  major: string;
+  agreed: boolean;
+}
+
+export type SignUpProfileErrors = Partial<Record<keyof SignUpProfileForm, string>>;
+
+// 질문 id마다 쓴 답
+export type SignUpAnswersForm = Record<number, string>;
+
 export interface majorInterface {
   id?: number;
   college: string;

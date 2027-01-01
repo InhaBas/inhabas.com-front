@@ -200,9 +200,9 @@ const PUBLIC_PATHS = [
 ];
 
 // 약관은 번호마다, 404는 어디서든 로그인 없이 볼 수 있다
-const PUBLIC_PAGES = /^\/(rule|notfound)(\/|$)/i;
+const PUBLIC_PATH_PATTERN = /^\/(rule|notfound)(\/|$)/i;
 
 export const isPublicPath = (pathname: string) =>
   pathname === '/' ||
-  PUBLIC_PAGES.test(pathname) ||
+  PUBLIC_PATH_PATTERN.test(pathname) ||
   PUBLIC_PATHS.includes(pathname.split('/').slice(1, 3).join('/'));
