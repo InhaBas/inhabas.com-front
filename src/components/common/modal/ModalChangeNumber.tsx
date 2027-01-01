@@ -6,10 +6,9 @@ import { myInfoMutations } from '../../../queries/myInfo';
 import { modalOpen } from '../../../recoil/frontState';
 import Button from '../../../styles/assets/Button';
 import { Div, FlexDiv } from '../../../styles/assets/Div';
-import { H2 } from '../../../styles/assets/H';
-import Img from '../../../styles/assets/Img';
 import { TextInput } from '../../../styles/assets/Input';
 import P from '../../../styles/assets/P';
+import { notify } from '@/lib/notify';
 
 const ModalChangeNumber = () => {
   /* 전화번호 출력 형식 설정 */
@@ -31,10 +30,6 @@ const ModalChangeNumber = () => {
 
   const setOpen = useSetRecoilState(modalOpen);
 
-  const closeModal = () => {
-    setOpen(false);
-  };
-
   const updateMutation = useMutation(myInfoMutations.updateDetail());
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -51,14 +46,14 @@ const ModalChangeNumber = () => {
 
     /* 전화번호 유효성 검사 */
     if (inputRef.current?.value.length < 13 || inputRef.current?.value.slice(0, 3) !== '010') {
-      alert('핸드폰번호를 정확하게 입력해주세요');
+      notify.error('핸드폰 번호를 정확하게 입력해 주세요');
     } else if (
       inputRef.current?.value.length >= 13 ||
       inputRef.current?.value.slice(0, 3) === '010'
     ) {
       updateMutation.mutate(inputData, {
         onSuccess: () => {
-          alert('전화번호가 정상적으로 수정되었습니다.');
+          notify.success('전화번호를 수정했어요');
           setOpen(false);
         },
       });
@@ -66,58 +61,29 @@ const ModalChangeNumber = () => {
   };
 
   return (
-    <FlexDiv
-      width="44%"
-      $backgroundColor="wh"
-      direction="column"
-      $justifycontent="space-between"
-      radius={2}
-    >
-      <FlexDiv
-        $justifycontent="space-between"
-        width="100%"
-        $backgroundColor="bgColor"
-        $padding="15px 20px"
-      >
-        <Div>
-          <H2 fontSize="lg" color="wh">
-            전화번호수정
-          </H2>
-        </Div>
-        <Div height="24px" $pointer onClick={() => closeModal()}>
-          <Img src={'../images/x_white.svg'} />
-        </Div>
-      </FlexDiv>
-      <FlexDiv
-        $padding="25px"
-        width="100%"
-        height="200px"
-        direction="column"
-        $justifycontent="space-around"
-      >
-        <Div width="100%">
-          <TextInput
-            ref={inputRef}
-            placeholder="수정하고 싶은 전화번호를 적어주세요"
-            width="100%"
-            onChange={() => autoHyphen(inputRef.current)}
-          />
-        </Div>
-        <FlexDiv width="100%">
-          <Button
-            $backgroundColor="bgColor"
-            $HBackgroundColor="bgColorHo"
-            $borderRadius={3}
-            width="100%"
-            height="40px"
-            disabled={updateMutation.isPending}
-            onClick={() => changeNumber()}
-          >
-            <P color="wh" fontWeight={400}>
-              수정
-            </P>
-          </Button>
-        </FlexDiv>
+    <FlexDiv width="100%" height="200px" direction="column" $justifycontent="space-around">
+      <Div width="100%">
+        <TextInput
+          ref={inputRef}
+          placeholder="수정하고 싶은 전화번호를 적어주세요"
+          width="100%"
+          onChange={() => autoHyphen(inputRef.current)}
+        />
+      </Div>
+      <FlexDiv width="100%">
+        <Button
+          $backgroundColor="bgColor"
+          $HBackgroundColor="bgColorHo"
+          $borderRadius={3}
+          width="100%"
+          height="40px"
+          disabled={updateMutation.isPending}
+          onClick={() => changeNumber()}
+        >
+          <P color="wh" fontWeight={400}>
+            수정
+          </P>
+        </Button>
       </FlexDiv>
     </FlexDiv>
   );

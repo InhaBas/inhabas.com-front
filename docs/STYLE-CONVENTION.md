@@ -112,6 +112,20 @@ styled-components에서 Tailwind CSS v4로 옮기는 중입니다. 결정 이유
 - 없으면 `npx shadcn@latest add <이름>`으로 가져온 뒤 크기와 색을 디자인 시스템에 맞게 고칩니다. `dark:` 클래스는 지웁니다.
 - 클래스를 조건에 따라 합칠 때는 `@/lib/utils`의 `cn`을 씁니다. `--text-*`나 `--shadow-*` 토큰을 추가하면 `src/lib/utils.ts`에도 이름을 등록합니다.
 - 아이콘은 `lucide-react`를 쓰고 `strokeWidth={2.2}`로 맞춥니다. 아이콘만 있는 버튼에는 `aria-label`을 답니다.
+- 알림과 확인은 `alert`·`confirm` 대신 아래 함수를 씁니다. 컴포넌트 밖에서도 부를 수 있습니다.
+- `modalInfo.type`으로 여는 모달은 `src/components/common/modal/Modal.tsx`의 목록에 제목과 내용을 등록합니다. 제목·닫기 버튼·Esc·포커스·바텀시트는 틀(`components/ui/dialog.tsx`)이 맡으므로 내용에 넣지 않습니다.
+
+```tsx
+import { askConfirm } from '@/lib/confirm';
+import { notify } from '@/lib/notify';
+
+const confirmed = await askConfirm({
+  title: '이 댓글을 삭제할까요?',
+  confirmLabel: '삭제하기', // 누르면 일어나는 일을 적는다
+  destructive: true,
+});
+if (confirmed) notify.success('댓글을 삭제했어요');
+```
 
 ---
 

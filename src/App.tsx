@@ -19,6 +19,9 @@ import { failRefreshing } from './recoil/frontState';
 import { Div } from './styles/assets/Div';
 import GlobalStyle from './styles/Globalstyles';
 import { theme } from './styles/theme';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Toaster } from '@/components/ui/toaster';
+import { notify } from '@/lib/notify';
 
 import './index.css';
 
@@ -28,7 +31,7 @@ const App = () => {
   const isNotLogin = useRecoilValue(failRefreshing);
   useEffect(() => {
     if (isNotLogin && !isPublicPath(location.pathname)) {
-      alert('로그인을 해주세요');
+      notify.warning('로그인을 해주세요');
       navigate('/');
     }
   }, [location, isNotLogin]);
@@ -37,6 +40,8 @@ const App = () => {
     <ThemeProvider theme={theme}>
       <GlobalStyle />
       <Modal />
+      <ConfirmDialog />
+      <Toaster />
       <Div width="100%" $minHeight="100vh">
         <ScrollToTop />
         <Routes>

@@ -8,6 +8,8 @@ import { bankHistoryMutations, bankHistoryQueries } from '../../../queries/bankH
 import { fileIdList } from '../../../recoil/backState';
 import { modalInfo, modalOpen } from '../../../recoil/frontState';
 import BankHistoryForm, { BankHistoryFormInitialValues } from '../../budget/BankHistoryForm';
+import Loading from '../Loading';
+import { notify } from '@/lib/notify';
 
 const ModalUpdateBankHistory = () => {
   const setOpen = useSetRecoilState(modalOpen);
@@ -55,21 +57,20 @@ const ModalUpdateBankHistory = () => {
   }, [historyInfo]);
 
   // BankHistoryForm은 onSubmit의 Promise가 끝날 때까지 제출 버튼을 막는다.
-  // 실패하면 에러 alert는 handleApiError가 띄우므로 여기서는 거절을 삼킨다
+  // 실패 알림은 handleApiError가 띄우므로 여기서는 거절을 삼킨다
   const updateBankHistory = (payload: BankHistoryPayload) =>
     updateMutation.mutateAsync({ id: historyId, body: payload }).then(
       () => {
-        alert('회계 내역이 정상적으로 수정되었습니다.');
+        notify.success('회계 내역을 수정했어요');
         setOpen(false);
       },
       () => {},
     );
 
-  if (!initialValues) return null;
+  if (!initialValues) return <Loading />;
 
   return (
     <BankHistoryForm
-      heading="회계 내역 수정"
       initialValues={initialValues}
       typeEditable={false}
       onSubmit={updateBankHistory}
