@@ -2,6 +2,9 @@ interface DateProps {
   date: string;
 }
 
+// '2026-12-20T10:00:00' → '2026.12.20'
+export const formatDotDate = (date: string): string => date.slice(0, 10).replaceAll('-', '.');
+
 export const DateFunction = () => {
   const formatDateDay = (props: DateProps): string => {
     const { date } = props;
