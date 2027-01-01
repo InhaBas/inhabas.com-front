@@ -89,7 +89,7 @@ export const BOARD_GROUP: NavGroup = {
   ],
 };
 
-const BUDGET_GROUP: NavGroup = {
+export const BUDGET_GROUP: NavGroup = {
   name: '회계',
   sections: [
     {
