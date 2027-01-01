@@ -17,6 +17,11 @@ export function isTokenExpiredError(error: unknown) {
   );
 }
 
+// 화면에 "불러오지 못했어요"를 보여 줄 실패인지. 토큰 만료는 refresh 흐름이 곧 다시 조회하므로 실패로 치지 않는다
+export function isLoadFailure(error: unknown) {
+  return Boolean(error) && !isTokenExpiredError(error);
+}
+
 // ---- 라우터 밖에서 navigate ----
 
 let navigate: NavigateFunction | null = null;
@@ -58,6 +63,20 @@ async function runRefresh() {
     type: 'active',
     predicate: (query) => query.state.status === 'error' && isTokenExpiredError(query.state.error),
   });
+}
+
+/*
+  공통 흐름은 토큰이 만료된 뮤테이션을 다시 보내지 않아 버튼을 눌러도 아무 일이 없는 것처럼 보인다.
+  토큰을 갱신하고 한 번만 다시 보낸다
+*/
+export async function retryOnExpiredToken<T>(send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    if (!isTokenExpiredError(error)) throw error;
+    await refreshAccessTokenOnce();
+    return send();
+  }
 }
 
 // ---- 공통 에러 처리 ----
