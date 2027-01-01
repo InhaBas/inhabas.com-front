@@ -7,8 +7,6 @@ import Loading from '../../components/common/Loading';
 import MyBankSupportContainer from '../../containers/myInfo/MyBankSupportContainer';
 import MyBoardContainer from '../../containers/myInfo/MyBoardContainer';
 import MyInfoContainer from '../../containers/myInfo/MyInfoContainer';
-import MyLectureContainer from '../../containers/myInfo/MyLectureContainer';
-import MyManageLectureContainer from '../../containers/myInfo/MyManageLectureContainer';
 import { GetRoleAuthorization } from '../../functions/authFunctions';
 import { useMyInfo } from '../../queries/myInfo';
 import { modalInfo, modalOpen } from '../../recoil/frontState';
@@ -122,37 +120,25 @@ const MyInfo = () => {
   const myInfoTabInfo = [
     {
       idx: 0,
-      url: '/images/home_white.svg',
-      clickedUrl: '/images/home_purple.svg',
-      info: '강의실',
-    },
-    {
-      idx: 1,
-      url: '/images/book_white.svg',
-      clickedUrl: '/images/book_purple.svg',
-      info: '개설 강의 관리',
-    },
-    {
-      idx: 2,
       url: '/images/todo_white.svg',
       clickedUrl: '/images/todo_purple.svg',
       info: '작성 글 관리',
     },
     {
-      idx: 3,
+      idx: 1,
       url: '/images/money_white.svg',
       clickedUrl: '/images/money_purple.svg',
       info: '예산 신청 내역',
     },
     {
-      idx: 4,
+      idx: 2,
       url: '/images/user_white.svg',
       clickedUrl: '/images/user_purple.svg',
       info: '내정보',
     },
   ];
 
-  const [clicked, setclicked] = useState(4);
+  const [clicked, setclicked] = useState(2);
   const info = useMyInfo();
 
   const movePageEvent = (url: string) => {
@@ -288,11 +274,9 @@ const MyInfo = () => {
           <MyInfoImgDiv width="100%" height="423px" />
 
           <MyInfoContent width="100%" $padding="4% 9%">
-            {clicked === 0 && <MyLectureContainer />}
-            {clicked === 1 && <MyManageLectureContainer />}
-            {clicked === 2 && <MyBoardContainer />}
-            {clicked === 3 && <MyBankSupportContainer />}
-            {clicked === 4 && <MyInfoContainer />}
+            {clicked === 0 && <MyBoardContainer />}
+            {clicked === 1 && <MyBankSupportContainer />}
+            {clicked === 2 && <MyInfoContainer />}
           </MyInfoContent>
         </>
       )}

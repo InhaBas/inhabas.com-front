@@ -33,8 +33,6 @@ const App = () => {
         'board/opensource',
         'board/sponsor',
         'board/usage',
-        'board/contest',
-        'board/activity',
         'activity',
         'activity/detail',
         'introduce',

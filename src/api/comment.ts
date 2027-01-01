@@ -4,7 +4,7 @@ import { commentListInterface } from '../types/TypeCommon';
 export interface CommentListParams {
   menuId?: number;
   boardId?: string;
-  // 비로그인으로도 보는 게시판(공개 자료실·공모전·대외활동)은 토큰 없이 부른다(옛 화면과 같다)
+  // 비로그인으로도 보는 게시판(공개 자료실)은 토큰 없이 부른다(옛 화면과 같다)
   auth: boolean;
 }
 

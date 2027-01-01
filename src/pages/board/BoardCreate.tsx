@@ -252,7 +252,7 @@ const BoardCreate = () => {
                 <Div>
                   <P fontWeight={600}>게시글 작성</P>
                 </Div>
-                {(url === 'notice' || url === 'executive') && (
+                {url === 'notice' && (
                   <Div>
                     <Dropdown
                       label="상단고정여부"

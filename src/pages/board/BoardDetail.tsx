@@ -177,20 +177,8 @@ const BoardDetail = () => {
           case 'notice':
             menuId = 4;
             break;
-          case 'free':
-            menuId = 5;
-            break;
-          case 'question':
-            menuId = 6;
-            break;
-          case 'suggest':
-            menuId = 7;
-            break;
           case 'opensource':
             menuId = 8;
-            break;
-          case 'executive':
-            menuId = 9;
             break;
           case 'alpha':
             menuId = 16;
@@ -210,34 +198,12 @@ const BoardDetail = () => {
             break;
         }
         break;
-      case 'lecture':
-        menuId = 10;
-        break;
-      case 'study':
-        menuId = 11;
-        break;
-      case 'hobby':
-        menuId = 12;
-        break;
-      case 'lecture-application':
-        menuId = 13;
-        break;
       case 'bank':
         menuId = 15;
         if (pathName2 === 'support') {
           menuId = 14;
         }
         break;
-
-      case 'contest':
-        switch (pathName2) {
-          case '':
-            menuId = 18;
-            break;
-          case 'activity':
-            menuId = 19;
-            break;
-        }
     }
     return menuId;
   };

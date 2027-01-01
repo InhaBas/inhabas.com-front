@@ -335,7 +335,6 @@ return ModalComponent ? <ModalComponent /> : null;
 | 529   | `pages/scholarship/Scholarship.tsx`                             |
 | 475   | `pages/home/Introduce.tsx`                                      |
 | 470   | `components/common/HeaderNav.tsx`                               |
-| 458   | `pages/activity/ContestCreate.tsx`                              |
 | 457   | `pages/budget/BankSupportDetail.tsx`                            |
 | 394   | `pages/member/Signup.tsx`                                       |
 | 390   | `components/common/modal/ModalUpdateBankHistory.tsx`            |
@@ -343,7 +342,6 @@ return ModalComponent ? <ModalComponent /> : null;
 | 377   | `components/common/DragNDrop.tsx`                               |
 | 369   | `components/myInfo/MyUserTable.tsx` / `MyGraduateUserTable.tsx` |
 | 334   | `components/common/CommentList.tsx`                             |
-| 285   | `pages/lecture/LectureDetail.tsx`                               |
 | 271   | `containers/myInfo/MyInfoContainer.tsx`                         |
 
 **리팩토링 방안:**
@@ -359,13 +357,12 @@ return ModalComponent ? <ModalComponent /> : null;
 
 **문제점:**
 
-`fetch → blob → createElement('a') → click` 패턴이 3개 파일에 중복.
+`fetch → blob → createElement('a') → click` 패턴이 2개 파일에 중복.
 
 ```typescript
-// ❌ 동일 로직이 3곳에 중복
+// ❌ 동일 로직이 2곳에 중복
 // pages/board/BoardDetail.tsx L190-208
 // pages/activity/ActivityDetail.tsx L44-62
-// pages/activity/ContestDetail.tsx L114-132
 const onClickFileLink = useCallback(async (fileUrl: string, fileName: string) => {
   const response = await fetch(fileUrl);
   const blob = await response.blob();
@@ -534,7 +531,7 @@ src/functions/ → src/utils/
 // export default theme;
 ```
 
-**주요 대상 파일:** `hooks/useFetch.tsx`, `pages/member/Signup.tsx`, `pages/member/SignupQuestion.tsx`, `pages/budget/BankSupportCreate.tsx`, `components/lecture/LectureCard.tsx`, `index.tsx`, `styles/theme.ts`, `layout/HeaderNavLayout.tsx`, `pages/home/Main.tsx`
+**주요 대상 파일:** `hooks/useFetch.tsx`, `pages/member/Signup.tsx`, `pages/member/SignupQuestion.tsx`, `pages/budget/BankSupportCreate.tsx`, `index.tsx`, `styles/theme.ts`, `layout/HeaderNavLayout.tsx`, `pages/home/Main.tsx`
 
 ---
 
