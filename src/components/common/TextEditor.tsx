@@ -11,7 +11,7 @@ interface TextEditorProps {
   initialContent?: string;
 }
 
-interface TextEditorHandle {
+export interface TextEditorHandle {
   getInstance: () => Pick<ReturnType<Editor['getInstance']>, 'getMarkdown' | 'setMarkdown'>;
 }
 
