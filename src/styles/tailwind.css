@@ -1,0 +1,213 @@
+/*
+  디자인 토큰과 Tailwind 설정. 색·글자·모서리·그림자 값은 이 파일에만 둔다.
+  결정 이유는 docs/adr/0001-tailwind-and-shadcn.md, 쓰는 법은 docs/STYLE-CONVENTION.md를 본다.
+
+  Preflight(전역 초기화)는 넣지 않는다. 아직 styled-components로 그리는 화면의 모양이 바뀐다.
+  새 화면은 가장 바깥 요소에 tw-base 클래스를 달아 그 안쪽만 초기화한다.
+*/
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../';
+
+/* toast-ui 툴바 버튼이 쓰는 클래스 이름과 겹치는 유틸리티를 만들지 않는다 */
+@source not inline('{italic,table}');
+
+@theme {
+  /* 정해 둔 토큰만 쓰도록 Tailwind 기본 색·글자 크기·모서리·그림자를 지운다 */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* 화면과 면 */
+  --color-background: #ffffff;
+  --color-muted: #f4f5f9; /* 한 단계 뒤의 바탕, 입력칸, 회색 버튼 */
+  --color-card: #ffffff;
+  --color-popover: #ffffff;
+  --color-accent: #f4f5f9; /* 마우스를 올린 줄과 메뉴 */
+  --color-border: #e8eaf1;
+  --color-input: #e8eaf1;
+  --color-ring: #1c3a8a;
+
+  /* 글자 */
+  --color-foreground: #1a1d2b; /* 제목, 고른 메뉴 */
+  --color-foreground-sub: #474b5a; /* 본문 */
+  --color-muted-foreground: #636878; /* 날짜, 설명, 입력 안내 */
+  --color-card-foreground: #1a1d2b;
+  --color-popover-foreground: #1a1d2b;
+  --color-accent-foreground: #1a1d2b;
+
+  /* 남색 */
+  --color-primary: #1c3a8a; /* 한 화면에 하나뿐인 큰 버튼, 포커스 */
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e8eefa; /* 보조 버튼, 고른 목록 줄 */
+  --color-secondary-foreground: #2a4fa8; /* 연한 남색 위의 글자와 아이콘 */
+
+  /* 상태. 색만으로 알리지 않고 아이콘이나 글을 함께 쓴다 */
+  --color-success: #10703a;
+  --color-success-weak: #e5f6ec;
+  --color-warning: #944700;
+  --color-warning-weak: #fff1e0;
+  --color-info: #0b6675;
+  --color-info-weak: #e0f3f6;
+  --color-destructive: #c42b1c;
+  --color-destructive-weak: #fdecea;
+
+  /* 글자. 크기를 고르면 줄 높이·굵기·자간이 함께 정해진다 */
+  --font-sans:
+    system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+
+  --text-display: 2.25rem; /* 메인 첫 문장. 768px부터 48px, 1280px부터 68px */
+  --text-display--line-height: 1.24;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.03em;
+  --text-headline: 1.75rem; /* 메인 구역 제목. 768px부터 32px, 1280px부터 44px */
+  --text-headline--line-height: 1.32;
+  --text-headline--font-weight: 700;
+  --text-headline--letter-spacing: -0.03em;
+  --text-title: 1.75rem; /* 28px. 글 제목, 화면 제목 */
+  --text-title--line-height: 1.36;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: 1.3125rem; /* 21px. 목록과 카드 제목 */
+  --text-heading--line-height: 1.4;
+  --text-heading--font-weight: 700;
+  --text-heading--letter-spacing: -0.01em;
+  --text-body: 1.0625rem; /* 17px. 본문 */
+  --text-body--line-height: 1.6;
+  --text-label: 1rem; /* 16px. 메뉴, 좁은 목록의 제목 */
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 600;
+  --text-caption: 0.9375rem; /* 15px. 날짜, 설명, 작은 버튼 */
+  --text-caption--line-height: 1.5;
+  --text-badge: 0.8125rem; /* 13px. 배지 */
+  --text-badge--line-height: 1.4;
+  --text-badge--font-weight: 600;
+  --text-tab: 0.75rem; /* 12px. 모바일 하단 탭 이름만 */
+  --text-tab--line-height: 1.3;
+  --text-tab--font-weight: 500;
+
+  /* 모서리 */
+  --radius-sm: 8px; /* 배지 */
+  --radius-md: 12px; /* 작은 버튼, 메뉴 항목 */
+  --radius-lg: 16px; /* 큰 버튼, 입력칸, 목록 줄 */
+  --radius-xl: 22px; /* 카드, 판, 펼친 메뉴 */
+  --radius-2xl: 28px; /* 대화상자, 바텀시트 */
+
+  /* 그림자는 펼친 메뉴·대화상자처럼 화면 위에 뜬 것에만 쓴다 */
+  --shadow-float: 0 6px 28px rgb(26 29 43 / 0.14);
+}
+
+@layer theme {
+  @media (width >= 48rem) {
+    :root {
+      --text-display: 3rem;
+      --text-headline: 2rem;
+    }
+  }
+
+  @media (width >= 80rem) {
+    :root {
+      --text-display: 4.25rem;
+      --text-headline: 2.75rem;
+    }
+  }
+}
+
+/* shadcn 부품이 쓰는 상태 variant. shadcn 4.24.1의 shadcn/tailwind.css에서 필요한 것만 옮겼다 */
+@custom-variant data-open (&:where([data-open]:not([data-open='false'])));
+@custom-variant data-closed (&:where([data-closed]:not([data-closed='false'])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked='false'])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked='false'])));
+@custom-variant data-selected (&:where([data-selected]:not([data-selected='false'])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled='false'])));
+@custom-variant data-active (&:where([data-active]:not([data-active='false'])));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
+/*
+  새 화면용 초기화. Tailwind 4.3.5 Preflight에서 이 프로젝트에 필요한 규칙만 tw-base 안쪽으로 좁혔다.
+  대화상자처럼 body 아래에 따로 그려지는 부품은 그 부품에도 tw-base를 단다.
+  styled-components를 모두 걷어내면 이 블록을 지우고 Preflight를 켠다.
+*/
+@layer base {
+  .tw-base {
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .tw-base * {
+    font-family: inherit;
+  }
+
+  .tw-base code,
+  .tw-base pre {
+    font-family: var(--font-mono);
+  }
+
+  :where(.tw-base, .tw-base *),
+  :where(.tw-base, .tw-base *)::before,
+  :where(.tw-base, .tw-base *)::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--color-border);
+  }
+
+  :where(.tw-base) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where(.tw-base) :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  :where(.tw-base) :where(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :where(.tw-base) :where(img, svg, video) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(.tw-base) :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :where(.tw-base) :where(table) {
+    border-collapse: collapse;
+  }
+
+  :where(.tw-base) :where(button, input, select, textarea) {
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  :where(.tw-base) :where(textarea) {
+    resize: vertical;
+  }
+
+  :where(.tw-base) :where(input, textarea)::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
+  }
+
+  :where(.tw-base, .tw-base *):focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}

@@ -101,6 +101,7 @@ module.exports = [
             { pattern: 'react-dom', group: 'external', position: 'before' },
             { pattern: 'react-dom/**', group: 'external', position: 'before' },
             { pattern: 'react-router-dom', group: 'external', position: 'before' },
+            { pattern: '@/**', group: 'internal' },
           ],
           'newlines-between': 'always',
           alphabetize: { order: 'asc', caseInsensitive: true },

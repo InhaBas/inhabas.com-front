@@ -7,6 +7,7 @@ import { RecoilRoot } from 'recoil';
 import App from './App';
 import NavigationBridge from './components/common/NavigationBridge';
 import { queryClient } from './queries/queryClient';
+import './styles/tailwind.css';
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 root.render(
