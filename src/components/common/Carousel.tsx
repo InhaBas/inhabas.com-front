@@ -1,227 +1,158 @@
-import 'slick-carousel/slick/slick-theme.css';
-import 'slick-carousel/slick/slick.css';
-
-import { useEffect, useRef, useState } from 'react';
-import Slider from 'react-slick';
+import { Dialog } from '@base-ui/react/dialog';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
 
-import { carouselInitialState, carouselOpen } from '../../recoil/frontState';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { carouselInterface } from '../../types/TypeCommon';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { carouselInitialState, carouselOpen } from '@/recoil/frontState';
+import type { carouselInterface } from '@/types/TypeCommon';
 
-const CarouselOverlay = styled(Div)`
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-`;
-
-const CarouselFrame = styled(Div)`
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-`;
-
-const TopBar = styled(FlexDiv)`
-  width: 100%;
-  height: 50px;
-  flex-wrap: nowrap;
-`;
-
-const SlideCount = styled(Div)`
-  min-width: 0;
-  margin: 0 30px;
-
-  ${media.mobile} {
-    margin: 0 16px;
-  }
-`;
-
-const TopActions = styled(FlexDiv)`
-  flex: 0 0 100px;
-  width: 100px;
-  flex-wrap: nowrap;
-
-  ${media.mobile} {
-    flex-basis: 88px;
-    width: 88px;
-  }
-`;
-
-const CloseButton = styled(Div)`
-  margin-right: 30px;
-
-  ${media.mobile} {
-    margin-right: 16px;
-  }
-`;
-
-const SingleImageArea = styled(FlexDiv)`
-  width: 100%;
-  height: calc(100vh - 50px);
-  height: calc(100dvh - 50px);
-  min-height: 0;
-`;
-
-const Slide = styled(Div)`
-  height: calc(100vh - 200px);
-  height: calc(100dvh - 200px);
-
-  ${media.mobile} {
-    height: calc(100vh - 150px);
-    height: calc(100dvh - 150px);
-  }
-`;
-
-const Thumbnail = styled(Div)`
-  width: 100px;
-  height: 100px;
-  display: inline-block;
-  margin-right: 10px;
-
-  ${media.mobile} {
-    width: 72px;
-    height: 72px;
-  }
-`;
-
-const StyledSlider = styled(Slider)`
-  width: 100%;
-  height: calc(100vh - 200px);
-  height: calc(100dvh - 200px);
-  min-width: 0;
-
-  ${media.mobile} {
-    height: calc(100vh - 150px);
-    height: calc(100dvh - 150px);
-  }
-
-  .slick-prev,
-  .slick-next {
-    z-index: 2;
-  }
-
-  .slick-list {
-    overflow: hidden;
-  }
-
-  .slick-dots {
-    max-width: 100%;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-inline: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: ${theme.color.grey2} ${theme.color.border};
-  }
-
-  .slick-dots::-webkit-scrollbar {
-    display: block;
-    height: 8px;
-  }
-
-  .slick-dots::-webkit-scrollbar-thumb {
-    background: ${theme.color.grey2};
-    border-radius: 4px;
-  }
-
-  ${media.mobile} {
-    .slick-dots li {
-      width: 72px;
-      height: 72px;
-    }
-  }
-`;
-
-const Carousel: React.FC<carouselInterface> = ({ images }) => {
-  const sliderRef = useRef<any>(null);
+/*
+  사진 크게 보기. 가로 스크롤 스냅이라 손가락으로 넘기면 브라우저가 알아서 멈춘다.
+  화면에 그려져 있는 동안 열려 있다. 여닫기는 부르는 쪽이 carouselOpen으로 정한다
+*/
+const Carousel = ({ images }: carouselInterface) => {
   const setIsCarouselOpen = useSetRecoilState(carouselOpen);
-  const carouselInitial = useRecoilValue(carouselInitialState);
-  const [currentSlide, setCurrentSlide] = useState(carouselInitial);
+  const initialSlide = useRecoilValue(carouselInitialState);
+  const [currentSlide, setCurrentSlide] = useState(initialSlide);
+  const trackRef = useRef<HTMLUListElement | null>(null);
+  const hasMany = images.length > 1;
 
-  const moveBack = () => setIsCarouselOpen(false);
-
-  const settings = {
-    customPaging: (i: number) => {
-      const thumb = images[i];
-      return (
-        <Thumbnail $pointer>
-          <Img $objectFit="fill" src={thumb} />
-        </Thumbnail>
-      );
+  // 대화상자가 그려지는 순간, 누른 사진이 보이는 자리에서 시작한다
+  const attachTrack = useCallback(
+    (track: HTMLUListElement | null) => {
+      trackRef.current = track;
+      if (track) track.scrollLeft = initialSlide * track.clientWidth;
     },
-    dots: true,
-    infinite: true,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    swipeToSlide: true,
-    initialSlide: carouselInitial,
-    afterChange: (index: number) => setCurrentSlide(index),
+    [initialSlide],
+  );
+
+  // 끝에서 더 넘기면 반대쪽 끝으로 돌아간다
+  const moveTo = (index: number) => {
+    const next = (index + images.length) % images.length;
+    setCurrentSlide(next);
+    const track = trackRef.current;
+    if (track) track.scrollLeft = next * track.clientWidth;
+  };
+
+  const updateCurrentSlide = () => {
+    const track = trackRef.current;
+    if (track) setCurrentSlide(Math.round(track.scrollLeft / track.clientWidth));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const targets: Partial<Record<string, number>> = {
+      ArrowLeft: currentSlide - 1,
+      ArrowRight: currentSlide + 1,
+      Home: 0,
+      End: images.length - 1,
+    };
+    const target = targets[event.key];
+    if (target === undefined || !hasMany) return;
+    event.preventDefault();
+    moveTo(target);
   };
 
   const handleDownload = async () => {
     const response = await fetch(images[currentSlide]);
-    const file = await response.blob();
-    const downloadUrl = window.URL.createObjectURL(file);
-
+    const downloadUrl = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.download = `image_${currentSlide + 1}.jpg`;
-    document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    URL.revokeObjectURL(downloadUrl);
   };
 
-  useEffect(() => {
-    setCurrentSlide(carouselInitial);
-    return () => {
-      setCurrentSlide(0);
-    };
-  }, [images, carouselInitial]);
-
   return (
-    <CarouselOverlay $zIndex={9999} $backgroundColor="wh">
-      <CarouselFrame $position="relative">
-        <TopBar $backgroundColor="bgColor" $justifycontent="space-between">
-          <SlideCount>
-            <P color="wh">
-              {currentSlide + 1} / {images.length}
-            </P>
-          </SlideCount>
-          <TopActions $justifycontent="space-around">
-            <Div $pointer width="20px" height="20px" onClick={handleDownload}>
-              <Img src="/images/download_white.svg" />
-            </Div>
-            <CloseButton $pointer onClick={moveBack}>
-              <P color="wh" fontWeight={800}>
-                X
-              </P>
-            </CloseButton>
-          </TopActions>
-        </TopBar>
-        {images.length === 1 ? (
-          <SingleImageArea>
-            <Img $objectFit="contain" src={images[0]} />
-          </SingleImageArea>
-        ) : (
-          <StyledSlider {...settings} ref={sliderRef}>
-            {images.map((image, index) => (
-              <Slide key={index}>
-                <Img $objectFit="contain" src={image} />
-              </Slide>
-            ))}
-          </StyledSlider>
-        )}
-      </CarouselFrame>
-    </CarouselOverlay>
+    <Dialog.Root open onOpenChange={(open) => !open && setIsCarouselOpen(false)}>
+      <Dialog.Portal>
+        <Dialog.Popup
+          onKeyDown={handleKeyDown}
+          className="tw-base fixed inset-0 z-50 flex flex-col bg-background outline-none"
+        >
+          <div className="flex items-center gap-1 border-b border-border py-1 pr-2 pl-6">
+            <Dialog.Title className="flex-1 text-label">
+              <span className="sr-only">사진 크게 보기 </span>
+              <span aria-live="polite">
+                {currentSlide + 1} / {images.length}
+              </span>
+            </Dialog.Title>
+            <Button variant="ghost" size="icon" aria-label="사진 내려받기" onClick={handleDownload}>
+              <Download aria-hidden strokeWidth={2.2} />
+            </Button>
+            <Dialog.Close aria-label="닫기" render={<Button variant="ghost" size="icon" />}>
+              <X aria-hidden strokeWidth={2.2} />
+            </Dialog.Close>
+          </div>
+
+          <div className="relative min-h-0 flex-1">
+            <ul
+              ref={attachTrack}
+              onScroll={updateCurrentSlide}
+              className="flex h-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain"
+            >
+              {images.map((image, index) => (
+                <li
+                  key={image}
+                  aria-hidden={index !== currentSlide}
+                  className="h-full w-full shrink-0 snap-center snap-always p-2 md:p-6"
+                >
+                  <img
+                    src={image}
+                    alt={`사진 ${index + 1}`}
+                    className="h-full w-full object-contain"
+                  />
+                </li>
+              ))}
+            </ul>
+            {hasMany && (
+              <>
+                <Button
+                  variant="muted"
+                  size="icon"
+                  aria-label="이전 사진"
+                  onClick={() => moveTo(currentSlide - 1)}
+                  className="absolute top-1/2 left-2 -translate-y-1/2 md:left-6"
+                >
+                  <ChevronLeft aria-hidden strokeWidth={2.2} />
+                </Button>
+                <Button
+                  variant="muted"
+                  size="icon"
+                  aria-label="다음 사진"
+                  onClick={() => moveTo(currentSlide + 1)}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 md:right-6"
+                >
+                  <ChevronRight aria-hidden strokeWidth={2.2} />
+                </Button>
+              </>
+            )}
+          </div>
+
+          {hasMany && (
+            <ul className="flex gap-2 overflow-x-auto border-t border-border p-3 md:px-6">
+              {images.map((image, index) => (
+                <li key={image} className="shrink-0 first:ml-auto last:mr-auto">
+                  <button
+                    type="button"
+                    aria-label={`사진 ${index + 1} 보기`}
+                    aria-current={index === currentSlide}
+                    onClick={() => moveTo(index)}
+                    className={cn(
+                      'block size-16 cursor-pointer overflow-hidden rounded-md border-3 border-transparent focus-visible:-outline-offset-3 md:size-20',
+                      index === currentSlide && 'border-primary',
+                    )}
+                  >
+                    <img src={image} alt="" className="size-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
 
