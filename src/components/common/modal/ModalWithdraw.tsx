@@ -2,15 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
 
-import { myInfoMutations, useEndSession } from '../../../queries/myInfo';
-import { modalOpen } from '../../../recoil/frontState';
-import Button from '../../../styles/assets/Button';
-import { FlexDiv } from '../../../styles/assets/Div';
-import { Checkbox, Label } from '../../../styles/assets/Input';
-import P from '../../../styles/assets/P';
+import { Button } from '@/components/ui/button';
 import { notify } from '@/lib/notify';
+import { myInfoMutations, useEndSession } from '@/queries/myInfo';
+import { modalOpen } from '@/recoil/frontState';
 
 const NOTICES = [
   '탈퇴하면 계정을 복구할 수 없어요.',
@@ -19,24 +15,6 @@ const NOTICES = [
   '진행 중인 예산 신청이 있다면 먼저 처리해 주세요.',
   '다시 이용하려면 회원가입과 승인을 처음부터 다시 받아야 해요.',
 ];
-
-const NoticeList = styled.ul`
-  margin: 0;
-  padding-left: 20px;
-
-  p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  li + li {
-    margin-top: 8px;
-  }
-`;
-
-const ConfirmLabel = styled(Label)`
-  cursor: pointer;
-`;
 
 const ModalWithdraw = () => {
   const navigate = useNavigate();
@@ -56,40 +34,31 @@ const ModalWithdraw = () => {
   });
 
   return (
-    <FlexDiv width="100%" direction="column" $alignitems="stretch">
-      <NoticeList>
+    <div className="flex flex-col gap-5">
+      <ul className="list-disc space-y-2 pl-5 text-body text-foreground-sub">
         {NOTICES.map((notice) => (
-          <li key={notice}>
-            <P fontSize="sm" $lineHeight={1.4}>
-              {notice}
-            </P>
-          </li>
+          <li key={notice}>{notice}</li>
         ))}
-      </NoticeList>
-      <FlexDiv width="100%" $justifycontent="start" $margin="24px 0">
-        <Checkbox
-          id="withdraw-confirm"
+      </ul>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label">
+        <input
+          type="checkbox"
           checked={isConfirmed}
           onChange={(event) => setIsConfirmed(event.target.checked)}
+          className="size-6 shrink-0 accent-primary"
         />
-        <ConfirmLabel htmlFor="withdraw-confirm" $margin="0 0 0 8px">
-          위 내용을 모두 확인했습니다.
-        </ConfirmLabel>
-      </FlexDiv>
+        위 내용을 모두 확인했어요
+      </label>
       <Button
-        $backgroundColor="red"
-        $HBackgroundColor="TextDanger"
-        $borderRadius={3}
-        width="100%"
-        height="40px"
-        disabled={!isConfirmed || withdrawMutation.isPending}
+        variant="destructive"
+        size="lg"
+        disabled={!isConfirmed}
+        loading={withdrawMutation.isPending}
         onClick={() => withdrawMutation.mutate()}
       >
-        <P color="wh" fontWeight={600}>
-          회원 탈퇴
-        </P>
+        탈퇴하기
       </Button>
-    </FlexDiv>
+    </div>
   );
 };
 
