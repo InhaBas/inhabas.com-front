@@ -1,10 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSetRecoilState } from 'recoil';
 
-import HistoryTimeline, { type HistoryItem } from '@/components/common/HistoryTimeline';
+import HistoryTimeline from '@/components/common/HistoryTimeline';
 import StaffList from '@/components/home/StaffList';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
-import { askConfirm } from '@/lib/confirm';
 import { notify } from '@/lib/notify';
 import { clubMutations, clubQueries } from '@/queries/club';
 import { modalInfo, modalOpen } from '@/recoil/frontState';
@@ -34,7 +33,7 @@ const Introduce = () => {
   const { isAuthorizedOverExecutives } = GetRoleAuthorization();
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
-  const { data: histories } = useQuery(clubQueries.historyList());
+  const { data: histories, isError } = useQuery(clubQueries.historyList());
   const deleteMutation = useMutation(clubMutations.deleteHistory());
 
   const openModal = (type: 'historyPost' | 'historyPut', id?: number) => {
@@ -42,15 +41,8 @@ const Introduce = () => {
     setOpen(true);
   };
 
-  const deleteHistory = async ({ id, title }: HistoryItem) => {
+  const deleteHistory = (id: number) => {
     if (deleteMutation.isPending) return;
-    const confirmed = await askConfirm({
-      title: '이 연혁을 삭제할까요?',
-      description: title,
-      confirmLabel: '삭제하기',
-      destructive: true,
-    });
-    if (!confirmed) return;
     deleteMutation.mutate({ id }, { onSuccess: () => notify.success('연혁을 삭제했어요') });
   };
 
@@ -105,6 +97,7 @@ const Introduce = () => {
 
       <HistoryTimeline
         histories={histories}
+        isError={isError}
         onAdd={isAuthorizedOverExecutives ? () => openModal('historyPost') : undefined}
         onEdit={isAuthorizedOverExecutives ? (id) => openModal('historyPut', id) : undefined}
         onDelete={isAuthorizedOverExecutives ? deleteHistory : undefined}

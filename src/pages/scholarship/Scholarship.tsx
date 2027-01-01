@@ -3,15 +3,18 @@ import { useState } from 'react';
 import { useSetRecoilState } from 'recoil';
 
 import Avatar from '@/components/common/Avatar';
-import HistoryTimeline, { type HistoryItem } from '@/components/common/HistoryTimeline';
-import BoardPreview from '@/components/scholarship/BoardPreview';
+import HistoryTimeline from '@/components/common/HistoryTimeline';
+import BoardPreview, { PREVIEW_COUNT } from '@/components/scholarship/BoardPreview';
 import { Button } from '@/components/ui/button';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
-import { askConfirm } from '@/lib/confirm';
 import { notify } from '@/lib/notify';
 import { scholarshipMutations, scholarshipQueries } from '@/queries/scholarship';
 import { modalInfo, modalOpen } from '@/recoil/frontState';
-import type { scholarshipBoardInterface, scholarshipHistoryInterface } from '@/types/ibas/TypeIBAS';
+import type {
+  historyInterface,
+  scholarshipBoardInterface,
+  scholarshipHistoryInterface,
+} from '@/types/ibas/TypeIBAS';
 import type { pagedResponseInterface } from '@/types/TypeCommon';
 
 const STORY = [
@@ -62,7 +65,7 @@ const SUPPORTERS = [
 const SPONSOR_YEAR_COUNT = 4;
 
 // 아래 둘은 select에 넘기므로 참조가 바뀌지 않게 모듈 수준에 둔다
-const toHistoryItems = (histories: scholarshipHistoryInterface[]): HistoryItem[] =>
+const toHistoryItems = (histories: scholarshipHistoryInterface[]): historyInterface[] =>
   histories.flatMap(({ data }) => data);
 
 const groupByYear = ({ data }: pagedResponseInterface<scholarshipBoardInterface>) => {
@@ -79,7 +82,7 @@ const Scholarship = () => {
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
 
-  const { data: histories } = useQuery({
+  const { data: histories, isError } = useQuery({
     ...scholarshipQueries.historyList(),
     select: toHistoryItems,
   });
@@ -88,28 +91,23 @@ const Scholarship = () => {
     select: groupByYear,
   });
   const { data: usage } = useQuery(
-    scholarshipQueries.boardList({ boardType: 'USAGE', page: 1, size: 3 }),
+    scholarshipQueries.boardList({ boardType: 'USAGE', page: 1, size: PREVIEW_COUNT }),
   );
   const deleteMutation = useMutation(scholarshipMutations.deleteHistory());
 
   // 연도를 고르기 전에는 가장 최근 연도를 보여 준다
   const [pickedYear, setPickedYear] = useState<string>();
   const sponsorYear = pickedYear ?? sponsor?.years[0];
+  // 후원 글이 하나도 없으면 고를 연도도 없다
+  const sponsorPosts = sponsorYear ? sponsor?.byYear[sponsorYear] : sponsor && [];
 
   const openModal = (type: 'scholarshipPost' | 'scholarshipUpdate', id?: number) => {
     setModalInfo({ type, content: String(id ?? '') });
     setOpen(true);
   };
 
-  const deleteHistory = async ({ id, title }: HistoryItem) => {
+  const deleteHistory = (id: number) => {
     if (deleteMutation.isPending) return;
-    const confirmed = await askConfirm({
-      title: '이 연혁을 삭제할까요?',
-      description: title,
-      confirmLabel: '삭제하기',
-      destructive: true,
-    });
-    if (!confirmed) return;
     deleteMutation.mutate({ id }, { onSuccess: () => notify.success('연혁을 삭제했어요') });
   };
 
@@ -126,6 +124,7 @@ const Scholarship = () => {
 
       <HistoryTimeline
         histories={histories}
+        isError={isError}
         onAdd={isAuthorizedOverSecretary ? () => openModal('scholarshipPost') : undefined}
         onEdit={isAuthorizedOverVice ? (id) => openModal('scholarshipUpdate', id) : undefined}
         onDelete={isAuthorizedOverVice ? deleteHistory : undefined}
@@ -140,7 +139,7 @@ const Scholarship = () => {
               src: '/images/scholarship-sponsor.webp',
               alt: '최태성장학회 강의실 현판식에 모인 사람들',
             }}
-            posts={sponsor && ((sponsorYear && sponsor.byYear[sponsorYear]) || [])}
+            posts={sponsorPosts}
           >
             {sponsor && sponsor.years.length > 1 && (
               <div role="group" aria-label="후원 연도" className="mt-3 flex flex-wrap gap-2">

@@ -25,7 +25,7 @@
 
 - 하단 탭은 상세와 글쓰기 화면에서 숨깁니다. 주소에 `detail`, `create`, `update`가 있으면 저절로 숨겨집니다.
 - 버튼처럼 누르는 것은 높이를 44px 이상으로 합니다.
-- `text-display`와 `text-headline`은 화면 폭에 따라 크기가 저절로 바뀝니다. 접두사를 붙이지 않습니다.
+- `text-display`, `text-display-sm`, `text-headline`은 화면 폭에 따라 크기가 저절로 바뀝니다. 접두사를 붙이지 않습니다.
 - 1440px, 834px, 390px에서 확인합니다.
 
 아래 내용은 아직 옮기지 않은 styled-components 화면을 고칠 때만 봅니다.

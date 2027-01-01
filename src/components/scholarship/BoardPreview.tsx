@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import type { scholarshipBoardInterface } from '@/types/ibas/TypeIBAS';
 
 // 미리 보여 주는 글 수
-const PREVIEW_COUNT = 3;
+export const PREVIEW_COUNT = 3;
 
 interface BoardPreviewProps {
   title: string;

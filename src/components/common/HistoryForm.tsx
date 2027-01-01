@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-
 import { useSetRecoilState } from 'recoil';
 
 import { Button } from '@/components/ui/button';
@@ -42,6 +41,8 @@ const HistoryForm = ({
   const dateRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
+  const today = DateFunction().formatDateT().slice(0, 10);
+
   const change = (name: keyof HistoryFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
@@ -49,7 +50,6 @@ const HistoryForm = ({
 
   const getDateError = () => {
     if (!values.date) return '날짜를 골라 주세요';
-    const today = DateFunction().formatDateT().slice(0, 10);
     if (pastOnly && values.date > today) return '오늘이나 지난 날짜를 골라 주세요';
   };
 
@@ -79,7 +79,7 @@ const HistoryForm = ({
           ref={dateRef}
           id={`${id}-date`}
           type="date"
-          max="9999-12-31"
+          max={pastOnly ? today : '9999-12-31'}
           value={values.date}
           onChange={(event) => change('date', event.target.value)}
           aria-invalid={errors.date ? true : undefined}

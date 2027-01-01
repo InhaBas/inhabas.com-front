@@ -1,29 +1,27 @@
-import { ChevronDown, LoaderCircle, SquarePen, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, SquarePen, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
+import LazyFallback from '@/components/common/LazyFallback';
 import { Button } from '@/components/ui/button';
+import { askConfirm } from '@/lib/confirm';
+import type { historyInterface } from '@/types/ibas/TypeIBAS';
 
 // 처음에 펼쳐 두는 연도 수
 const INITIAL_YEAR_COUNT = 2;
 
-export interface HistoryItem {
-  id: number;
-  title: string;
-  content?: string;
-  dateHistory: string;
-}
-
 interface HistoryTimelineProps {
   // 불러오는 중이면 undefined. 순서는 상관없다
-  histories?: HistoryItem[];
+  histories?: historyInterface[];
+  isError: boolean;
   // 권한이 있을 때만 넘긴다. 없으면 버튼을 보여 주지 않는다
   onAdd?: () => void;
   onEdit?: (id: number) => void;
-  onDelete?: (history: HistoryItem) => void;
+  // 정말 지울지 물어본 뒤에 부른다
+  onDelete?: (id: number) => void;
 }
 
-const groupByYear = (histories: HistoryItem[]) => {
-  const groups: { year: string; items: HistoryItem[] }[] = [];
+const groupByYear = (histories: historyInterface[]) => {
+  const groups: { year: string; items: historyInterface[] }[] = [];
 
   [...histories]
     .sort((a, b) => b.dateHistory.localeCompare(a.dateHistory))
@@ -41,8 +39,24 @@ const formatMonthDay = (dateHistory: string) =>
   `${Number(dateHistory.slice(5, 7))}월 ${Number(dateHistory.slice(8, 10))}일`;
 
 // 동아리 소개와 장학회 소개가 함께 쓰는 연혁 구역. 최근 연도부터 보여 주고 나머지는 눌러서 연다
-const HistoryTimeline = ({ histories, onAdd, onEdit, onDelete }: HistoryTimelineProps) => {
+const HistoryTimeline = ({ histories, isError, onAdd, onEdit, onDelete }: HistoryTimelineProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const firstRevealedRef = useRef<HTMLHeadingElement>(null);
+
+  // 누른 버튼이 사라지므로 새로 펼친 첫 연도로 포커스를 옮긴다
+  useEffect(() => {
+    if (isExpanded) firstRevealedRef.current?.focus();
+  }, [isExpanded]);
+
+  const confirmDelete = async ({ id, title }: historyInterface) => {
+    const confirmed = await askConfirm({
+      title: '이 연혁을 삭제할까요?',
+      description: title,
+      confirmLabel: '삭제하기',
+      destructive: true,
+    });
+    if (confirmed) onDelete?.(id);
+  };
 
   const groups = histories && groupByYear(histories);
   const hiddenGroups = isExpanded ? [] : (groups?.slice(INITIAL_YEAR_COUNT) ?? []);
@@ -62,29 +76,23 @@ const HistoryTimeline = ({ histories, onAdd, onEdit, onDelete }: HistoryTimeline
         </div>
 
         <div className="md:rounded-xl md:bg-card md:px-8 md:pt-3 md:pb-5">
-          {!visibleGroups && (
-            <div
-              role="status"
-              aria-label="연혁을 불러오는 중"
-              className="grid min-h-40 place-items-center"
-            >
-              <LoaderCircle
-                aria-hidden
-                strokeWidth={2.2}
-                className="size-7 animate-spin text-muted-foreground motion-reduce:animate-none"
-              />
-            </div>
-          )}
+          {!visibleGroups && <LazyFallback label="연혁을" failed={isError} />}
           {visibleGroups?.length === 0 && (
             <p className="py-10 text-center text-body text-foreground-sub">아직 연혁이 없어요</p>
           )}
 
-          {visibleGroups?.map(({ year, items }) => (
+          {visibleGroups?.map(({ year, items }, index) => (
             <section
               key={year}
               className="pt-4 pb-2 md:grid md:grid-cols-[120px_1fr] md:border-t md:py-3 md:first:border-t-0 xl:grid-cols-[160px_1fr]"
             >
-              <h3 className="text-heading tabular-nums md:pt-4 md:text-title">{year}</h3>
+              <h3
+                ref={index === INITIAL_YEAR_COUNT ? firstRevealedRef : undefined}
+                tabIndex={index === INITIAL_YEAR_COUNT ? -1 : undefined}
+                className="text-heading tabular-nums md:pt-4 md:text-title"
+              >
+                {year}
+              </h3>
               <ul>
                 {items.map((item) => {
                   const title = item.title.trim();
@@ -123,7 +131,7 @@ const HistoryTimeline = ({ histories, onAdd, onEdit, onDelete }: HistoryTimeline
                               size="icon"
                               aria-label={`${title} 삭제`}
                               className="text-destructive"
-                              onClick={() => onDelete(item)}
+                              onClick={() => confirmDelete(item)}
                             >
                               <Trash2 aria-hidden strokeWidth={2.2} />
                             </Button>

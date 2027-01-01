@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Avatar from '@/components/common/Avatar';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,12 @@ const StaffList = () => {
   const { data: staff } = useQuery(memberQueries.executiveList());
   const { convertRoleLabel } = ConvertLabel();
   const [isExpanded, setIsExpanded] = useState(false);
+  const firstRevealedRef = useRef<HTMLLIElement>(null);
+
+  // 누른 버튼이 사라지므로 새로 펼친 첫 사람으로 포커스를 옮긴다
+  useEffect(() => {
+    if (isExpanded) firstRevealedRef.current?.focus();
+  }, [isExpanded]);
 
   // 원래 로딩 표시가 없어 불러오기 전에는 구역을 비워 둔다
   if (!staff?.length) return null;
@@ -30,6 +36,8 @@ const StaffList = () => {
           {staff.map(({ name, studentId, role, major, picture }, index) => (
             <li
               key={studentId}
+              ref={index === MOBILE_COUNT ? firstRevealedRef : undefined}
+              tabIndex={index === MOBILE_COUNT && isExpanded ? -1 : undefined}
               className={cn(
                 'flex min-h-20 items-center gap-3.5',
                 !isExpanded && index >= MOBILE_COUNT && 'max-md:hidden',
