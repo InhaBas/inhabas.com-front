@@ -89,6 +89,24 @@ export const BOARD_GROUP: NavGroup = {
   ],
 };
 
+const BUDGET_GROUP: NavGroup = {
+  name: '회계',
+  sections: [
+    {
+      items: [
+        { name: '회계내역', path: '/bank', icon: BookText, tone: TONE.info, menuId: 15 },
+        {
+          name: '예산지원신청',
+          path: '/bank/support',
+          icon: FileText,
+          tone: TONE.success,
+          menuId: 14,
+        },
+      ],
+    },
+  ],
+};
+
 const SCHOLARSHIP_GROUP: NavGroup = {
   name: '장학회',
   sections: [
@@ -120,19 +138,6 @@ export const MY_GROUP: NavGroup = {
       ],
     },
     {
-      label: '회계',
-      items: [
-        {
-          name: '예산지원신청',
-          path: '/bank/support',
-          icon: FileText,
-          tone: TONE.success,
-          menuId: 14,
-        },
-        { name: '회계내역', path: '/bank', icon: BookText, tone: TONE.info, menuId: 15 },
-      ],
-    },
-    {
       label: '운영',
       items: [
         {
@@ -158,6 +163,7 @@ export const NAV_GROUPS: NavGroup[] = [
   INTRODUCE_GROUP,
   ACTIVITY_GROUP,
   BOARD_GROUP,
+  BUDGET_GROUP,
   SCHOLARSHIP_GROUP,
 ];
 
