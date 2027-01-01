@@ -343,7 +343,7 @@ const Signup = () => {
         >
           <SignupContent width="90%">
             <SignupLogo width="150px" $margin="0 0 30px 0" $pointer onClick={() => movePage()}>
-              <Img src="/images/ibas-main-logo_purple.png" />
+              <Img src="/images/ibas-main-logo_navy.png" />
             </SignupLogo>
 
             <FlexDiv width="100%">

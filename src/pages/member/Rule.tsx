@@ -119,7 +119,7 @@ const Rule = () => {
           >
             <RuleHeader width="100%" $justifycontent="start">
               <RuleLogo width="40px" $margin="0 20px 0 0" onClick={() => movePage()} $pointer>
-                <Img src="/images/ibas-main-logo_purple.png" />
+                <Img src="/images/ibas-main-logo_navy.png" />
               </RuleLogo>
               <FlexDiv>
                 <RuleTitle fontSize="xxl" fontWeight={700}>

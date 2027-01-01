@@ -4,7 +4,7 @@ import { createGlobalStyle } from 'styled-components';
 const GlobalStyle = createGlobalStyle`
   @layer base {
     * {
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: var(--font-sans);
       box-sizing: border-box;
     }
 
