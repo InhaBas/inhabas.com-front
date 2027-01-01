@@ -20,7 +20,7 @@ const HeaderNavPage = () => {
           <Route path="introduce" element={<Introduce />} />
           <Route path="honor" element={<Honor />} />
 
-          <Route path="myInfo" element={<MyInfo />} />
+          <Route path="myInfo/*" element={<MyInfo />} />
 
           <Route path="scholarship" element={<Scholarship />} />
 

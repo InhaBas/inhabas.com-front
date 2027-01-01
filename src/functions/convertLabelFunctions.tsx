@@ -22,6 +22,9 @@ export const ConvertLabel = () => {
       case 'DEACTIVATED':
         roleLabel = '비활동회원';
         break;
+      case 'NOT_APPROVED':
+        roleLabel = '미승인 회원';
+        break;
       default:
         roleLabel = '알 수 없음';
     }

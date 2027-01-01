@@ -1,397 +1,91 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
 
-import { useMyInfo } from '../../queries/myInfo';
-import { modalInfo, modalOpen } from '../../recoil/frontState';
-import Button from '../../styles/assets/Button';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { theme } from '../../styles/theme';
-import { media } from '../../styles/theme';
+import { Button } from '@/components/ui/button';
+import { GetRoleAuthorization } from '@/functions/authFunctions';
+import { ConvertLabel } from '@/functions/convertLabelFunctions';
+import { modalInfo, modalOpen } from '@/recoil/frontState';
+import type { profileInterface } from '@/types/ibas/TypeMyinfo';
 
-const InfoContent = styled(Div)`
-  box-sizing: border-box;
-  min-width: 0;
+interface MyInfoContainerProps {
+  info: profileInterface;
+}
 
-  ${media.tablet} {
-    padding: 32px !important;
-  }
+interface InfoRow {
+  name: string;
+  value: string;
+  // 이 값을 고치는 모달과, 그 모달을 여는 버튼의 글
+  edit?: { type: string; label: string };
+}
 
-  ${media.mobile} {
-    padding: 16px !important;
-  }
-`;
-
-const InfoTable = styled(Div)`
-  min-width: 0;
-
-  p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-`;
-
-const InfoLabel = styled(FlexDiv)`
-  flex-shrink: 0;
-  width: 150px;
-
-  ${media.tablet} {
-    width: 100px;
-  }
-
-  ${media.mobile} {
-    width: 80px;
-    white-space: nowrap;
-
-    && {
-      padding-right: 8px !important;
-      padding-left: 8px !important;
-    }
-  }
-`;
-
-const InfoActions = styled(FlexDiv)``;
-
-const InfoRow = styled(FlexDiv)`
-  box-sizing: border-box;
-  min-width: 0;
-  flex-wrap: nowrap;
-
-  > div,
-  > div > div {
-    box-sizing: border-box;
-    min-width: 0 !important;
-  }
-
-  > div {
-    flex-wrap: nowrap;
-  }
-
-  ${media.tablet} {
-    height: auto !important;
-    min-height: 45px;
-
-    > div,
-    > div > div {
-      padding: 10px 16px !important;
-    }
-
-    > div:has(> ${InfoLabel}),
-    > ${InfoActions} {
-      padding: 0 !important;
-    }
-  }
-
-  ${media.mobile} {
-    align-items: stretch;
-
-    > div,
-    > div > div {
-      padding: 10px 12px !important;
-    }
-  }
-`;
-
-const InfoNotice = styled(FlexDiv)`
-  min-width: 0;
-
-  p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  ${media.mobile} {
-    align-items: flex-start;
-  }
-`;
-
-const MyInfoContainer = () => {
-  const widthList = [150, 500, 150];
-  const navigate = useNavigate();
-
-  // 모달에서 정보를 수정하면 뮤테이션이 /myInfo를 무효화하고, HeaderNav의 쿼리가 다시 가져온다
-  const info = useMyInfo();
-  const [auth, setAuth] = useState('');
+const MyInfoContainer = ({ info }: MyInfoContainerProps) => {
   const setOpen = useSetRecoilState(modalOpen);
-  const setMoalInfo = useSetRecoilState(modalInfo);
+  const setModalInfo = useSetRecoilState(modalInfo);
+  // 총무까지의 운영진은 역할을 넘기기 전에는 탈퇴할 수 없다
+  const { isAuthorizedOverSecretary: isStaff } = GetRoleAuthorization();
+  const { convertRoleLabel, convertTypeLabel } = ConvertLabel();
 
-  /*
-    선택한 영역의 수정 모달을 열기 위함. 
-    이 때 info 에 해당하는 매개변수의 첫번째 글자는 대문자여야 함
-    Name, Number, Major, Intro, Type 
-    */
-  const changeInfo = (info: string) => {
+  const openModal = (type: string) => {
+    setModalInfo({ type });
     setOpen(true);
-    setMoalInfo({ type: `change${info}` });
   };
 
-  const openWithdrawModal = () => {
-    setOpen(true);
-    setMoalInfo({ type: 'withdraw' });
-  };
-
-  /* 권한 출력 위한 auth 지정  */
-  useEffect(() => {
-    if (info?.type === 'PROFESSOR') {
-      setAuth('교수');
-    } else if (info?.type === 'GRADUATED') {
-      setAuth('졸업생');
-    } else if (info?.type === 'BACHELOR') {
-      setAuth('대학원생');
-    } else if (info?.role === 'CHIEF') {
-      setAuth('회장');
-    } else if (info?.role === 'VICE_CHIEF') {
-      setAuth('부회장');
-    } else if (info?.role === 'EXECUTIVES') {
-      setAuth('운영진');
-    } else if (info?.role === 'SECRETARY') {
-      setAuth('총무');
-    } else if (info?.role === 'BASIC') {
-      setAuth('활동 회원');
-    } else if (info?.role === 'DEACTIVATED') {
-      setAuth('비활동 회원');
-    } else if (info?.role === 'NOT_APPROVED') {
-      setAuth('미승인 회원');
-    }
-  }, [info]);
+  const rows: InfoRow[] = [
+    { name: '이름', value: info.name, edit: { type: 'changeName', label: '변경 신청' } },
+    { name: '학번', value: info.studentId },
+    { name: '전공', value: info.major, edit: { type: 'changeMajor', label: '수정' } },
+    { name: '이메일', value: info.email },
+    { name: '전화번호', value: info.phoneNumber, edit: { type: 'changeNumber', label: '수정' } },
+    {
+      name: '구분',
+      value: convertTypeLabel(info.type),
+      // 학부생만 졸업생이나 대학원생으로 직접 바꿀 수 있다
+      edit: info.type === 'UNDERGRADUATE' ? { type: 'changeType', label: '변경' } : undefined,
+    },
+    { name: '역할', value: convertRoleLabel(info.role) },
+    {
+      name: '자기소개',
+      value: info.introduce || '아직 자기소개가 없어요',
+      edit: { type: 'changeIntro', label: '수정' },
+    },
+  ];
 
   return (
-    <>
-      <Div width="100%" $border="1px solid" $borderColor="border" $margin=" 0 0 20px 0" radius={6}>
-        <FlexDiv
-          width=" 100%"
-          $padding="20px"
-          $justifycontent="start"
-          $borderB={`1px solid ${theme.color.border}`}
-        >
-          <FlexDiv>
-            <FlexDiv width="20px" height="15px" $margin="0 10px 0 0">
-              <Img src="/images/user_purple.svg" />
-            </FlexDiv>
-            <Div>
-              <P fontWeight={600}>내정보 상세보기</P>
-            </Div>
-          </FlexDiv>
-        </FlexDiv>
-        <InfoContent width="100%" $padding="50px">
-          <InfoTable width="100%" $borderB={`1px solid ${theme.color.grey1}`}>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="space-between"
-              $backgroundColor="wh"
-            >
-              <FlexDiv>
-                <InfoLabel $padding="10px 40px">
-                  <P fontWeight={900}>이름</P>
-                </InfoLabel>
-                <FlexDiv
-                  $minWidth={`${widthList[1]}px`}
-                  $padding="10px 40px"
-                  $justifycontent="start"
-                >
-                  <P>{info?.name}</P>
-                </FlexDiv>
-              </FlexDiv>
-              <FlexDiv $minWidth={`${widthList[2]}px`} $padding="10px 40px">
-                <FlexDiv width="15px" onClick={() => changeInfo('Name')} $pointer>
-                  <Img src="/images/pencil_purple.svg" />
-                </FlexDiv>
-              </FlexDiv>
-            </InfoRow>
+    <section>
+      <h2 className="sr-only">내 정보</h2>
+      <dl>
+        {rows.map(({ name, value, edit }) => (
+          <div key={name} className="flex min-h-16 items-center gap-3 border-b py-2.5">
+            <div className="min-w-0 flex-1 md:flex md:gap-4">
+              <dt className="shrink-0 text-caption text-muted-foreground md:w-28 md:text-body">
+                {name}
+              </dt>
+              <dd className="min-w-0 text-body whitespace-pre-wrap">{value}</dd>
+            </div>
+            {edit && (
+              <Button
+                variant="muted"
+                aria-label={`${name} ${edit.label}`}
+                onClick={() => openModal(edit.type)}
+              >
+                {edit.label}
+              </Button>
+            )}
+          </div>
+        ))}
+      </dl>
 
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="start"
-              $backgroundColor="wh"
-            >
-              <InfoLabel $padding="10px 40px">
-                <P fontWeight={900}>학번</P>
-              </InfoLabel>
-              <FlexDiv $minWidth={`${widthList[1]}px`} $padding="10px 40px" $justifycontent="start">
-                <P>{info?.studentId}</P>
-              </FlexDiv>
-            </InfoRow>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="space-between"
-              $backgroundColor="wh"
-            >
-              <FlexDiv>
-                <InfoLabel $padding="10px 40px">
-                  <P fontWeight={900}>학과</P>
-                </InfoLabel>
-                <FlexDiv
-                  $minWidth={`${widthList[1]}px`}
-                  $padding="10px 40px"
-                  $justifycontent="start"
-                >
-                  <P>{info?.major}</P>
-                </FlexDiv>
-              </FlexDiv>
-              <FlexDiv $minWidth={`${widthList[2]}px`} $padding="10px 40px">
-                <FlexDiv width="15px" onClick={() => changeInfo('Major')} $pointer>
-                  <Img src="/images/pencil_purple.svg" />
-                </FlexDiv>
-              </FlexDiv>
-            </InfoRow>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="start"
-              $backgroundColor="wh"
-            >
-              <InfoLabel $padding="10px 40px">
-                <P fontWeight={900}>이메일</P>
-              </InfoLabel>
-              <FlexDiv $minWidth={`${widthList[1]}px`} $padding="10px 40px" $justifycontent="start">
-                <P>{info?.email}</P>
-              </FlexDiv>
-            </InfoRow>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="space-between"
-              $backgroundColor="wh"
-            >
-              <FlexDiv>
-                <InfoLabel $padding="10px 40px">
-                  <P fontWeight={900}>전화번호</P>
-                </InfoLabel>
-                <FlexDiv
-                  $minWidth={`${widthList[1]}px`}
-                  $padding="10px 40px"
-                  $justifycontent="start"
-                >
-                  <P>{info?.phoneNumber}</P>
-                </FlexDiv>
-              </FlexDiv>
-              <FlexDiv $minWidth={`${widthList[2]}px`} $padding="10px 40px">
-                <FlexDiv width="15px" onClick={() => changeInfo('Number')} $pointer>
-                  <Img src="/images/pencil_purple.svg" />
-                </FlexDiv>
-              </FlexDiv>
-            </InfoRow>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="space-between"
-              $backgroundColor="wh"
-            >
-              <FlexDiv>
-                <InfoLabel $padding="10px 40px">
-                  <P fontWeight={900}>권한</P>
-                </InfoLabel>
-                <FlexDiv
-                  $minWidth={`${widthList[1]}px`}
-                  $padding="10px 40px"
-                  $justifycontent="start"
-                >
-                  <P>{auth}</P>
-                </FlexDiv>
-              </FlexDiv>
-
-              <InfoActions>
-                {(info?.role === 'CHIEF' || info?.role === 'VICE_CHIEF') && (
-                  <FlexDiv
-                    onClick={() => navigate('/staff/manage')}
-                    $minWidth={`${widthList[2]}px`}
-                    $padding="10px 40px"
-                    $pointer
-                  >
-                    <P color="textColor">관리자페이지</P>
-                  </FlexDiv>
-                )}
-
-                {info?.type === 'UNDERGRADUATE' && (
-                  <FlexDiv
-                    onClick={() => changeInfo('Type')}
-                    $minWidth={`${widthList[2]}px`}
-                    $padding="10px 40px"
-                    $pointer
-                  >
-                    <P color="grey2">졸업 하셨나요?</P>
-                  </FlexDiv>
-                )}
-              </InfoActions>
-            </InfoRow>
-            <InfoRow
-              width="100%"
-              height="45px"
-              $borderT={`1px solid ${theme.color.grey1}`}
-              $justifycontent="space-between"
-              $backgroundColor="wh"
-            >
-              <FlexDiv>
-                <InfoLabel $padding="10px 40px">
-                  <P fontWeight={900}>자기소개</P>
-                </InfoLabel>
-                <FlexDiv
-                  $minWidth={`${widthList[1]}px`}
-                  $padding="10px 40px"
-                  $justifycontent="start"
-                >
-                  {info?.introduce?.length === 0 ? (
-                    <P color="grey2">아직 자기 소개를 작성하지 않았습니다.</P>
-                  ) : (
-                    <P>{info?.introduce}</P>
-                  )}
-                </FlexDiv>
-              </FlexDiv>
-              <FlexDiv $minWidth={`${widthList[2]}px`} $padding="10px 40px">
-                <FlexDiv width="15px" onClick={() => changeInfo('Intro')} $pointer>
-                  <Img src="/images/pencil_purple.svg" />
-                </FlexDiv>
-              </FlexDiv>
-            </InfoRow>
-          </InfoTable>
-
-          {info?.role === 'CHIEF' ||
-          info?.role === 'VICE_CHIEF' ||
-          info?.role === 'EXECUTIVES' ||
-          info?.role === 'SECRETARY' ? (
-            <InfoNotice width="100%" $margin="30px 0 0 0">
-              <FlexDiv width="20px" height="20px" $margin="0 10px 0 0">
-                <Img src="/images/check_grey.svg" />
-              </FlexDiv>
-              <FlexDiv>
-                <P color="grey3" fontSize="sm">
-                  회장단의 경우 권한이 이양되기 전까지 회원탈퇴를 할 수 없습니다. 회장에게 권한
-                  이양을 요청하세요
-                </P>
-              </FlexDiv>
-            </InfoNotice>
-          ) : (
-            <Button
-              type="button"
-              $backgroundColor="grey3"
-              $HBackgroundColor="grey2"
-              width="110px"
-              height="35px"
-              $margin="16px 0 0 auto"
-              $padding="10px"
-              $borderRadius={5}
-              onClick={openWithdrawModal}
-            >
-              <P color="wh" fontSize="sm" fontWeight={300} $center>
-                회원 탈퇴
-              </P>
-            </Button>
-          )}
-        </InfoContent>
-      </Div>
-    </>
+      {isStaff ? (
+        <p className="mt-6 text-caption text-muted-foreground">
+          운영진은 탈퇴할 수 없어요. 탈퇴하려면 먼저 회장에게 역할 변경을 요청해 주세요.
+        </p>
+      ) : (
+        <div className="mt-6 flex justify-end">
+          <Button variant="ghost" onClick={() => openModal('withdraw')}>
+            회원 탈퇴
+          </Button>
+        </div>
+      )}
+    </section>
   );
 };
 
