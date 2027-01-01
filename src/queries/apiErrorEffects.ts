@@ -4,6 +4,7 @@ import { queryClient } from './queryClient';
 import { refreshAccessToken } from '../api/auth';
 import { ApiError } from '../api/client';
 import { setAccessToken, setFailRefreshing } from '../api/token';
+import { notify } from '@/lib/notify';
 
 // queryClient.ts와 서로 import한다. 어느 쪽이 먼저 로드돼도 쓸 수 있도록
 // 이 파일의 export는 호이스팅되는 function 선언으로 둔다.
@@ -61,7 +62,7 @@ async function runRefresh() {
 
 // ---- 공통 에러 처리 ----
 
-// QueryCache·MutationCache의 onError에 연결한다. 옛 useFetch의 alert·navigate 분기를 그대로 옮겼다
+// QueryCache·MutationCache의 onError에 연결한다. 옛 useFetch의 알림·navigate 분기를 그대로 옮겼다
 export function handleApiError(error: unknown) {
   if (!(error instanceof ApiError)) {
     console.error(error);
@@ -76,7 +77,11 @@ export function handleApiError(error: unknown) {
     return;
   }
 
-  alert(`웹 팀에 문의해주세요. \n${body.code} : ${body.message}`);
+  // 코드와 메시지를 보고 문의할 수 있게 오래 띄운다
+  notify.error('웹 팀에 문의해 주세요', {
+    description: `${body.code} : ${body.message}`,
+    timeout: 10000,
+  });
 
   if (auth && body.status === 401) {
     navigate?.(-1);

@@ -13,7 +13,6 @@ import Loading from '../../components/common/Loading';
 import TextViewer from '../../components/common/TextViewer';
 import { GetRoleAuthorization } from '../../functions/authFunctions';
 import { DateFunction } from '../../functions/dateFunction';
-import '@toast-ui/editor/dist/toastui-editor.css';
 import { boardMutations, boardQueries } from '../../queries/board';
 import { tokenAccess } from '../../recoil/backState';
 import { carouselInitialState, carouselOpen } from '../../recoil/frontState';

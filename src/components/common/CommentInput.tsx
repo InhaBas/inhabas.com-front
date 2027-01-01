@@ -1,115 +1,50 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { styled } from 'styled-components';
 
-import { commentMutations } from '../../queries/comment';
-import Button from '../../styles/assets/Button';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import { TextArea } from '../../styles/assets/Input';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { commentPropsInterface } from '../../types/TypeCommon';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { notify } from '@/lib/notify';
+import { commentMutations } from '@/queries/comment';
+import type { commentPropsInterface } from '@/types/TypeCommon';
 
-const CommentRelativeDiv = styled(Div)`
-  position: relative;
-  min-width: 0;
-`;
-
-const CommentAbsoluteDiv = styled(Div)`
-  position: absolute;
-  right: 20px;
-  top: 20px;
-
-  ${media.mobile} {
-    right: 14px;
-    top: 14px;
-    margin: 0;
-  }
-`;
-
-const CommentTextArea = styled(TextArea)`
-  max-width: 100%;
-  padding-right: 50px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-
-  ${media.mobile} {
-    padding: 16px 42px 16px 16px;
-    border-radius: 20px;
-  }
-`;
-
-const CommentSubmitButton = styled(Button)`
-  max-width: 100%;
-`;
-
-const CommentInput = (props: commentPropsInterface) => {
-  const { boardId, menuId, parentId } = props;
-  const [commentInput, setCommentInput] = useState('');
+// 댓글 쓰기. parentId가 있으면 그 댓글의 답글을 쓴다
+const CommentInput = ({ boardId, menuId, parentId }: commentPropsInterface) => {
+  const [content, setContent] = useState('');
   const createMutation = useMutation(commentMutations.create());
+  const isReply = parentId !== undefined;
+  const noun = isReply ? '답글' : '댓글';
 
-  const checkCommentInput = () => {
-    if (commentInput === '') {
-      alert('댓글을 입력해주세요');
-      return false;
-    }
-
-    return true;
-  };
-
-  const clickPostEvent = () => {
-    if (createMutation.isPending) return;
-    if (checkCommentInput() === false) {
+  const submit = () => {
+    if (content.trim() === '') {
+      notify.error(`${noun}을 입력해 주세요`);
       return;
     }
-    const inputData = {
-      parentCommentId: parentId !== undefined ? parentId : null,
-      content: commentInput,
-    };
 
     // 댓글 목록 재조회는 뮤테이션의 무효화가 맡는다
     createMutation.mutate(
-      { menuId, boardId, body: inputData },
-      { onSuccess: () => setCommentInput('') },
+      { menuId, boardId, body: { parentCommentId: parentId ?? null, content } },
+      { onSuccess: () => setContent('') },
     );
   };
 
   return (
-    <>
-      <Div width="100%" $padding="30px 0 0 0" $borderT={`1px solid ${theme.color.border}`}>
-        <CommentRelativeDiv width="100%">
-          <CommentTextArea
-            width="100%"
-            $padding="20px"
-            $borderRadius={30}
-            height="150px"
-            $borderColor="border"
-            placeholder="댓글을 남겨보세요!"
-            value={commentInput}
-            onChange={(e: any) => setCommentInput(() => e.target.value)}
-          ></CommentTextArea>
-
-          <CommentAbsoluteDiv width="14px" $margin="0 10px 0 0">
-            <Img src="/images/pencil_purple.svg" />
-          </CommentAbsoluteDiv>
-        </CommentRelativeDiv>
-      </Div>
-      <FlexDiv $justifycontent="end" width="100%" $margin="30px 0 0 0">
-        <CommentSubmitButton
-          $backgroundColor="bgColor"
-          $borderRadius={50}
-          $padding="15px 40px"
-          $HBackgroundColor="bgColorHo"
-          disabled={createMutation.isPending}
-          onClick={() => clickPostEvent()}
-        >
-          <P color="wh" fontSize="sm" $letterSpacing="1px">
-            댓글등록
-          </P>
-        </CommentSubmitButton>
-      </FlexDiv>
-    </>
+    <div className="tw-base flex w-full flex-col items-end gap-2">
+      <Textarea
+        aria-label={`${noun} 내용`}
+        placeholder={`${noun}을 남겨 보세요`}
+        // 답글쓰기를 눌러 열린 입력칸이므로 바로 쓸 수 있게 한다
+        autoFocus={isReply}
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
+      />
+      <Button
+        variant={isReply ? 'secondary' : 'primary'}
+        loading={createMutation.isPending}
+        onClick={submit}
+      >
+        {noun} 올리기
+      </Button>
+    </div>
   );
 };
 

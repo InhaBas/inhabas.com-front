@@ -84,8 +84,6 @@ export interface commentListInterface {
   isDeleted?: boolean;
   childrenComment?: Array<commentListInterface>;
   dateUpdated: Date;
-  parentAuthor?: string;
-  parentComment?: string;
   writer: {
     id: number;
     name: string;

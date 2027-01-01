@@ -139,6 +139,7 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     line-height: 1.5;
+    /* 아직 옮기지 않은 화면의 Div가 물려주는 nowrap을 푼다 */
     white-space: normal;
     word-break: keep-all;
     overflow-wrap: anywhere;

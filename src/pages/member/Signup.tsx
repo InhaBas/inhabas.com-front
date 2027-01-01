@@ -416,7 +416,6 @@ const Signup = () => {
                       options={['1학년', '2학년', '3학년', '4학년']}
                       value={['1', '2', '3', '4']}
                       onChange={handleGradeChange}
-                      borderRadius={100}
                     />
                   </Div>
                   <TextInput

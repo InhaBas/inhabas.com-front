@@ -1,6 +1,6 @@
-import { MouseEvent, useRef } from 'react';
+import type { ComponentType } from 'react';
+
 import { useRecoilState, useRecoilValue } from 'recoil';
-import styled from 'styled-components';
 
 import ModalBankHistoryDetail from './ModalBankHistoryDetail';
 import ModalBankSupportReject from './ModalBankSupportReject';
@@ -15,98 +15,46 @@ import ModalPostBankHistory from './ModalPostBankHistory';
 import ModalScholarshipHistory from './ModalScholarshipHistory';
 import ModalUpdateBankHistory from './ModalUpdateBankHistory';
 import ModalWithdraw from './ModalWithdraw';
-import { modalInfo, modalOpen } from '../../../recoil/frontState';
-import { FlexDiv } from '../../../styles/assets/Div';
-import { media } from '../../../styles/theme';
+import { Dialog } from '@/components/ui/dialog';
+import { modalInfo, modalOpen } from '@/recoil/frontState';
 
-type CustomMouseEvent = MouseEvent<HTMLElement>;
+interface ModalContent {
+  title: string;
+  Content: ComponentType;
+  wide?: boolean;
+}
 
-const ModalBackground = styled(FlexDiv)`
-  width: 100%;
-  height: 100dvh;
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 10;
-  overflow: auto;
-
-  > div {
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 100%;
-    max-height: 100%;
-  }
-
-  ${media.tablet} {
-    > div {
-      width: min(100%, 640px) !important;
-    }
-
-    p,
-    h1,
-    h2,
-    h3,
-    label {
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-
-    input,
-    textarea,
-    select,
-    img {
-      box-sizing: border-box;
-      max-width: 100%;
-    }
-  }
-
-  ${media.mobile} {
-    padding: 16px;
-
-    > div {
-      width: 100% !important;
-      max-height: calc(100dvh - 32px);
-    }
-  }
-`;
+// modalInfo.type마다 열 내용. 제목과 닫기 버튼은 대화상자 틀이 그리므로 내용에는 넣지 않는다
+const MODAL_CONTENTS: Partial<Record<string, ModalContent>> = {
+  major: { title: '전공 검색', Content: ModalMajor },
+  changeMajor: { title: '전공 수정', Content: ModalMajor },
+  changeName: { title: '이름 수정', Content: ModalChangeName },
+  changeNumber: { title: '전화번호 수정', Content: ModalChangeNumber },
+  changeImg: { title: '프로필 사진 수정', Content: ModalChangeImg },
+  changeIntro: { title: '자기소개', Content: ModalChangeIntro },
+  changeType: { title: '소속 수정', Content: ModalChangeType },
+  historyPost: { title: '동아리 연혁 등록', Content: ModalHistory },
+  historyPut: { title: '동아리 연혁 수정', Content: ModalHistory },
+  bankHistory: { title: '증빙자료', Content: ModalBankHistoryDetail },
+  bankHistoryPost: { title: '회계 내역 추가', Content: ModalPostBankHistory, wide: true },
+  bankHistoryUpdate: { title: '회계 내역 수정', Content: ModalUpdateBankHistory, wide: true },
+  scholarshipPost: { title: '장학회 연혁 등록', Content: ModalScholarshipHistory },
+  scholarshipUpdate: { title: '장학회 연혁 수정', Content: ModalScholarshipHistory },
+  bankSupportStatus: { title: '거절 사유 등록', Content: ModalBankSupportReject },
+  withdraw: { title: '회원 탈퇴', Content: ModalWithdraw },
+};
 
 export const Modal = () => {
   const [open, setOpen] = useRecoilState(modalOpen);
+  const { type } = useRecoilValue(modalInfo);
+  const modal = MODAL_CONTENTS[type];
 
-  const backgroundRef = useRef<HTMLDivElement>(null);
-
-  const modalType = useRecoilValue(modalInfo);
-
-  const clickBackground = (e: CustomMouseEvent) => {
-    if (e.target === backgroundRef.current) {
-      setOpen(false);
-    }
-  };
+  if (!modal) return null;
+  const { title, Content, wide } = modal;
 
   return (
-    <>
-      {open && (
-        <ModalBackground ref={backgroundRef} onClick={clickBackground}>
-          {(modalType.type === 'major' && <ModalMajor />) ||
-            (modalType.type === 'changeName' && <ModalChangeName />) ||
-            (modalType.type === 'changeNumber' && <ModalChangeNumber />) ||
-            (modalType.type === 'changeMajor' && <ModalMajor />) ||
-            (modalType.type === 'changeImg' && <ModalChangeImg />) ||
-            (modalType.type === 'changeIntro' && <ModalChangeIntro />) ||
-            (modalType.type === 'changeType' && <ModalChangeType />) ||
-            (modalType.type === 'historyPost' && <ModalHistory />) ||
-            (modalType.type === 'historyPut' && <ModalHistory />) ||
-            (modalType.type === 'bankHistory' && <ModalBankHistoryDetail />) ||
-            (modalType.type === 'bankHistoryPost' && <ModalPostBankHistory />) ||
-            (modalType.type === 'bankHistoryUpdate' && <ModalUpdateBankHistory />) ||
-            (modalType.type === 'scholarshipPost' && <ModalScholarshipHistory />) ||
-            (modalType.type === 'scholarshipUpdate' && <ModalScholarshipHistory />) ||
-            (modalType.type === 'bankSupportStatus' && <ModalBankSupportReject />) ||
-            (modalType.type === 'withdraw' && <ModalWithdraw />)}
-        </ModalBackground>
-      )}
-    </>
+    <Dialog open={open} onClose={() => setOpen(false)} title={title} wide={wide}>
+      <Content />
+    </Dialog>
   );
 };

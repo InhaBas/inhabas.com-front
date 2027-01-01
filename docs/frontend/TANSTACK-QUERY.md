@@ -31,7 +31,7 @@ src/
 | 조회                       | `useQuery(boardQueries.detail({ id }))`                                |
 | 변경                       | `useMutation(boardMutations.update())` → `mutate(vars, { onSuccess })` |
 | 변경 뒤 목록 갱신          | 뮤테이션 팩토리의 `onSuccess`에서 `invalidateQueries`                  |
-| 에러 alert·이동·토큰 갱신  | 아무것도 하지 않는다. 공통 `handleApiError`가 맡는다                   |
+| 에러 알림·이동·토큰 갱신   | 아무것도 하지 않는다. 공통 `handleApiError`가 맡는다                   |
 | 첫 로딩 표시               | `if (!data) return <Loading />`                                        |
 | 뮤테이션 중 중복 클릭 막기 | 트리거를 `mutation.isPending` 동안 disable                             |
 
@@ -61,7 +61,7 @@ src/
 
   네트워크 오류는 감싸지 않고 원래 에러를 그대로 던진다.
 
-- **부수효과 없음**: 래퍼와 엔드포인트 함수는 alert, navigate, refresh, 토큰 쓰기를 하지 않는다.
+- **부수효과 없음**: 래퍼와 엔드포인트 함수는 알림, navigate, refresh, 토큰 쓰기를 하지 않는다.
   - 왜: 부수효과가 한 곳(`handleApiError`)에만 있어야 화면마다 에러 경로를 QA하지 않아도 된다.
 
 ### 1.2 토큰 저장소
@@ -167,7 +167,7 @@ const { data } = useQuery({ ...myInfoQueries.detail(), refetchOnMount: false });
 
 ### 2.6 실패를 알리지 않는 조회
 
-에러 alert를 띄우지 않고 조용히 무시해야 하는 조회(예: 메인의 모집 일정 공지)는 `queryFn` 안에서 에러를 잡아 `null`을 반환한다. 쿼리가 에러 상태가 되지 않으므로 `handleApiError`가 불리지 않는다. `meta`로 전역 처리를 끄는 방식은 쓰지 않는다. 같은 엔드포인트의 일반 조회와 캐시를 나누도록 키 끝에 용도(`'notice'` 등)를 붙이고, 이유 주석을 단다.
+에러 알림을 띄우지 않고 조용히 무시해야 하는 조회(예: 메인의 모집 일정 공지)는 `queryFn` 안에서 에러를 잡아 `null`을 반환한다. 쿼리가 에러 상태가 되지 않으므로 `handleApiError`가 불리지 않는다. `meta`로 전역 처리를 끄는 방식은 쓰지 않는다. 같은 엔드포인트의 일반 조회와 캐시를 나누도록 키 끝에 용도(`'notice'` 등)를 붙이고, 이유 주석을 단다.
 
 ---
 
@@ -215,15 +215,15 @@ const handleDelete = (id: number) => {
     { id, menuId, boardId },
     {
       onSuccess: () => {
-        alert('댓글이 삭제되었습니다.');
+        notify.success('댓글을 삭제했어요');
       },
     },
   );
 };
 ```
 
-- alert, 모달 닫기, navigate, `setPage(1)` 같은 UI 부수효과는 **호출 쪽 `mutate(vars, { onSuccess })`**에 둔다.
-- 팩토리의 `onSuccess`는 무효화 Promise를 **반환하지 않는다.** 반환하면 재조회가 끝날 때까지 호출 쪽 콜백이 늦게 불려 alert가 늦게 뜬다. 반환하지 않으면 "성공 → alert → 재조회 반영" 순서가 된다.
+- 알림, 모달 닫기, navigate, `setPage(1)` 같은 UI 부수효과는 **호출 쪽 `mutate(vars, { onSuccess })`**에 둔다.
+- 팩토리의 `onSuccess`는 무효화 Promise를 **반환하지 않는다.** 반환하면 재조회가 끝날 때까지 호출 쪽 콜백이 늦게 불려 알림이 늦게 뜬다. 반환하지 않으면 "성공 → 알림 → 재조회 반영" 순서가 된다.
 - **뮤테이션은 펼쳐서 덮어쓰지 않는다.** `useMutation({ ...xxxMutations.update(), onSuccess })`는 금지다. 팩토리의 `onSuccess`(무효화)가 사라진다.
   - 조회(2.3)는 펼쳐서 덮어쓰는 것이 기본이고, 뮤테이션은 반대다. 헷갈리기 쉬우니 리뷰에서 확인한다.
 - 이동·재조회는 **성공한 뒤**에만 한다. 결과를 기다리지 않고 이동하거나 reload하지 않는다.
@@ -269,20 +269,20 @@ const handleDelete = (id: number) => {
 
 분기 기준은 본문의 `status`다(백엔드에서 HTTP 상태와 항상 같다).
 
-| 조건                                      | 동작                                                            |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `ApiError`가 아님(네트워크 오류 등)       | 아무것도 하지 않는다(`console.error`)                           |
-| `body === null`(본문 파싱 실패)           | 아무것도 하지 않는다                                            |
-| `auth` && code ∈ {`A005`, `A006`, `A007`} | 5.2의 refresh 흐름. alert 없음                                  |
-| 그 밖                                     | alert `웹 팀에 문의해주세요. \n${code} : ${message}`            |
-| └ `auth` && status 401                    | `navigate(-1)`                                                  |
-| └ `auth` && status 403                    | `path === '/signUp'`이면 `navigate('/')`, 아니면 `navigate(-1)` |
-| └ status 404 (`auth`와 무관)              | `navigate('/notfound')`                                         |
+| 조건                                      | 동작                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| `ApiError`가 아님(네트워크 오류 등)       | 아무것도 하지 않는다(`console.error`)                                  |
+| `body === null`(본문 파싱 실패)           | 아무것도 하지 않는다                                                   |
+| `auth` && code ∈ {`A005`, `A006`, `A007`} | 5.2의 refresh 흐름. 알림 없음                                          |
+| 그 밖                                     | `notify.error('웹 팀에 문의해 주세요')`, 설명에 `${code} : ${message}` |
+| └ `auth` && status 401                    | `navigate(-1)`                                                         |
+| └ `auth` && status 403                    | `path === '/signUp'`이면 `navigate('/')`, 아니면 `navigate(-1)`        |
+| └ status 404 (`auth`와 무관)              | `navigate('/notfound')`                                                |
 
 - 백엔드에서 실제로 오는 토큰 무효 코드는 `A005`·`A006`(401)이고, `A007`과 status 401 분기는 사실상 도달하지 않는다. 옛 `useFetch`와 똑같이 두었으며, 정리는 에러 UX 개선 때 한다.
 - 권한 부족·비로그인은 대부분 403 `M002` 하나로 온다.
-- `code`가 없는 Spring 기본 500 본문은 `undefined : undefined` alert가 뜬다. 옛 동작 그대로다.
-- `QueryCache.onError`는 쿼리당 한 번 불리므로, 같은 쿼리를 여러 컴포넌트가 구독해도 alert는 한 번이다.
+- `code`가 없는 Spring 기본 500 본문은 `undefined : undefined` 알림이 뜬다. 옛 동작 그대로다.
+- `QueryCache.onError`는 쿼리당 한 번 불리므로, 같은 쿼리를 여러 컴포넌트가 구독해도 알림은 한 번이다.
 
 ### 5.2 토큰 갱신(refresh)
 
@@ -290,7 +290,7 @@ const handleDelete = (id: number) => {
 
 - **single-flight**: 진행 중인 refresh 프라미스를 모듈 변수에 두고, 동시에 들어온 A005/A006이 함께 기다린다.
 - **성공**: 토큰 저장소에 새 토큰을 넣고, `invalidateQueries({ type: 'active', predicate })`로 **A005/A006으로 실패한 활성 쿼리만** 다시 가져온다. 이미 성공한 쿼리와 실패한 뮤테이션은 다시 보내지 않는다.
-- **실패**(non-2xx, 파싱 실패, 네트워크 오류 모두): `failRefreshing = true`, 토큰 `'default'`. alert·navigate는 하지 않는다. 로그인 유도는 `App.tsx`의 `failRefreshing` effect가 맡는다.
+- **실패**(non-2xx, 파싱 실패, 네트워크 오류 모두): `failRefreshing = true`, 토큰 `'default'`. 알림·navigate는 하지 않는다. 로그인 유도는 `App.tsx`의 `failRefreshing` effect가 맡는다.
 - refresh 요청 함수(`POST /token/refresh`, 본문 `{ refreshToken }`)는 `src/api/auth.ts`에, 흐름은 `src/queries/apiErrorEffects.ts`에 둔다.
 - 컴포넌트 effect에 `access`를 의존성으로 넣어 토큰이 바뀌면 다시 요청하는 패턴은 쓰지 않는다. 위의 "실패한 쿼리만 다시 가져오기"가 그 역할을 한다.
 - 알려진 위험: 새 토큰으로도 A005가 오면 refresh → 무효화가 반복될 수 있다. 백엔드상 일어나기 어려워 막지 않는다.
@@ -340,13 +340,14 @@ const handleDelete = (id: number) => {
   // 여기부터 data는 좁혀져 있으므로 옵셔널 체이닝이 필요 없다
   ```
 
-  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. alert·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.**
+  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.**
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.
 
 - **뮤테이션 중에는 본문을 가리지 않는다.** 콘텐츠는 그대로 두고, 트리거한 요소만 `mutation.isPending` 동안 막는다. 재조회가 끝나면 데이터가 조용히 바뀐다.
-  - `<button>`(공통 `Button` 포함)은 `disabled={mutation.isPending}`. 공통 `Button`에는 `&:disabled` 스타일(`cursor: not-allowed`, `opacity: 0.5`, hover 배경 없음)이 있다.
+  - 새 화면의 `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다. 아래는 아직 옮기지 않은 화면의 규칙이다.
+  - `<button>`(옛 공통 `Button` 포함)은 `disabled={mutation.isPending}`. 옛 공통 `Button`에는 `&:disabled` 스타일(`cursor: not-allowed`, `opacity: 0.5`, hover 배경 없음)이 있다.
   - `<button>`이 아닌 트리거는 핸들러 맨 앞에 `if (mutation.isPending) return;`를 두고, pending 동안 `$pointer`를 끈다. 마크업을 `<button>`으로 바꾸지는 않는다.
   - 버튼 안 스피너나 "처리 중" 문구는 넣지 않는다.
 - **공통 로딩 컴포넌트나 헬퍼는 만들지 않는다.** 규칙이 한 줄이고, `<Loading />`을 감싸는 레이아웃이 화면마다 다르다.
@@ -362,7 +363,7 @@ const handleDelete = (id: number) => {
 
 | 옵션                                            | 과도기 값  | 풀어도 되는 조건                                                                                                |
 | ----------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| `queries.retry`                                 | `false`    | 에러 alert가 재시도만큼 늦게 뜨는 것을 받아들이는 UX 개선 작업에서                                              |
+| `queries.retry`                                 | `false`    | 에러 알림이 재시도만큼 늦게 뜨는 것을 받아들이는 UX 개선 작업에서                                               |
 | `queries.refetchOnWindowFocus`                  | `false`    | 탭 복귀 시 재요청을 받아들이는 UX 개선 작업에서                                                                 |
 | `queries.refetchOnReconnect`                    | `false`    | 재연결 시 재요청을 받아들이는 UX 개선 작업에서                                                                  |
 | `queries.networkMode` / `mutations.networkMode` | `'always'` | 오프라인 UX(요청 보류·표시)를 정할 때                                                                           |

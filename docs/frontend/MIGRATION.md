@@ -86,7 +86,7 @@ npm uninstall @types/react-router-dom
 **후속 작업** (각각 별도 PR)
 
 - [ ] 과도기 QueryClient 기본값 해제 (해제 조건은 컨벤션 문서 8절), `setQueryData`·낙관적 업데이트 검토
-- [ ] 에러·인증 UX 개선: alert → 토스트, refresh 뒤 원 요청 재시도, 죽은 A007·401 분기 정리
+- [ ] 에러·인증 UX 개선: refresh 뒤 원 요청 재시도, 죽은 A007·401 분기 정리
 - [ ] Suspense·ErrorBoundary와 에러 화면
 - [ ] 자동 테스트 (Vitest, MSW, CI)
 

@@ -1,0 +1,43 @@
+/* Toast UI 편집기를 좁은 화면과 디자인 토큰에 맞춘다. TextEditorCore에서만 불러온다 */
+.text-editor {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+
+.text-editor .toastui-editor-defaultUI {
+  width: 100%;
+  min-width: 0;
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.text-editor .toastui-editor-defaultUI-toolbar {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  background-color: var(--color-muted);
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.text-editor .toastui-editor-main,
+.text-editor .toastui-editor-md-container,
+.text-editor .toastui-editor-ww-container {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (width < 48rem) {
+  .text-editor .toastui-editor-dropdown-toolbar {
+    width: min(280px, calc(100vw - 64px));
+    max-width: calc(100vw - 64px);
+    height: auto;
+    max-height: 180px;
+    flex-wrap: wrap;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}

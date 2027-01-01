@@ -1,0 +1,33 @@
+/* Toast UI 본문 보기. 긴 글·표·코드가 화면 밖으로 나가지 않게 한다. TextViewerCore에서만 불러온다 */
+.text-viewer {
+  width: 100%;
+  min-width: 0;
+}
+
+.text-viewer .toastui-editor-contents,
+.text-viewer .toastui-editor-contents :where(p, a, blockquote, li, h1, h2, h3, h4, h5, h6) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.text-viewer .toastui-editor-contents img {
+  max-width: 100%;
+  height: auto;
+}
+
+.text-viewer .toastui-editor-contents :where(table, pre) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted-foreground) var(--color-border);
+}
+
+.text-viewer .toastui-editor-contents pre,
+.text-viewer .toastui-editor-contents pre code {
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+}

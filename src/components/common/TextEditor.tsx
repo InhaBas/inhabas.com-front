@@ -1,113 +1,50 @@
-// Toast UI Editor
-import '@toast-ui/editor/dist/toastui-editor.css';
-import colorSyntax from '@toast-ui/editor-plugin-color-syntax';
-import { Editor } from '@toast-ui/react-editor';
-// Color Syntax Plugin
-import '@toast-ui/editor-plugin-color-syntax/dist/toastui-editor-plugin-color-syntax.css';
-import { forwardRef } from 'react';
-import styled from 'styled-components';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 
-import 'tui-color-picker/dist/tui-color-picker.css';
-import { media, theme } from '../../styles/theme';
+import LazyFallback from '@/components/common/LazyFallback';
+import { useLazyModule } from '@/hooks/useLazyModule';
 
-const EditorWrapper = styled.div`
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: ${theme.color.grey2} ${theme.color.border};
+import type { Editor } from '@toast-ui/react-editor';
 
-  &::-webkit-scrollbar,
-  .toastui-editor-defaultUI-toolbar::-webkit-scrollbar {
-    display: block;
-    height: 8px;
-  }
+const loadEditor = () => import('./TextEditorCore');
 
-  &::-webkit-scrollbar-thumb,
-  .toastui-editor-defaultUI-toolbar::-webkit-scrollbar-thumb {
-    background: ${theme.color.grey2};
-    border-radius: 4px;
-  }
+interface TextEditorProps {
+  initialContent?: string;
+}
 
-  .toastui-editor-defaultUI {
-    width: 100%;
-    min-width: 0;
-  }
+interface TextEditorHandle {
+  getInstance: () => Pick<ReturnType<Editor['getInstance']>, 'getMarkdown' | 'setMarkdown'>;
+}
 
-  .toastui-editor-defaultUI-toolbar {
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    scrollbar-width: thin;
-  }
+// 글 편집기. 편집기 코드는 이 부품이 처음 그려질 때 내려받는다
+const TextEditor = forwardRef<TextEditorHandle, TextEditorProps>(({ initialContent }, ref) => {
+  const { loaded, failed } = useLazyModule(loadEditor);
+  const editorRef = useRef<Editor>(null);
 
-  ${media.mobile} {
-    .toastui-editor-dropdown-toolbar {
-      width: min(280px, calc(100vw - 64px));
-      max-width: calc(100vw - 64px);
-      height: auto;
-      max-height: 180px;
-      flex-wrap: wrap;
-      overflow-x: hidden;
-      overflow-y: auto;
-    }
-  }
+  // 편집기를 내려받기 전에 부르는 화면이 읽고 쓰는 내용. 편집기는 이 내용으로 시작한다
+  const [pendingContent, setPendingContent] = useState(initialContent ?? '');
 
-  .toastui-editor-main,
-  .toastui-editor-md-container,
-  .toastui-editor-ww-container {
-    min-width: 0;
-    max-width: 100%;
-  }
-`;
-
-const colorSyntaxOptions = {
-  preset: [
-    '#333333',
-    '#666666',
-    '#FFFFFF',
-    '#EE2323',
-    '#F89009',
-    '#009A87',
-    '#006DD7',
-    '#8A3DB6',
-    '#333333',
-    '#666666',
-    '#FFFFFF',
-    '#EE2323',
-    '#F89009',
-    '#009A87',
-    '#006DD7',
-    '#8A3DB6',
-  ],
-};
-
-const TextEditor = forwardRef(({ initialContent }: { initialContent?: string }, ref) => {
-  return (
-    <EditorWrapper>
-      <Editor
-        ref={ref as React.MutableRefObject<Editor>}
-        height="500px"
-        previewStyle="vertical"
-        initialEditType="markdown"
-        initialValue={initialContent}
-        toolbarItems={[
-          // 툴바 옵션 설정
-          ['heading', 'bold', 'italic', 'strike'],
-          ['hr', 'quote'],
-          ['ul', 'ol', 'task', 'indent', 'outdent'],
-          ['table', 'image', 'link'],
-          ['code', 'codeblock'],
-        ]}
-        usageStatistics={false} // 통계 수집 거부
-        plugins={[[colorSyntax, colorSyntaxOptions]]}
-      />
-    </EditorWrapper>
+  useImperativeHandle(
+    ref,
+    () => ({
+      getInstance: () =>
+        editorRef.current?.getInstance() ?? {
+          getMarkdown: () => pendingContent,
+          setMarkdown: setPendingContent,
+        },
+    }),
+    [pendingContent],
   );
+
+  if (!loaded) {
+    return (
+      <div className="grid h-125 w-full place-items-center">
+        <LazyFallback label="글 편집기를" failed={failed} />
+      </div>
+    );
+  }
+
+  const EditorCore = loaded.default;
+  return <EditorCore ref={editorRef} initialContent={pendingContent} />;
 });
 
 TextEditor.displayName = 'TextEditor';

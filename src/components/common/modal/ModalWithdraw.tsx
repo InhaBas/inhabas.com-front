@@ -7,11 +7,10 @@ import styled from 'styled-components';
 import { myInfoMutations, useEndSession } from '../../../queries/myInfo';
 import { modalOpen } from '../../../recoil/frontState';
 import Button from '../../../styles/assets/Button';
-import { Div, FlexDiv } from '../../../styles/assets/Div';
-import { H2 } from '../../../styles/assets/H';
-import Img from '../../../styles/assets/Img';
+import { FlexDiv } from '../../../styles/assets/Div';
 import { Checkbox, Label } from '../../../styles/assets/Input';
 import P from '../../../styles/assets/P';
+import { notify } from '@/lib/notify';
 
 const NOTICES = [
   '탈퇴하면 계정을 복구할 수 없어요.',
@@ -49,7 +48,7 @@ const ModalWithdraw = () => {
   const withdrawMutation = useMutation({
     ...myInfoMutations.withdraw(),
     onSuccess: () => {
-      alert('회원 탈퇴가 완료되었습니다.');
+      notify.success('탈퇴했어요');
       endSession();
       setOpen(false);
       navigate('/');
@@ -57,56 +56,39 @@ const ModalWithdraw = () => {
   });
 
   return (
-    <FlexDiv width="44%" $backgroundColor="wh" direction="column" radius={2}>
-      <FlexDiv
-        $justifycontent="space-between"
+    <FlexDiv width="100%" direction="column" $alignitems="stretch">
+      <NoticeList>
+        {NOTICES.map((notice) => (
+          <li key={notice}>
+            <P fontSize="sm" $lineHeight={1.4}>
+              {notice}
+            </P>
+          </li>
+        ))}
+      </NoticeList>
+      <FlexDiv width="100%" $justifycontent="start" $margin="24px 0">
+        <Checkbox
+          id="withdraw-confirm"
+          checked={isConfirmed}
+          onChange={(event) => setIsConfirmed(event.target.checked)}
+        />
+        <ConfirmLabel htmlFor="withdraw-confirm" $margin="0 0 0 8px">
+          위 내용을 모두 확인했습니다.
+        </ConfirmLabel>
+      </FlexDiv>
+      <Button
+        $backgroundColor="red"
+        $HBackgroundColor="TextDanger"
+        $borderRadius={3}
         width="100%"
-        $backgroundColor="bgColor"
-        $padding="15px 20px"
+        height="40px"
+        disabled={!isConfirmed || withdrawMutation.isPending}
+        onClick={() => withdrawMutation.mutate()}
       >
-        <Div>
-          <H2 fontSize="lg" color="wh">
-            회원 탈퇴
-          </H2>
-        </Div>
-        <Div height="24px" $pointer onClick={() => setOpen(false)}>
-          <Img src={'../images/x_white.svg'} />
-        </Div>
-      </FlexDiv>
-      <FlexDiv $padding="25px" width="100%" direction="column" $alignitems="stretch">
-        <NoticeList>
-          {NOTICES.map((notice) => (
-            <li key={notice}>
-              <P fontSize="sm" $lineHeight={1.4}>
-                {notice}
-              </P>
-            </li>
-          ))}
-        </NoticeList>
-        <FlexDiv width="100%" $justifycontent="start" $margin="24px 0">
-          <Checkbox
-            id="withdraw-confirm"
-            checked={isConfirmed}
-            onChange={(event) => setIsConfirmed(event.target.checked)}
-          />
-          <ConfirmLabel htmlFor="withdraw-confirm" $margin="0 0 0 8px">
-            위 내용을 모두 확인했습니다.
-          </ConfirmLabel>
-        </FlexDiv>
-        <Button
-          $backgroundColor="red"
-          $HBackgroundColor="TextDanger"
-          $borderRadius={3}
-          width="100%"
-          height="40px"
-          disabled={!isConfirmed || withdrawMutation.isPending}
-          onClick={() => withdrawMutation.mutate()}
-        >
-          <P color="wh" fontWeight={600}>
-            회원 탈퇴
-          </P>
-        </Button>
-      </FlexDiv>
+        <P color="wh" fontWeight={600}>
+          회원 탈퇴
+        </P>
+      </Button>
     </FlexDiv>
   );
 };

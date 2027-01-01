@@ -59,7 +59,7 @@ const HeaderNav = () => {
 
   useEffect(() => {
     setCurrentMenuId(findCurrentItem(pathname)?.menuId ?? 0);
-    // 처음 열 때만 정한다. 그 뒤에는 파일 첨부(DragNDrop)가 주소에 맞게 바꾼다
+    // 처음 열 때만 정한다
   }, []);
 
   useEffect(() => {

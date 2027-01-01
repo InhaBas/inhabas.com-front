@@ -1,200 +1,72 @@
-import { useState } from 'react';
-import styled from 'styled-components';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { paginationPropsInterface } from '../../types/TypeCommon';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { paginationPropsInterface } from '@/types/TypeCommon';
 
-const PaginationContainer = styled(FlexDiv)`
-  ${media.mobile} {
-    flex-wrap: nowrap;
-    gap: 4px 0;
-    padding: 16px 0;
-  }
-`;
+const MAX_PAGE_BUTTONS = 5;
 
-const PageButton = styled(FlexDiv)`
-  width: 45px;
-  height: 45px;
-  margin: 5px;
-  padding: 5px;
+const Pagination = ({ currentPage, totalPage, onPageChange }: paginationPropsInterface) => {
+  const startPage = Math.max(1, currentPage - 2);
+  const pages = Array.from(
+    { length: Math.min(MAX_PAGE_BUTTONS, totalPage - startPage + 1) },
+    (_, index) => startPage + index,
+  );
+  // 좁은 화면에서는 지금 쪽과 가까운 세 개만 보여 준다
+  const mobileStart = Math.max(1, currentPage - 1);
+  const isShownOnMobile = (page: number) => page >= mobileStart && page < mobileStart + 3;
 
-  ${media.mobile} {
-    flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-    margin: 1px;
-    padding: 2px;
-  }
-`;
-
-const NavigationButtonWrapper = styled(Div)`
-  margin: 0 8px;
-
-  ${media.mobile} {
-    flex: 0 0 auto;
-    margin: 0;
-  }
-`;
-
-const NavigationButton = styled(FlexDiv)`
-  width: 45px;
-  height: 45px;
-  margin: 5px;
-  padding: 5px;
-
-  ${media.mobile} {
-    width: 32px;
-    height: 32px;
-    margin: 0;
-    padding: 2px;
-  }
-`;
-
-const Pagination = (props: paginationPropsInterface) => {
-  const { currentPage, totalPage, onPageChange } = props;
-  const [leftHovered, setLeftHovered] = useState(false);
-  const [rightHovered, setRightHovered] = useState(false);
-  const [allLeftHovered, setAllLeftHovered] = useState(false);
-  const [allRightHovered, setAllRightHovered] = useState(false);
-
-  const makePageNum = () => {
-    const startPage = Math.max(1, currentPage - 2); // 현재 페이지를 중앙에 위치시키기 위한 조정
-
-    let pageNumList = [];
-    for (let i = startPage; i < startPage + 5 && i <= totalPage; i++) {
-      pageNumList.push(
-        <PageButton
-          onClick={() => onPageChange(i)}
-          key={`page${i}`}
-          display="flex"
-          $pointer
-          $backgroundColor={i !== currentPage ? 'wh' : 'bgColor'}
-          $border={`2px solid ${theme.color.bk}`}
-          radius={50}
-        >
-          <Div>
-            <P color={i !== currentPage ? 'textColor' : 'wh'} fontWeight={700}>
-              {i}
-            </P>
-          </Div>
-        </PageButton>,
-      );
-    }
-
-    return pageNumList;
+  const isFirst = currentPage === 1;
+  const isLast = currentPage === totalPage;
+  const arrows = {
+    before: [
+      { label: '첫 페이지', Icon: ChevronsLeft, page: 1, disabled: isFirst },
+      { label: '이전 페이지', Icon: ChevronLeft, page: currentPage - 1, disabled: isFirst },
+    ],
+    after: [
+      { label: '다음 페이지', Icon: ChevronRight, page: currentPage + 1, disabled: isLast },
+      { label: '마지막 페이지', Icon: ChevronsRight, page: totalPage, disabled: isLast },
+    ],
   };
 
+  const renderArrows = (items: typeof arrows.before) =>
+    totalPage > 1 &&
+    items.map(({ label, Icon, page, disabled }) => (
+      <Button
+        key={label}
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        disabled={disabled}
+        // 첫 쪽이나 마지막 쪽에 닿아 버튼이 꺼져도 키보드 위치를 잃지 않는다
+        focusableWhenDisabled
+        onClick={() => onPageChange(page)}
+      >
+        <Icon aria-hidden strokeWidth={2.2} className={cn(disabled && 'opacity-40')} />
+      </Button>
+    ));
+
   return (
-    <PaginationContainer width="100%" $padding="20px 0">
-      {totalPage !== 1 && (
-        <>
-          <NavigationButtonWrapper
-            onMouseEnter={() => setAllLeftHovered(true)}
-            onMouseLeave={() => setAllLeftHovered(false)}
-            onClick={() => {
-              if (currentPage !== 1) {
-                onPageChange(1);
-              }
-            }}
-            $pointer
-          >
-            <NavigationButton
-              radius={50}
-              $backgroundColor={allLeftHovered ? 'bgColor' : 'wh'}
-              $pointer
-            >
-              <FlexDiv width="13px">
-                {allLeftHovered ? (
-                  <Img src="/images/angles-left_white.svg" />
-                ) : (
-                  <Img src="/images/angles-left_purple.svg" />
-                )}
-              </FlexDiv>
-            </NavigationButton>
-          </NavigationButtonWrapper>
-
-          <NavigationButtonWrapper
-            onMouseEnter={() => setLeftHovered(true)}
-            onMouseLeave={() => setLeftHovered(false)}
-            onClick={() => {
-              if (currentPage !== 1) {
-                onPageChange(currentPage - 1);
-              }
-            }}
-            $pointer
-          >
-            <NavigationButton
-              radius={50}
-              $backgroundColor={leftHovered ? 'bgColor' : 'wh'}
-              $pointer
-            >
-              <FlexDiv width="10px">
-                {leftHovered ? (
-                  <Img src="/images/arrow-left_white.svg" />
-                ) : (
-                  <Img src="/images/arrow-left_purple.svg" />
-                )}
-              </FlexDiv>
-            </NavigationButton>
-          </NavigationButtonWrapper>
-        </>
-      )}
-
-      {makePageNum()}
-
-      {totalPage !== 1 && (
-        <>
-          <NavigationButtonWrapper
-            onMouseEnter={() => setRightHovered(true)}
-            onMouseLeave={() => setRightHovered(false)}
-            onClick={() => {
-              if (currentPage !== totalPage) {
-                onPageChange(currentPage + 1);
-              }
-            }}
-            $pointer
-          >
-            <NavigationButton
-              radius={50}
-              $backgroundColor={rightHovered ? 'bgColor' : 'wh'}
-              $pointer
-            >
-              <FlexDiv width="10px">
-                {rightHovered ? (
-                  <Img src="/images/arrow-right_white.svg" />
-                ) : (
-                  <Img src="/images/arrow-right_purple.svg" />
-                )}
-              </FlexDiv>
-            </NavigationButton>
-          </NavigationButtonWrapper>
-
-          <NavigationButtonWrapper
-            onMouseEnter={() => setAllRightHovered(true)}
-            onMouseLeave={() => setAllRightHovered(false)}
-            onClick={() => onPageChange(totalPage)}
-            $pointer
-          >
-            <NavigationButton
-              radius={50}
-              $backgroundColor={allRightHovered ? 'bgColor' : 'wh'}
-              $pointer
-            >
-              <FlexDiv width="13px">
-                {allRightHovered ? (
-                  <Img src="/images/angles-right_white.svg" />
-                ) : (
-                  <Img src="/images/angles-right_purple.svg" />
-                )}
-              </FlexDiv>
-            </NavigationButton>
-          </NavigationButtonWrapper>
-        </>
-      )}
-    </PaginationContainer>
+    <nav
+      aria-label="페이지 이동"
+      className="tw-base flex w-full items-center justify-center py-5 md:gap-1"
+    >
+      {renderArrows(arrows.before)}
+      {pages.map((page) => (
+        <Button
+          key={page}
+          variant={page === currentPage ? 'secondary' : 'ghost'}
+          size="icon"
+          aria-label={`${page} 페이지`}
+          aria-current={page === currentPage ? 'page' : undefined}
+          onClick={() => onPageChange(page)}
+          className={cn('text-label', !isShownOnMobile(page) && 'hidden md:inline-flex')}
+        >
+          {page}
+        </Button>
+      ))}
+      {renderArrows(arrows.after)}
+    </nav>
   );
 };
 
