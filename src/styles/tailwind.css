@@ -65,6 +65,10 @@
   --text-display--line-height: 1.24;
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.03em;
+  --text-display-sm: 2.25rem; /* 소개 화면 첫 문장. 768px부터 48px, 1280px부터 56px */
+  --text-display-sm--line-height: 1.24;
+  --text-display-sm--font-weight: 700;
+  --text-display-sm--letter-spacing: -0.03em;
   --text-headline: 1.75rem; /* 메인 구역 제목. 768px부터 32px, 1280px부터 44px */
   --text-headline--line-height: 1.32;
   --text-headline--font-weight: 700;
@@ -106,6 +110,7 @@
   @media (width >= 48rem) {
     :root {
       --text-display: 3rem;
+      --text-display-sm: 3rem;
       --text-headline: 2rem;
     }
   }
@@ -113,6 +118,7 @@
   @media (width >= 80rem) {
     :root {
       --text-display: 4.25rem;
+      --text-display-sm: 3.5rem;
       --text-headline: 2.75rem;
     }
   }

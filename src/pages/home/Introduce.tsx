@@ -1,776 +1,117 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
 
-import Loading from '../../components/common/Loading';
-import { GetRoleAuthorization } from '../../functions/authFunctions';
-import { ConvertLabel } from '../../functions/convertLabelFunctions';
-import { clubMutations, clubQueries } from '../../queries/club';
-import { memberQueries } from '../../queries/member';
-import { modalInfo, modalOpen } from '../../recoil/frontState';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import { H1 } from '../../styles/assets/H';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { historyInterface, staffInterface } from '../../types/ibas/TypeIBAS';
-
-const IntroduceSection = styled(Div)`
-  min-height: 100vh;
-
-  ${media.tablet} {
-    height: 100vh;
-  }
-`;
-
-const IntroImg = styled(Img)`
-  object-fit: fill;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-
-  ${media.tablet} {
-    object-fit: cover;
-  }
-`;
-
-const IntroDiv = styled(Div)`
-  animation: fadeInUp 1s;
-
-  @keyframes fadeInUp {
-    0% {
-      opacity: 0;
-      transform: translate3d(0, 10%, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translateZ(0);
-    }
-  }
-`;
-
-const CareerClickP = styled(P)`
-  &:hover {
-    color: ${theme.color.wh};
-  }
-`;
-
-const Ul = styled.ul`
-  max-width: 100%;
-  border-left: 4px solid ${theme.color.bgColorHo};
-  border-bottom-right-radius: 4px;
-  border-top-right-radius: 4px;
-  background: none;
-  color: rgba(255, 255, 255, 0.9);
-  margin: 0;
-  letter-spacing: 0.5px;
-  position: relative;
-  line-height: 1.4em;
-  font-size: 1.03em;
-  padding: 50px 50px 0 50px;
-  list-style: none;
-  text-align: left;
-  font-weight: 100;
-`;
-
-const Li = styled.li`
-  position: relative;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
-  font-size: ${theme.fontSize.xxl};
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: -62px; /* padding 50px, border px 고려해야함 */
-    top: 5px;
-    width: 20px; /* 큰 동그라미의 지름 */
-    height: 20px; /* 큰 동그라미의 지름 */
-    border-radius: 50%;
-    background-color: ${theme.color.bgColorHo};
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: -57px; /* 작은 동그라미의 위치를 조절합니다. */
-    top: 10px;
-    width: 10px; /* 작은 동그라미의 지름 */
-    height: 10px; /* 작은 동그라미의 지름 */
-    border-radius: 50%;
-    background-color: ${theme.color.bgColor}; /* 작은 동그라미의 색상 */
-  }
-`;
-
-const SectionContent = styled(Div)`
-  ${media.tablet} {
-    height: 100vh;
-    min-height: 100vh;
-  }
-`;
-
-const HeroContent = styled(IntroDiv)`
-  ${media.tablet} {
-    top: 25%;
-    left: 0;
-    width: 100%;
-    padding: 0 32px;
-  }
-
-  ${media.mobile} {
-    top: 20%;
-    padding: 0 16px;
-  }
-`;
-
-const HeroHeading = styled(H1)`
-  ${media.tablet} {
-    font-size: 60px;
-  }
-
-  ${media.mobile} {
-    font-size: 44px;
-  }
-`;
-
-const HeroTitleBox = styled(Div)`
-  ${media.tablet} {
-    margin-bottom: 48px;
-  }
-
-  ${media.mobile} {
-    margin-bottom: 32px;
-  }
-`;
-
-const HeroCopyBox = styled(Div)`
-  ${media.tablet} {
-    width: 100%;
-    max-width: 600px;
-  }
-`;
-
-const HeroCopy = styled(P)`
-  ${media.tablet} {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-  }
-
-  ${media.mobile} {
-    font-size: 16px;
-    line-height: 1.8;
-
-    br {
-      display: none;
-    }
-  }
-`;
-
-const CareerIntro = styled(Div)`
-  ${media.tablet} {
-    top: auto;
-    bottom: 12%;
-    left: 32px;
-  }
-
-  ${media.mobile} {
-    bottom: 10%;
-    left: 16px;
-
-    p {
-      font-size: 42px;
-    }
-  }
-`;
-
-const CareerExplanation = styled(Div)`
-  ${media.tablet} {
-    top: auto;
-    bottom: 10%;
-    left: 32px;
-    width: calc(100% - 64px);
-    max-height: 42%;
-    overflow-y: auto;
-
-    p {
-      white-space: pre-wrap;
-      overflow: visible;
-      text-overflow: clip;
-    }
-  }
-
-  ${media.mobile} {
-    bottom: 8%;
-    left: 16px;
-    width: calc(100% - 32px);
-    max-height: 46%;
-
-    p {
-      font-size: 16px;
-      line-height: 1.7;
-    }
-  }
-`;
-
-const CareerMenu = styled(Div)`
-  p {
-    font-size: clamp(70px, 5.56vw, 80px);
-  }
-
-  ${media.desktop} {
-    left: auto;
-    right: 5%;
-    max-width: 50%;
-
-    p {
-      font-size: 56px;
-    }
-  }
-
-  ${media.tablet} {
-    top: 12%;
-    left: auto;
-    right: 32px;
-    max-width: calc(100% - 64px);
-
-    p {
-      font-size: 44px;
-    }
-  }
-
-  ${media.mobile} {
-    top: 12%;
-    right: 16px;
-    max-width: calc(100% - 32px);
-
-    p {
-      font-size: 28px;
-    }
-  }
-`;
-
-const HistoryHeading = styled(P)`
-  ${media.tablet} {
-    font-size: 60px;
-  }
-
-  ${media.mobile} {
-    font-size: 38px;
-    letter-spacing: 3px;
-  }
-`;
-
-const HistoryHeader = styled(Div)`
-  ${media.tablet} {
-    left: 32px;
-  }
-
-  ${media.mobile} {
-    left: 16px;
-  }
-`;
-
-const HistoryScroll = styled(Div)`
-  ${media.tablet} {
-    top: 24%;
-    left: 32px;
-    width: calc(100% - 64px);
-    height: 72vh;
-  }
-
-  ${media.mobile} {
-    top: 20%;
-    left: 16px;
-    width: calc(100% - 32px);
-    height: 76vh;
-  }
-`;
-
-const TimelineRow = styled(FlexDiv)`
-  ${media.mobile} {
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-`;
-
-const TimelineYear = styled(Div)`
-  flex-shrink: 0;
-
-  ${media.mobile} {
-    width: 100%;
-    padding: 20px 0 0;
-
-    p {
-      white-space: normal;
-    }
-  }
-`;
-
-const TimelineContent = styled(Div)`
-  ${media.mobile} {
-    width: 100%;
-
-    ul {
-      padding: 30px 16px 0 32px;
-    }
-
-    li {
-      font-size: 20px;
-    }
-
-    li::before {
-      left: -44px;
-    }
-
-    li::after {
-      left: -39px;
-    }
-
-    p {
-      white-space: normal;
-      overflow: visible;
-      text-overflow: clip;
-    }
-  }
-`;
-
-const AboutSection = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    min-height: 100vh;
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-`;
-
-const AboutImagePanel = styled(Div)`
-  ${media.tablet} {
-    width: 100%;
-    height: 40vh;
-    min-height: 320px;
-  }
-
-  ${media.mobile} {
-    height: 35vh;
-    min-height: 260px;
-  }
-`;
-
-const AboutContent = styled(Div)`
-  ${media.tablet} {
-    width: 100%;
-    height: auto;
-    padding: 48px 32px;
-  }
-
-  ${media.mobile} {
-    padding: 40px 16px;
-
-    > div:first-child p {
-      font-size: 40px;
-    }
-
-    p {
-      white-space: normal;
-      overflow: visible;
-      text-overflow: clip;
-    }
-  }
-`;
-
-const StaffList = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    max-height: 40vh;
-  }
-`;
-
-const StaffCards = styled(FlexDiv)`
-  column-gap: 20px;
-
-  ${media.mobile} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 130px);
-    justify-content: center;
-    width: 100%;
-    margin-right: 0;
-  }
-`;
-
-// 연혁을 날짜만 남기고, 같은 연도의 첫 항목에만 연도를 붙인다.
-// select에 넘기므로 참조가 바뀌지 않게 모듈 수준에 둔다
-const toTimeline = (histories: historyInterface[]): historyInterface[] => {
-  let prevYear = ''; // 이전 연도를 기록하기 위한 변수
-  return histories.map((value) => {
-    // 현재 아이템의 연도 추출
-    const currentYear = value.dateHistory.split('-')[0];
-    // 이전 연도와 현재 아이템의 연도가 다를 경우에만 연도를 할당
-    const year = prevYear !== currentYear ? currentYear : '';
-    // 이전 연도 업데이트
-    prevYear = currentYear;
-
-    return {
-      id: value.id,
-      title: value.title,
-      content: value.content,
-      dateHistory: value.dateHistory.split('T')[0],
-      year: year, // 현재 아이템의 연도 할당
-    };
-  });
-};
+import HistoryTimeline, { type HistoryItem } from '@/components/common/HistoryTimeline';
+import StaffList from '@/components/home/StaffList';
+import { GetRoleAuthorization } from '@/functions/authFunctions';
+import { askConfirm } from '@/lib/confirm';
+import { notify } from '@/lib/notify';
+import { clubMutations, clubQueries } from '@/queries/club';
+import { modalInfo, modalOpen } from '@/recoil/frontState';
+
+const JOBS = [
+  {
+    name: '데이터 분석가',
+    englishName: 'Data Analyst',
+    description:
+      '여러 분야의 데이터를 모아 사업에 쓸 답을 찾아요. SQL로 데이터를 뽑아 분석하고, Tableau로 그려 보고서를 만들어요.',
+  },
+  {
+    name: '데이터 엔지니어',
+    englishName: 'Data Engineer',
+    description:
+      '많은 데이터를 안전하게 저장하고 필요할 때 빠르게 꺼내 쓰는 시스템을 만들어요. 개발자를 꿈꾸는 사람이 많이 골라요.',
+  },
+  {
+    name: '데이터 사이언티스트',
+    englishName: 'Data Scientist',
+    description:
+      '머신러닝, 파이썬, 통계로 데이터에서 답을 찾아요. 업무에 맞는 모델을 만들거나 고쳐요.',
+  },
+];
 
 const Introduce = () => {
-  const pageData = [
-    {
-      image: 'career.png',
-      explain: `
-                다양한 분야의 지식을 기반으로 다방면의 데이터를 끌어모아 비즈니스 인사이트를 도출하는 역할을 합니다. <br/>
-                이를 위해 머신러닝 모델링 보다는 SQL을 활용해 데이터를 추출&분석 후<br/>
-                Tableau등을 통해 시각화 하고 분석보고서를 만드는 작업을 합니다.<br/> `,
-    },
-    {
-      image: 'data-an.png',
-      explain: `
-                다양한 분야의 지식을 기반으로 다방면의 데이터를 끌어모아 비즈니스 인사이트를 도출하는 역할을 합니다. 
-                이를 위해 머신러닝 모델링 보다는 SQL을 활용해 데이터를 추출&분석 후
-                Tableau등을 통해 시각화 하고 분석보고서를 만드는 작업을 합니다. `,
-    },
-    {
-      image: 'data-eng.png',
-      explain: `
-                데이터 분석을 효과적으로 수행하기 위해서는 방대한 데이터를 안전하고 효과적으로 저장하며 
-                필요시 빠르게 불러낼 수 있는 시스템을 구축해야합니다. 이를 위해 프로그래밍을 이용해
-                시스템을 구축하는 역할을 하며 특성상 진로를 Developer로 택한 이들이 많습니다. `,
-    },
-    {
-      image: 'data-sc.png',
-      explain: `
-                머신러닝,파이썬,통계 등의 다양한 방법을 활용해 대량의 데이터에서 인사이트를 뽑아낼 수 있는 사람을 의미합니다. 
-                비즈니스에 여러 알고리즘을 적용,특정 업무에 맞는 모델링을 구현합니다.
-                새로운 분석 모델이나 머신러닝 모델을 수정 혹은 개발하는 역할을 합니다.`,
-    },
-  ];
-
   const { isAuthorizedOverExecutives } = GetRoleAuthorization();
-  const { convertRoleLabel } = ConvertLabel();
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
-  const [page, setPage] = useState(0);
-  const { data: history } = useQuery({ ...clubQueries.historyList(), select: toTimeline });
+  const { data: histories } = useQuery(clubQueries.historyList());
   const deleteMutation = useMutation(clubMutations.deleteHistory());
-  const { data: staffData } = useQuery(memberQueries.executiveList());
 
-  const careerEvent = (clicked: number) => {
-    setPage(clicked);
-  };
-
-  // type의 첫 문자는 대문자여야 함
-  const openModal = (type: string, id?: number) => {
+  const openModal = (type: 'historyPost' | 'historyPut', id?: number) => {
+    setModalInfo({ type, content: String(id ?? '') });
     setOpen(true);
-    setModalInfo({ type: `history${type}`, content: `${id}` });
   };
 
-  const deleteHistory = (id: number) => {
+  const deleteHistory = async ({ id, title }: HistoryItem) => {
     if (deleteMutation.isPending) return;
-    if (window.confirm('정말 삭제 하시겠습니까?')) {
-      deleteMutation.mutate({ id });
-    }
+    const confirmed = await askConfirm({
+      title: '이 연혁을 삭제할까요?',
+      description: title,
+      confirmLabel: '삭제하기',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    deleteMutation.mutate({ id }, { onSuccess: () => notify.success('연혁을 삭제했어요') });
   };
-
-  useEffect(() => {
-    setPage(0);
-  }, []);
-
-  const staff = staffData?.map((value) => ({
-    name: value.name,
-    studentId: value.studentId.substring(2, 4),
-    major: value.major,
-    role: convertRoleLabel(value.role),
-    picture: value.picture,
-  }));
 
   return (
-    <>
-      <IntroduceSection width="100%" height="100vh">
-        <SectionContent $position="relative" width="100%" height="100vh">
-          <IntroImg src="/images/introduce.png" />
-          <HeroContent $zIndex={2} $position="absolute" $top="35%" $left="5%">
-            <HeroTitleBox width="100%" $margin="0 0 80px 0">
-              <HeroHeading fontWeight={800} fontSize="extraBig" color="wh">
-                Big Data
-              </HeroHeading>
-            </HeroTitleBox>
-            <HeroCopyBox width="600px">
-              <HeroCopy color="wh" $whiteSpace="wrap" $lineHeight={2} fontSize="xl">
-                빅데이터란 디지털 환경에서 생성되는 데이터로
-                <br />그 규모가 방대하고, 생성 주기도 짧고, 형태도 수치 데이터뿐 아니라 <br />{' '}
-                문자와 영상 데이터를 포함하는 대규모 데이터를 말합니다.
-                <br /> 빅데이터는 과거에 비해 데이터가 폭증하였고 <br /> 데이터의 종류도 다양해져
-                사람들의 행동은 물론이고 <br /> 위치정보와 SNS를 통해 생각과 의견까지 분석하고
-                예측할 수 있습니다.
-              </HeroCopy>
-            </HeroCopyBox>
-          </HeroContent>
-        </SectionContent>
-      </IntroduceSection>
-      <IntroduceSection width="100%" height="100vh">
-        <SectionContent $position="relative" width="100%" height="100vh">
-          <IntroImg src={`/images/${pageData[page].image}`} $filter="brightness(25%)" />
+    <main className="tw-base bg-background">
+      <section className="mx-auto grid max-w-282 gap-4 px-6 pt-3 pb-6 md:gap-6 md:pt-14 md:pb-10 xl:grid-cols-[1.1fr_1fr] xl:items-end xl:gap-16 xl:pt-18 xl:pb-14">
+        <h1 className="text-display-sm">빅데이터를 함께 배우고 써 보는 동아리예요</h1>
+        <p className="text-body text-foreground-sub">
+          IBAS는 데이터 직무에 관심 있는 인하대 학생들이 모인 빅데이터 학술동아리예요. 분석에 필요한
+          지식을 배우고 직접 써 보면서, 사회에 나가 쓸 역량을 길러요.
+        </p>
+      </section>
+      <div className="px-3 pb-10 md:px-6 md:pb-0">
+        <img
+          src="/images/biryong-tower.webp"
+          alt="해 질 녘 인하대학교 비룡탑"
+          className="h-65 w-full rounded-xl object-cover md:h-100 md:rounded-2xl md:object-[50%_72%] xl:h-130"
+        />
+      </div>
 
-          {page === 0 && (
-            <CareerIntro $zIndex={2} $position="absolute" $top="60%" $left="5%">
-              <Div width="100%">
-                <P color="grey" fontSize="extraBig1" fontWeight={800}>
-                  Big Data
-                </P>
-                <P fontWeight={800} fontSize="extraBig" color="wh">
-                  Career
-                </P>
-              </Div>
-            </CareerIntro>
-          )}
-          {page !== 0 && (
-            <CareerExplanation $zIndex={2} $position="absolute" $top="60%">
-              <Div width="100%">
-                <P fontWeight={600} color="wh" $whiteSpace="pre-wrap" fontSize="xl" $lineHeight={2}>
-                  {pageData[page].explain}
-                </P>
-              </Div>
-            </CareerExplanation>
-          )}
+      <section className="border-t-12 border-muted md:border-t-0">
+        <div className="mx-auto grid max-w-282 gap-3 px-6 pt-10 pb-6 md:gap-8 md:py-24 xl:grid-cols-[1fr_1.4fr] xl:gap-16">
+          <div>
+            <h2 className="text-headline">
+              데이터로 <br className="max-xl:hidden" />
+              하는 일
+            </h2>
+            <p className="mt-3 text-body text-foreground-sub md:mt-4">
+              빅데이터는 디지털 환경에서 생기는 데이터예요. 양이 많고, 빠르게 쌓이고, 숫자뿐 아니라
+              글과 영상도 들어 있어요. 사람들의 행동과 위치, SNS에 남긴 생각까지 분석하고 예측할 수
+              있어요.
+            </p>
+          </div>
+          <dl>
+            {JOBS.map(({ name, englishName, description }) => (
+              <div key={name} className="border-t py-5 first:border-t-0 md:py-6 md:first:pt-2">
+                <dt className="text-heading">
+                  {name}{' '}
+                  <span
+                    lang="en"
+                    className="text-caption font-normal tracking-normal text-muted-foreground max-md:block"
+                  >
+                    {englishName}
+                  </span>
+                </dt>
+                <dd className="mt-1.5 text-body text-foreground-sub">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
-          <CareerMenu $zIndex={2} $position="absolute" $top="10%" $left="60%">
-            <Div width="100%">
-              <FlexDiv width="100%" $justifycontent="end">
-                <Div $pointer onClick={() => careerEvent(1)}>
-                  <CareerClickP
-                    fontWeight={800}
-                    fontSize="extraBig1"
-                    color={page === 1 ? 'wh' : 'grey'}
-                  >
-                    Data Analyst
-                  </CareerClickP>
-                </Div>
-              </FlexDiv>
-              <FlexDiv width="100%" $margin="30px 0" $justifycontent="end">
-                <Div $pointer onClick={() => careerEvent(2)}>
-                  <CareerClickP
-                    fontWeight={800}
-                    fontSize="extraBig1"
-                    color={page === 2 ? 'wh' : 'grey'}
-                  >
-                    Data Engineer
-                  </CareerClickP>
-                </Div>
-              </FlexDiv>
-              <FlexDiv width="100%" $justifycontent="end">
-                <Div $pointer onClick={() => careerEvent(3)}>
-                  <CareerClickP
-                    fontWeight={800}
-                    fontSize="extraBig1"
-                    color={page === 3 ? 'wh' : 'grey'}
-                  >
-                    Data Scientist
-                  </CareerClickP>
-                </Div>
-              </FlexDiv>
-            </Div>
-          </CareerMenu>
-        </SectionContent>
-      </IntroduceSection>
-      <IntroduceSection width="100%" height="100vh">
-        {!history ? (
-          <FlexDiv width="100%" height="100vh">
-            <Loading />
-          </FlexDiv>
-        ) : (
-          <SectionContent $position="relative" width="100%" height="100vh">
-            <IntroImg src="/images/history.jpg" />
-            <HistoryHeader $zIndex={2} $position="absolute" $top="5%" $left="5%">
-              <Div width="100%">
-                <HistoryHeading
-                  color="wh"
-                  $letterSpacing="5px"
-                  fontSize="extraBig"
-                  fontWeight={800}
-                >
-                  HISTORY
-                </HistoryHeading>
-              </Div>
-              {isAuthorizedOverExecutives && (
-                <Div
-                  $margin="10px"
-                  $padding="3px"
-                  $pointer
-                  $borderB={`1.5px solid ${theme.color.wh}`}
-                  onClick={() => openModal('Post')}
-                >
-                  <P color="wh" fontSize="lg">
-                    동아리 연혁 추가하기
-                  </P>
-                </Div>
-              )}
-            </HistoryHeader>
-            <HistoryScroll
-              width="80%"
-              height="70vh"
-              $zIndex={2}
-              $position="absolute"
-              $top="30%"
-              $left="10%"
-              overflow="auto"
-            >
-              {history.length !== 0 &&
-                history.map((element: historyInterface) => (
-                  <TimelineRow key={element.id} width="100%" $alignitems="start">
-                    <TimelineYear $padding="50px" width="200px">
-                      <P color="grey1" fontSize="xxl">
-                        {element.year}
-                      </P>
-                    </TimelineYear>
-                    <TimelineContent width="80%">
-                      <Ul>
-                        <Li>
-                          <FlexDiv>
-                            <P color="wh" fontSize="xxl">
-                              {element.title}
-                            </P>
-                          </FlexDiv>
-                          <Div
-                            $padding="20px 0"
-                            $margin={element.content === null ? '0 0 50px 0' : '0'}
-                          >
-                            <P color="wh">{element.dateHistory}</P>
-                          </Div>
-                          <Div $margin="0 0 50px 0">
-                            <P color="wh" fontSize="xl" fontWeight={400}>
-                              {element.content}
-                            </P>
-                          </Div>
-                          {isAuthorizedOverExecutives && (
-                            <>
-                              <FlexDiv width="100%" $justifycontent="end" $margin="0 0 10px 0">
-                                <Div
-                                  width="15px"
-                                  $pointer
-                                  onClick={() => openModal('Put', element.id)}
-                                >
-                                  <Img src="/images/pencil_white.svg" />
-                                </Div>
-                              </FlexDiv>
-                              <FlexDiv width="100%" $justifycontent="end" $margin="0 0 10px 0">
-                                <Div
-                                  width="15px"
-                                  $pointer={!deleteMutation.isPending}
-                                  onClick={() => deleteHistory(element.id)}
-                                >
-                                  <Img src="/images/trash_white.svg" />
-                                </Div>
-                              </FlexDiv>
-                            </>
-                          )}
-                        </Li>
-                      </Ul>
-                    </TimelineContent>
-                  </TimelineRow>
-                ))}
-            </HistoryScroll>
-          </SectionContent>
-        )}
-      </IntroduceSection>
-      <AboutSection width="100%" height="100vh" $backgroundColor="bk">
-        <AboutImagePanel $position="relative" width="40%" height="100vh">
-          <IntroImg src="/images/ibas_image.jpg" $filter="brightness(0.5)" />
-        </AboutImagePanel>
-        <AboutContent width="60%" $padding="60px 30px" height="100vh">
-          <Div>
-            <P color="wh" fontSize="extraBig1" fontWeight={800} $letterSpacing="5px">
-              IBAS
-            </P>
-          </Div>
-          <Div $margin="15px 0 0 0">
-            <P color="grey" fontWeight={800} $letterSpacing="5px">
-              Inha Bigdata Analyst Society
-            </P>
-          </Div>
-          <Div $margin="30px 0 0 0" width="100%">
-            <P color="wh" $letterSpacing="3px" $lineHeight={2} $whiteSpace="normal">
-              안녕하세요 인하대학교 빅데이터 학술동아리 IBAS입니다. 반갑습니다.
-              <br />
-              IBAS는 4차산업 혁명 시대의 흐름에 맞추어 필요한 빅데이터 역량을 갖춘 인재를 육성해
-              나가자는 취지에서 만들어진 동아리입니다. 주로 데이터 직무(산업)에 관심있는 학생들이
-              모여 빅데이터 분석에 필요한 지식을 습득, 활용해 나가며 빅데이터 역량을 갖추고 사회에
-              나갈 수 있도록 학습하는 빅데이터 학술동아리 입니다.
-            </P>
-          </Div>
-          <Div $margin="40px 0">
-            <P color="wh" fontSize="xxxl" fontWeight={800} $letterSpacing="5px">
-              운영진
-            </P>
-          </Div>
-          <StaffList
-            width="100%"
-            height="30vh"
-            $justifycontent="start"
-            $alignitems="start"
-            overflow="auto"
-          >
-            <StaffCards $margin="0 20px 50px 0" $justifycontent="start" $alignitems="start">
-              {staff &&
-                staff.length !== 0 &&
-                staff.map((element: staffInterface) => (
-                  <Div key={element.studentId} $margin="0 0 15px 0">
-                    <FlexDiv width="130px">
-                      <FlexDiv
-                        width="100px"
-                        height="100px"
-                        radius={100}
-                        overflow="hidden"
-                        $border="3px solid"
-                        $borderColor="wh"
-                      >
-                        <Img
-                          src={element.picture}
-                          alt="현재 브라우저에서 지원하지 않는 형식입니다. "
-                        />
-                      </FlexDiv>
-                    </FlexDiv>
-                    <FlexDiv width="130px" $margin="15px 0">
-                      <Div $margin="0 3px 0 0">
-                        <P color="wh" fontWeight={700}>
-                          {element.name}
-                        </P>
-                      </Div>
+      <HistoryTimeline
+        histories={histories}
+        onAdd={isAuthorizedOverExecutives ? () => openModal('historyPost') : undefined}
+        onEdit={isAuthorizedOverExecutives ? (id) => openModal('historyPut', id) : undefined}
+        onDelete={isAuthorizedOverExecutives ? deleteHistory : undefined}
+      />
 
-                      <Div>
-                        <P color="wh" fontSize="xs">
-                          ({element.role})
-                        </P>
-                      </Div>
-                    </FlexDiv>
-                    <FlexDiv width="130px">
-                      <Div>
-                        <P color="wh" fontSize="xs">
-                          {element.major}
-                        </P>
-                      </Div>
-                      &nbsp;
-                      <Div>
-                        <P color="wh" fontSize="xs">
-                          {element.studentId}학번
-                        </P>
-                      </Div>
-                    </FlexDiv>
-                  </Div>
-                ))}
-            </StaffCards>
-          </StaffList>
-        </AboutContent>
-      </AboutSection>
-    </>
+      <StaffList />
+    </main>
   );
 };
 
