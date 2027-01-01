@@ -73,6 +73,10 @@
   --text-title--line-height: 1.36;
   --text-title--font-weight: 700;
   --text-title--letter-spacing: -0.02em;
+  --text-amount: 2rem; /* 32px. 회계 본문의 금액. 768px부터 36px */
+  --text-amount--line-height: 1.32;
+  --text-amount--font-weight: 700;
+  --text-amount--letter-spacing: -0.03em;
   --text-heading: 1.3125rem; /* 21px. 목록과 카드 제목 */
   --text-heading--line-height: 1.4;
   --text-heading--font-weight: 700;
@@ -107,6 +111,7 @@
     :root {
       --text-display: 3rem;
       --text-headline: 2rem;
+      --text-amount: 2.25rem;
     }
   }
 

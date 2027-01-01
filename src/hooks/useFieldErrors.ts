@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 /*
   칸 옆에 보여 줄 오류를 관리한다. 처음 제출하기 전에는 보여 주지 않고, 그 뒤로는 고칠 때마다 다시 계산한 것을 보여 준다.
   제출했는데 잘못된 칸이 있으면 첫 번째 칸으로 포커스를 옮긴다.
+  칸 안에 버튼이 여럿이면 포커스할 것에 data-field-focus를 붙인다.
   칸은 data-field로, 오류 글은 FieldMessage로 표시한다(components/ui/text-field.tsx)
 */
 export const useFieldErrors = <E extends Partial<Record<string, string>>>(errors: E) => {
@@ -14,7 +15,10 @@ export const useFieldErrors = <E extends Partial<Record<string, string>>>(errors
     const field = formRef.current
       ?.querySelector('[data-field-error]')
       ?.closest<HTMLElement>('[data-field]');
-    field?.querySelector<HTMLElement>('input:not([type=file]), textarea, button')?.focus();
+    const control =
+      field?.querySelector<HTMLElement>('[data-field-focus]') ??
+      field?.querySelector<HTMLElement>('input:not([type=file]), textarea, button');
+    control?.focus();
     field?.scrollIntoView({ block: 'center' });
   }, [attempt]);
 

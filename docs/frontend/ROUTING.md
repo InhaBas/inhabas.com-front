@@ -141,6 +141,7 @@ src/
 
 ```
 /bank                     # 회계 내역
+/bank/detail/:id          # 회계 내역 상세 (같은 화면의 본문 칸)
 /bank/support             # 지원금 목록
 /bank/support/detail/:id  # 지원금 상세
 /bank/support/create      # 지원금 신청

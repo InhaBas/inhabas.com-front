@@ -37,7 +37,7 @@ export const bankSupportQueries = {
 
 /*
   목록(예산 신청 목록, 내 정보의 내 예산 신청 목록)에 보이는 내용이 바뀌는 변경 뒤에 부른다. Promise는 반환하지 않는다.
-  성공하면 화면이 목록으로 이동하거나 상세에 머물고, 목록은 마운트할 때 새로 조회하므로 지금은 대개 무효화할 활성 쿼리가 없다
+  예산 신청 목록은 상세와 한 화면에 떠 있어 바로 다시 조회된다
 */
 const invalidateBankSupportLists = () => {
   queryClient.invalidateQueries({ queryKey: bankSupportQueries.lists() });

@@ -1,7 +1,8 @@
 import { useIsMutating } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRecoilState } from 'recoil';
 
+import type { ReceiptUpload } from '@/functions/budgetValidation';
 import { fileMutations } from '@/queries/file';
 import { fileIdList } from '@/recoil/backState';
 import type { fileDownloadInterface } from '@/types/TypeCommon';
@@ -14,11 +15,15 @@ export const useReceiptUpload = (initialReceipts: fileDownloadInterface[]) => {
   const [fileIds, setFileIds] = useRecoilState<string[]>(fileIdList);
   const isUploading = useIsMutating({ mutationKey: fileMutations.upload().mutationKey }) > 0;
 
-  useEffect(() => {
-    setFileIds(initialReceipts.map(({ id }) => id));
-    return () => setFileIds([]);
-    // 폼을 연 순간의 영수증으로 한 번만 채운다
-  }, []);
+  const [hasFailed, setHasFailed] = useState(false);
+  // 폼을 연 순간의 영수증으로 한 번만 채운다. 그 뒤에 다시 받아 온 목록이 고친 내용을 덮지 않는다
+  const [initialIds] = useState(() => initialReceipts.map(({ id }) => id));
 
-  return { fileIds, isUploading };
+  useEffect(() => {
+    setFileIds(initialIds);
+    return () => setFileIds([]);
+  }, [initialIds, setFileIds]);
+
+  const receipts: ReceiptUpload = { fileIds, isUploading, hasFailed };
+  return { receipts, setHasFailed };
 };

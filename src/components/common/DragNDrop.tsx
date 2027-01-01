@@ -31,6 +31,10 @@ interface DragNDropProps {
   menuId?: number;
   // 마운트 시 목록에 보여줄 기존 파일
   initialFiles?: UploadedFile[];
+  // 사진 추가 버튼(tiles)을 설명하는 글의 id
+  describedBy?: string;
+  // 올리지 못한 파일이 목록에 남아 있는지가 바뀔 때 부른다
+  onFailedChange?: (hasFailed: boolean) => void;
 }
 
 const MAX_FILE_SIZE = 1024 * 1024 * 20;
@@ -81,7 +85,15 @@ const toAttachment = (file: UploadedFile): Attachment => ({
   status: 'ready',
 });
 
-const DragNDrop = ({ single, onlyImg, fileFetch, tiles, initialFiles }: DragNDropProps) => {
+const DragNDrop = ({
+  single,
+  onlyImg,
+  fileFetch,
+  tiles,
+  initialFiles,
+  describedBy,
+  onFailedChange,
+}: DragNDropProps) => {
   const [attachments, setAttachments] = useState(() => (initialFiles ?? []).map(toAttachment));
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -104,6 +116,11 @@ const DragNDrop = ({ single, onlyImg, fileFetch, tiles, initialFiles }: DragNDro
       setSelectedFiles([]);
     };
   }, [setSelectedFiles]);
+
+  const hasFailed = attachments.some(({ status }) => status === 'failed');
+  useEffect(() => {
+    onFailedChange?.(hasFailed);
+  }, [hasFailed, onFailedChange]);
 
   const updateAttachment = (key: string, changes: Partial<Attachment>) =>
     setAttachments((prev) =>
@@ -224,6 +241,8 @@ const DragNDrop = ({ single, onlyImg, fileFetch, tiles, initialFiles }: DragNDro
           <li>
             <button
               type="button"
+              data-field-focus
+              aria-describedby={describedBy}
               onClick={() => inputRef.current?.click()}
               className={cn(
                 'flex size-22 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-transparent bg-secondary text-badge text-secondary-foreground',

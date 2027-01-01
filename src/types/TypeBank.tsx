@@ -1,5 +1,8 @@
 import { fileDownloadInterface } from './TypeCommon';
 
+// 백엔드 RequestStatus
+export type SupportStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
+
 // bank support
 export interface supportListInterface {
   id: number;
@@ -8,7 +11,7 @@ export interface supportListInterface {
   applicantStudentId: number;
   applicantName: string;
   dateCreated: string;
-  status: string;
+  status: SupportStatus;
 }
 
 export interface supportDetailInterface {
@@ -23,10 +26,10 @@ export interface supportDetailInterface {
   applicantId: number;
   applicantStudentId: number;
   applicantName: string;
-  memberIdInCharge?: null; // nullable
-  memberStudentIdInCharge?: null; // nullable
-  memberNameInCharge?: null; // nullable
-  status: string;
+  memberIdInCharge: number | null;
+  memberStudentIdInCharge: string | null;
+  memberNameInCharge: string | null; // 승인·거절·지급 처리한 총무. 대기 중이면 null
+  status: SupportStatus;
   rejectReason?: string | null; // 거절했을 때만 값이 있다
   receipts: fileDownloadInterface[]; // 증빙자료(백엔드 FileDownloadDto)
 }
@@ -43,6 +46,6 @@ export interface saveSupportInterface {
 
 // PUT /budget/application/{id}/status 요청 (백엔드 BudgetApplicationStatusChangeRequest)
 export interface supportStatusInterface {
-  status: 'APPROVED' | 'REJECTED' | 'COMPLETED';
+  status: Exclude<SupportStatus, 'PENDING'>;
   rejectReason?: string;
 }

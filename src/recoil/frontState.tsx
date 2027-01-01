@@ -60,12 +60,6 @@ export const selectedFile = atom<any[]>({
   default: [],
 });
 
-// bank
-export const bankSupportRejectReasonInfo = atom({
-  key: 'bankSupportRejectReasonInfo',
-  default: '',
-});
-
 // src/api/token.ts 저장소와 양방향 동기화한다. refresh 흐름은 React 밖에서 저장소만 쓴다
 export const failRefreshing = atom<boolean>({
   key: 'failRefreshing',
