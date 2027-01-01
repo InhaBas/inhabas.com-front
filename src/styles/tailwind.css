@@ -57,6 +57,10 @@
   --color-destructive: #c42b1c;
   --color-destructive-weak: #fdecea;
 
+  /* 소셜 로그인 버튼. 각 회사가 정한 색이라 다른 곳에 쓰지 않는다 */
+  --color-naver: #03c75a;
+  --color-kakao: #fee500;
+
   /* 글자. 크기를 고르면 줄 높이·굵기·자간이 함께 정해진다 */
   --font-sans:
     system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;

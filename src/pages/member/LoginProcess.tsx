@@ -1,108 +1,76 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useRecoilState, useSetRecoilState } from 'recoil';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useRecoilState } from 'recoil';
 
-import { signUpQueries } from '../../queries/signUp';
-import { tokenAccess, userEmail, userImage } from '../../recoil/backState';
-import { FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
+import MemberLayout from '@/components/member/MemberLayout';
+import { buttonVariants } from '@/components/ui/button';
+import { notify } from '@/lib/notify';
+import { isLoadFailure } from '@/queries/apiErrorEffects';
+import { signUpQueries } from '@/queries/signUp';
+import { tokenAccess } from '@/recoil/backState';
 
+/*
+  소셜 로그인을 마치면 백엔드가 이 주소로 돌려보낸다. 성공하면 accessToken·refreshToken을, 실패하면 error를 붙인다.
+  다음 화면으로 갈 때는 뒤로 가기로 토큰이 적힌 주소에 돌아오지 않도록 기록을 바꿔치기한다(replace)
+*/
 const LoginProcess = () => {
   const navigate = useNavigate();
-
   const [searchParams] = useSearchParams();
   const [access, setAccess] = useRecoilState(tokenAccess);
-  const setProfile = useSetRecoilState(userImage);
-  const accessToken = String(searchParams.get('accessToken'));
+  const accessToken = searchParams.get('accessToken');
   const refreshToken = searchParams.get('refreshToken');
-  const image = searchParams.get('imageUrl');
-  const error = searchParams.get('error');
-  const setEmail = useSetRecoilState(userEmail);
-
-  const parseJwt = (token: string | undefined) => {
-    if (!token) {
-      return null;
-    }
-
-    try {
-      // 여기서 token이 undefined가 아닌지 확인
-      const base64Url = token.split('.')[1];
-      if (!base64Url) {
-        return null;
-      }
-
-      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map(function (c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-          })
-          .join(''),
-      );
-
-      return JSON.parse(jsonPayload);
-    } catch (error) {
-      // 토큰 파싱 오류 처리
-      console.error('Error parsing JWT:', error);
-      return null;
-    }
-  };
+  const hasFailed = searchParams.has('error') || !accessToken || !refreshToken;
 
   useEffect(() => {
-    if (error) {
-      navigate('/login');
+    if (hasFailed) {
+      notify.error('로그인을 마치지 못했어요', { description: '다시 시도해 주세요' });
+      navigate('/login', { replace: true });
+      return;
     }
-  }, [accessToken]);
-
-  useEffect(() => {
-    if (accessToken) {
-      setAccess(accessToken);
-    }
-  }, [accessToken]);
-
-  useEffect(() => {
     document.cookie = `ibas_refresh=${refreshToken}; path=/; `;
-    // document.cookie = `ibas_refresh=${refreshToken}; path=/; httpOnly;`;
-  }, [refreshToken]);
-
-  useEffect(() => {
-    if (image) {
-      setProfile(image);
-    }
-  }, [image]);
-
-  useEffect(() => {
-    if (accessToken) {
-      const tokenData = parseJwt(access);
-      if (tokenData && tokenData.email) {
-        setEmail(tokenData.email);
-      }
-    } else navigate('/login');
-  }, [access]);
+    setAccess(accessToken);
+  }, [hasFailed, accessToken, refreshToken, setAccess, navigate]);
 
   // URL의 토큰을 받은 뒤에 가입 여부를 확인한다
-  const { data: signUpCheckData } = useQuery({
+  const { data: signUpCheckData, error } = useQuery({
     ...signUpQueries.check(),
-    enabled: access !== 'default',
+    enabled: !hasFailed && access !== 'default',
   });
   const isSignedUp = signUpCheckData?.check;
 
   useEffect(() => {
-    if (isSignedUp) {
-      navigate('/');
-    } else if (isSignedUp === false) {
-      navigate('/signUp');
-    }
-  }, [isSignedUp]);
+    if (isSignedUp === undefined) return;
+    navigate(isSignedUp ? '/' : '/signup', { replace: true });
+  }, [isSignedUp, navigate]);
+
+  // 토큰 만료는 공통 refresh 흐름이 다시 조회하므로 기다린다
+  if (isLoadFailure(error)) {
+    return (
+      <MemberLayout centered>
+        <div role="alert" className="text-center">
+          <h1 className="text-title">로그인을 마치지 못했어요</h1>
+          <p className="mt-3 text-body text-foreground-sub">잠시 뒤에 다시 시도해 주세요.</p>
+        </div>
+        <Link to="/login" className={buttonVariants({ size: 'lg', className: 'mt-10 w-full' })}>
+          다시 로그인하기
+        </Link>
+      </MemberLayout>
+    );
+  }
 
   return (
-    <FlexDiv width="100%" height="100vh">
-      <FlexDiv width="3%">
-        <Img src="/images/loading.svg" />
-      </FlexDiv>
-    </FlexDiv>
+    <MemberLayout centered>
+      <div role="status" className="flex flex-col items-center gap-4 text-center">
+        <LoaderCircle
+          aria-hidden
+          strokeWidth={2.2}
+          className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none"
+        />
+        <p className="text-body text-foreground-sub">로그인하는 중이에요</p>
+      </div>
+    </MemberLayout>
   );
 };
 

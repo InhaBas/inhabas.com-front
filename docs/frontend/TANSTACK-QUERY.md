@@ -244,7 +244,7 @@ const handleDelete = (id: number) => {
 
 | 종류            | atom                                                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 클라이언트 인증 | `tokenAccess`, `failRefreshing`, `userEmail`, `userImage`                                                                |
+| 클라이언트 인증 | `tokenAccess`, `failRefreshing`                                                                                          |
 | UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 체크박스·모달·캐러셀 atom                                         |
 | 신호            | `relogin`(가입 완료 뒤 reload)                                                                                           |
 | 제목 덮어쓰기   | `headerTitleInfo` — 페이지가 직접 정한 제목만 담는다. HeaderTitle은 이 값이 있으면 쓰고, 없으면 메뉴 상세 쿼리 값을 쓴다 |
