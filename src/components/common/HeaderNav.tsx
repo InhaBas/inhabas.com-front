@@ -124,7 +124,11 @@ const HeaderNav = () => {
         <nav aria-label="주 메뉴" className="hidden md:flex">
           {NAV_GROUPS.map((group) => (
             <DropdownMenu key={group.name}>
+              {/* 스치기만 해서는 열리지 않고, 메뉴로 내려가는 동안 닫히지 않게 조금 늦춘다. 클릭과 터치로도 열린다 */}
               <DropdownMenuTrigger
+                openOnHover
+                delay={100}
+                closeDelay={150}
                 className={cn(
                   'min-h-11 cursor-pointer rounded-md px-3.5 text-label text-muted-foreground hover:bg-accent data-popup-open:bg-accent data-popup-open:text-foreground',
                   isCurrentGroup(group, pathname) && 'font-bold text-foreground',
