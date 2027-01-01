@@ -24,8 +24,7 @@ src/
     ├── HeaderNavRoute.tsx      # HeaderNavLayout 하위 라우트 (신규)
     ├── HeaderTitleRoute.tsx    # HeaderTitleLayout 하위 라우트 (신규)
     ├── MainRoute.tsx
-    ├── BoardRoute.tsx
-    └── LectureRoute.tsx
+    └── BoardRoute.tsx
 ```
 
 **수정 대상 파일:**
@@ -34,20 +33,6 @@ src/
 - `layout/HeaderTitleLayout.tsx` — `<Routes>`, `<Route>` 코드를 `HeaderTitleRoute.tsx`로 이동
 - `routes/HeaderNavRoute.tsx` — 신규 생성
 - `routes/HeaderTitleRoute.tsx` — 신규 생성
-
----
-
-### 삭제 예정 라우트
-
-홈페이지 개편으로 아래 게시판들이 삭제될 예정. `BoardRoute.tsx`와 이 문서에서 함께 제거한다.
-
-| 게시판 | 삭제 경로                                                                                                   |
-| ------ | ----------------------------------------------------------------------------------------------------------- |
-| 공모전 | `/board/contest`, `/board/contest/detail/:id`, `/board/contest/create`, `/board/contest/update/:id`         |
-| 질문   | `/board/question`, `/board/question/detail/:id`, `/board/question/create`, `/board/question/update/:id`     |
-| 자유   | `/board/free`, `/board/free/detail/:id`, `/board/free/create`, `/board/free/update/:id`                     |
-| 건의   | `/board/suggest`, `/board/suggest/detail/:id`, `/board/suggest/create`, `/board/suggest/update/:id`         |
-| 임원   | `/board/executive`, `/board/executive/detail/:id`, `/board/executive/create`, `/board/executive/update/:id` |
 
 ---
 
@@ -125,7 +110,6 @@ src/
 ```
 /*                        # MainRoute
 /board/*                  # BoardRoute
-/lecture/*                # LectureRoute
 ```
 
 #### 관리자 전용
@@ -183,7 +167,6 @@ src/
 | `opensource` | 오픈소스 게시판 |
 | `sponsor`    | 후원 게시판     |
 | `usage`      | 이용안내        |
-| `activity`   | 활동 게시판     |
 
 #### `OverDeactivate` (비활동회원 이상)
 
@@ -197,30 +180,6 @@ src/
 | -------- | ------------- |
 | `alpha`  | 알파 프로젝트 |
 | `beta`   | 베타 프로젝트 |
-
-#### 삭제 예정
-
-| `{type}`        | 게시판      | 삭제 사유     |
-| --------------- | ----------- | ------------- |
-| ~~`contest`~~   | 공모전      | 홈페이지 개편 |
-| ~~`free`~~      | 자유게시판  | 홈페이지 개편 |
-| ~~`question`~~  | 질문게시판  | 홈페이지 개편 |
-| ~~`suggest`~~   | 건의게시판  | 홈페이지 개편 |
-| ~~`executive`~~ | 임원 게시판 | 홈페이지 개편 |
-
----
-
-### 6. 강의 라우트 (`LectureRoute.tsx`)
-
-```
-/lecture/                 # 강의 목록
-/lecture/detail           # 강의 상세
-/lecture/create           # 강의 생성
-/lecture/room             # 강의실 목록
-/lecture/room/announce    # 강의실 공지
-/lecture/room/detail      # 강의실 상세
-/lecture/room/create      # 강의실 생성
-```
 
 ---
 
@@ -239,8 +198,6 @@ src/
 /board/sponsor/detail/:id
 /board/usage
 /board/usage/detail/:id
-/board/activity
-/board/activity/detail/:id
 ```
 
 > ⚠️ 비로그인 상태에서 **작성(create) · 수정(update)** 경로는 접근 불가.
@@ -259,8 +216,7 @@ src/
 │   └── HeaderTitleLayout.tsx   # 레이아웃 + 라우트 혼재 ← 분리 필요
 └── routes/
     ├── MainRoute.tsx
-    ├── BoardRoute.tsx
-    └── LectureRoute.tsx
+    └── BoardRoute.tsx
 ```
 
 ### 목표 (Layout Route 분리 후)
@@ -275,8 +231,7 @@ src/
     ├── HeaderNavRoute.tsx      # 신규 — HeaderNavLayout 하위 라우트
     ├── HeaderTitleRoute.tsx    # 신규 — HeaderTitleLayout 하위 라우트
     ├── MainRoute.tsx
-    ├── BoardRoute.tsx
-    └── LectureRoute.tsx
+    └── BoardRoute.tsx
 ```
 
 ---
@@ -292,7 +247,8 @@ src/
 
 ## 업데이트 이력
 
-| 날짜       | 내용                                                               |
-| ---------- | ------------------------------------------------------------------ |
-| 2024-12-19 | 초기 라우팅 문서 작성                                              |
-| 2026-05-19 | 문서 구조 개편, Layout Route 분리 계획 추가, 삭제 예정 라우트 표기 |
+| 날짜       | 내용                                                                                |
+| ---------- | ----------------------------------------------------------------------------------- |
+| 2024-12-19 | 초기 라우팅 문서 작성                                                               |
+| 2026-05-19 | 문서 구조 개편, Layout Route 분리 계획 추가, 삭제 예정 라우트 표기                  |
+| 2027-01-01 | 백엔드 API가 없어진 강의, 공모전·대외활동, 자유·질문·건의·회장단 게시판 라우트 삭제 |

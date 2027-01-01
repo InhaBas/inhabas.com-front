@@ -9,7 +9,6 @@ import MyManageNewUser from '../pages/myInfo/MyManageNewUser';
 import MyManageUser from '../pages/myInfo/MyManageUser';
 import MyStaff from '../pages/myInfo/MyStaff';
 import BoardRoute from '../routes/BoardRoute';
-import LectureRoute from '../routes/LectureRoute';
 import MainRoute from '../routes/MainRoute';
 import { FlexDiv } from '../styles/assets/Div';
 
@@ -23,7 +22,6 @@ const HeaderTitlePage = () => {
         <Routes>
           <Route path="/*" element={<MainRoute />} />
           <Route path="/board/*" element={<BoardRoute />} />
-          <Route path="/lecture/*" element={<LectureRoute />} />
           {isAccessible('OverSecretary') && (
             <>
               <Route path="staff/member" element={<MyManageUser />} />

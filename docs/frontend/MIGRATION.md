@@ -141,7 +141,7 @@ codemod 도구 또는 VSCode 전역 검색/교체로 점진적 변환.
 - [ ] Suspense·ErrorBoundary와 에러 화면
 - [ ] 자동 테스트 (Vitest, MSW, CI)
 
-파일·이미지 blob 다운로드 4곳(Carousel, BoardDetail, ActivityDetail, ContestDetail의 직접 `fetch`)은 서버 상태가 아니라 전환 대상이 아니다.
+파일·이미지 blob 다운로드 3곳(Carousel, BoardDetail, ActivityDetail의 직접 `fetch`)은 서버 상태가 아니라 전환 대상이 아니다.
 
 **미확인 QA** (모두 상용 배포 후 읽기 확인까지만 했다)
 

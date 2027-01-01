@@ -9,6 +9,7 @@ import P from '../../styles/assets/P';
 import { theme } from '../../styles/theme';
 import { media } from '../../styles/theme';
 
+// 화면과 API는 없어졌지만 /board/count 응답에는 아직 남아 있는 게시판
 const HIDDEN_BOARD_MENUS = ['질문게시판', '자유게시판', '건의사항', '회장단 게시판'];
 
 const NavigateBox = styled(Div)`
@@ -100,13 +101,11 @@ const BoardNavigate = () => {
                           {item.menuName}
                         </MenuText>
                       </MenuName>
-                      {item.menuName !== '건의사항' && (
-                        <MenuCount>
-                          <P color="grey" fontSize="sm" fontWeight={400}>
-                            ({item.count})
-                          </P>
-                        </MenuCount>
-                      )}
+                      <MenuCount>
+                        <P color="grey" fontSize="sm" fontWeight={400}>
+                          ({item.count})
+                        </P>
+                      </MenuCount>
                     </MenuRow>
                   </Div>
                 );

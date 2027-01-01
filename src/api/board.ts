@@ -5,10 +5,7 @@ import {
   boardListResponseInterface,
 } from '../types/TypeBoard';
 
-/*
-  게시판 종류(라우트 /board/<board>의 <board>)에서 API 기본 경로를 고르는 곳은 여기 하나다.
-  공모전·대외활동(contest, activity) 목록은 src/api/contest.ts에 있다
-*/
+// 게시판 종류(라우트 /board/<board>의 <board>)에서 API 기본 경로를 고르는 곳은 여기 하나다
 const getBoardBasePath = (board: string) => {
   switch (board) {
     case 'alpha':
@@ -74,12 +71,11 @@ export const updateBoard = (board: string, id: string, body: saveBoardInterface)
 export const deleteBoard = (board: string, id: string) =>
   request<null>(`${getBoardBasePath(board)}/${id}`, { method: 'DELETE', auth: true });
 
-// 게시판 사이드바의 게시판별 글 수. 게시판 종류에 따라 셋 중 하나를 부른다
-export type BoardCountGroup = 'board' | 'project' | 'contest';
+// 게시판 사이드바의 게시판별 글 수. 게시판 종류에 따라 둘 중 하나를 부른다
+export type BoardCountGroup = 'board' | 'project';
 
 export const getBoardCountGroup = (board: string): BoardCountGroup => {
   if (board === 'alpha' || board === 'beta') return 'project';
-  if (board === 'contest' || board === 'activity') return 'contest';
   return 'board';
 };
 

@@ -292,20 +292,8 @@ const HeaderNav = () => {
           case 'notice':
             titleId = 4;
             break;
-          case 'free':
-            titleId = 5;
-            break;
-          case 'question':
-            titleId = 6;
-            break;
-          case 'suggest':
-            titleId = 7;
-            break;
           case 'opensource':
             titleId = 8;
-            break;
-          case 'executive':
-            titleId = 9;
             break;
           case 'alpha':
             titleId = 16;
@@ -319,29 +307,11 @@ const HeaderNav = () => {
           case 'usage':
             titleId = 22;
             break;
-          case 'contest':
-            titleId = 18;
-            break;
-          case 'activity':
-            titleId = 19;
-            break;
           default: // 혹은 다른 값으로 설정
             // pathName1이 위의 case에 일치하지 않는 경우에 대한 처리
             titleId = 0;
             break;
         }
-        break;
-      case 'lecture':
-        titleId = 10;
-        break;
-      case 'study':
-        titleId = 11;
-        break;
-      case 'hobby':
-        titleId = 12;
-        break;
-      case 'lecture-application':
-        titleId = 13;
         break;
       case 'bank':
         titleId = 15;
@@ -359,17 +329,12 @@ const HeaderNav = () => {
   };
 
   const menuClickEvent = (url: string) => {
-    if (['lecture'].includes(url)) {
-      alert('사용할 수 없는 기능입니다.');
-      return;
-    } else if (
+    if (
       isNotLogin &&
       ![
         'board/opensource',
         'board/sponsor',
         'board/usage',
-        'board/contest',
-        'board/activity',
         'activity',
         'introduce',
         'scholarship',

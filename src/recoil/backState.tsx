@@ -46,14 +46,3 @@ export const fileIdList = atom<string[] | []>({
   key: 'fileIdList',
   default: [],
 });
-
-//lectureRoom
-export const lectureRoomInfo = atom({
-  key: 'lectureRoomInfo',
-  default: [],
-});
-
-export const lectureRoomTutorInfo = atom({
-  key: 'lectureRoomTutorInfo',
-  default: [],
-});

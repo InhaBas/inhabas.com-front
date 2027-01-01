@@ -34,9 +34,9 @@
 | `1170px` | 헤더 내부 콘텐츠 최대 너비      |
 | `800px`  | `DetailContainer` (상세 페이지) |
 | `423px`  | 서브페이지 헤더 높이            |
-| `360px`  | 활동·강의 카드 너비             |
+| `360px`  | 활동 카드 너비                  |
 | `350px`  | 메인 로고, 푸터 컬럼            |
-| `263px`  | 게시판·강의 사이드 네비         |
+| `263px`  | 게시판 사이드 네비              |
 
 > **현재는 1170px 기준 데스크톱 단일 레이아웃**입니다. 768px 이하 모바일에서 가로 스크롤 또는 레이아웃 깨짐이 발생합니다.
 
@@ -350,7 +350,7 @@ export const DetailContainer = styled.div`
 `;
 ```
 
-### 카드 컴포넌트 (ActivityCard, LectureCard)
+### 카드 컴포넌트 (ActivityCard)
 
 ```typescript
 // 현재: width="360px" 고정
@@ -421,10 +421,10 @@ const ModalInner = styled.div`
 - [ ] `HeaderTitle` — 높이·폰트 축소
 - [ ] `Bottom` (푸터) — 세로 스택 전환
 
-### Phase 3: 게시판 · 강의 레이아웃 (3~5일)
+### Phase 3: 게시판 레이아웃 (3~5일)
 
-- [ ] 사이드 네비(`BoardNavigate`, `RoomNavigate`) 접기/펼치기 또는 탭 전환
-- [ ] `BoardList`, `LectureDetail` 2열 → 1열 전환
+- [ ] 사이드 네비(`BoardNavigate`) 접기/펼치기 또는 탭 전환
+- [ ] `BoardList` 2열 → 1열 전환
 - [ ] `NavigateTable` 가로 스크롤 래퍼 추가 (전략 A 우선)
 
 ### Phase 4: 페이지별 수정 (5~7일)
