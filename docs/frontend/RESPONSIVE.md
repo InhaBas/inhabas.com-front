@@ -23,6 +23,7 @@
 <div className="grid gap-4 md:grid-cols-[320px_1fr] xl:grid-cols-[220px_360px_1fr]">
 ```
 
+- 하단 탭은 상세와 글쓰기 화면에서 숨깁니다. 주소에 `detail`, `create`, `update`가 있으면 저절로 숨겨집니다.
 - 버튼처럼 누르는 것은 높이를 44px 이상으로 합니다.
 - `text-display`와 `text-headline`은 화면 폭에 따라 크기가 저절로 바뀝니다. 접두사를 붙이지 않습니다.
 - 1440px, 834px, 390px에서 확인합니다.
@@ -150,75 +151,9 @@ const Wrapper = styled.div`
 
 ---
 
-## Step 2: HeaderNav 반응형 (최우선)
+## Step 2: HeaderNav 반응형
 
-HeaderNav는 모든 페이지에 고정되는 가장 중요한 컴포넌트입니다.
-
-### 현재 구조 문제
-
-```typescript
-// 현재 — 1170px 고정 폭, 모바일 메뉴 없음
-<FlexDiv width="1170px" $maxWidth="1170px">
-    <Logo width="200px" />
-    <NavLinks />   {/* 드롭다운 포함 긴 메뉴 */}
-</FlexDiv>
-```
-
-### 목표 구조
-
-```
-데스크톱 (1024px~): 현재와 동일 — 로고 + 가로 네비
-태블릿 (768~1023px): 로고 + 핵심 메뉴만 표시 + 더보기 버튼
-모바일 (~767px): 로고 + 햄버거 버튼 → 드로어 메뉴
-```
-
-### 구현 방향
-
-```typescript
-// 1. 모바일용 햄버거 버튼 추가
-const HamburgerButton = styled.button`
-  display: none;
-
-  ${media.mobile} {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    background: none;
-    border: none;
-    cursor: pointer;
-  }
-`;
-
-// 2. 데스크톱 메뉴는 모바일에서 숨기기
-const NavMenu = styled.nav`
-  display: flex;
-
-  ${media.mobile} {
-    display: none;
-  }
-`;
-
-// 3. 드로어 (모바일 전용 슬라이드 메뉴)
-const Drawer = styled.div<{ $isOpen: boolean }>`
-  display: none;
-
-  ${media.mobile} {
-    display: block;
-    position: fixed;
-    top: 73px;
-    left: 0;
-    width: 100%;
-    height: calc(100vh - 73px);
-    background: white;
-    transform: translateX(${({ $isOpen }) => ($isOpen ? '0' : '-100%')});
-    transition: transform 0.3s ease;
-    overflow-y: auto;
-    z-index: 999;
-  }
-`;
-```
+Tailwind로 옮겼습니다. 상단 메뉴, 햄버거 메뉴, 하단 탭의 항목은 `src/constants/navMenu.ts`에서 고칩니다.
 
 ---
 
@@ -442,10 +377,10 @@ const ModalInner = styled.div`
 
 ### Phase 2: 헤더 · 네비게이션 (3~5일)
 
-- [ ] `HeaderNav` — 모바일 햄버거 버튼 추가
-- [ ] Drawer 컴포넌트 신규 작성
+- [x] `HeaderNav` — 모바일 햄버거 버튼 추가
+- [x] Drawer 컴포넌트 신규 작성
 - [ ] `HeaderTitle` — 높이·폰트 축소
-- [ ] `Bottom` (푸터) — 세로 스택 전환
+- [x] `Bottom` (푸터) — 세로 스택 전환
 
 ### Phase 3: 게시판 레이아웃 (3~5일)
 
@@ -491,4 +426,3 @@ const ModalInner = styled.div`
 1. **기존 데스크톱 레이아웃을 유지하면서 점진적으로 추가합니다.** 모바일 스타일은 `@media` 안에만 작성해 데스크톱에 영향을 주지 않습니다.
 2. **테이블의 `widthList` px 배열은 단기적으로 가로 스크롤 래퍼로 감싸는 것이 가장 안전합니다.** 컬럼 폭 자체를 변경하면 테이블 정렬이 깨질 수 있습니다.
 3. **모바일 터치 이벤트**: 현재 `onClick`만 사용 중이므로 추가 작업 없이 터치에서도 동작합니다. 단, hover 스타일은 모바일에서 적용되지 않으므로 항상 `active`/`focus` 스타일도 함께 정의합니다.
-4. **`HeaderNav`의 scroll 이벤트**는 이미 구현되어 있으니 모바일 드로어 열림 상태에서 스크롤 잠금(`overflow: hidden on body`)을 함께 처리해야 합니다.

@@ -23,9 +23,9 @@ const color = {
   whlayer: 'rgba(255, 255, 255, 0.1)',
   border: '#ecebf5',
   tableBorder: '#dee2e6',
-  textColor: '#4611a7',
-  bgColor: '#4611a7',
-  bgColorHo: '#7133e2',
+  textColor: '#1c3a8a',
+  bgColor: '#1c3a8a',
+  bgColorHo: '#2a4fa8',
   none: 'rgba(0, 0, 0, 0.1)',
   yellow: '#ffc107',
 };

@@ -139,7 +139,7 @@ const Login = () => {
         >
           <LoginContent>
             <LoginLogo width="150px" $margin="0 0 30px 0" $pointer onClick={() => moveMain()}>
-              <Img src="/images/ibas-main-logo_purple.png" />
+              <Img src="/images/ibas-main-logo_navy.png" />
             </LoginLogo>
 
             <LoginOptions width="80%">

@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+
 // headerNav & headerTitle
 export interface menuInterface {
   menuId?: number;
@@ -8,18 +10,27 @@ export interface menuInterface {
   url?: string;
 }
 
-export interface navMenuInterface extends menuInterface {
-  url: string;
-  /** 네비게이션바 노출 여부. false여도 라우트 자체는 살아있다 */
-  visible: boolean;
+// 상단 메뉴, 햄버거 메뉴, 하단 탭
+export interface NavItem {
+  name: string;
+  path: string;
+  icon: LucideIcon;
+  // 아이콘 바탕과 아이콘 색
+  tone: string;
+  // 백엔드 메뉴 번호. 글이나 파일을 올리지 않는 화면에는 없다
+  menuId?: number;
+  // 이 권한이 있는 사람에게만 보인다. 없으면 모두에게 보인다
+  role?: 'OverSecretary' | 'OverVice';
 }
 
-export interface menuGroupInterface {
-  id: number;
-  groupName: string;
-  /** 그룹 전체의 네비게이션바 노출 여부 */
-  visible: boolean;
-  menuList: navMenuInterface[];
+export interface NavSection {
+  label?: string;
+  items: NavItem[];
+}
+
+export interface NavGroup {
+  name: string;
+  sections: NavSection[];
 }
 
 // bottom

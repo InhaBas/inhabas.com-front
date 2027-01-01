@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle } from 'lucide-react';
+import { forwardRef } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -45,31 +46,28 @@ interface ButtonProps
   loading?: boolean;
 }
 
-const Button = ({
-  className,
-  variant,
-  size,
-  loading = false,
-  onClick,
-  children,
-  ...props
-}: ButtonProps) => (
-  <ButtonPrimitive
-    data-slot="button"
-    className={cn(buttonVariants({ variant, size }), className)}
-    aria-busy={loading || undefined}
-    onClick={loading ? (event) => event.preventDefault() : onClick}
-    {...props}
-  >
-    {loading && (
-      <LoaderCircle
-        aria-hidden
-        strokeWidth={3}
-        className="animate-spin motion-reduce:animate-none"
-      />
-    )}
-    {children}
-  </ButtonPrimitive>
+// React 18에서는 forwardRef가 있어야 ref가 전달된다. 없으면 이 버튼으로 연 메뉴가 버튼 옆에 놓이지 못한다
+const Button = forwardRef<HTMLElement, ButtonProps>(
+  ({ className, variant, size, loading = false, onClick, children, ...props }, ref) => (
+    <ButtonPrimitive
+      ref={ref}
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), className)}
+      aria-busy={loading || undefined}
+      onClick={loading ? (event) => event.preventDefault() : onClick}
+      {...props}
+    >
+      {loading && (
+        <LoaderCircle
+          aria-hidden
+          strokeWidth={3}
+          className="animate-spin motion-reduce:animate-none"
+        />
+      )}
+      {children}
+    </ButtonPrimitive>
+  ),
 );
+Button.displayName = 'Button';
 
 export { Button, buttonVariants };
