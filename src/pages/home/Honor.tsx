@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import Slider from 'react-slick';
 import styled from 'styled-components';
 
-import HeaderNav from '../../components/common/HeaderNav';
 import HonorSlide from '../../components/common/HonorSlide';
 import Loading from '../../components/common/Loading';
 import { memberQueries } from '../../queries/member';
@@ -143,7 +142,6 @@ const Honor = () => {
 
   return (
     <>
-      <HeaderNav />
       <HonorPage $position="relative" width="100%" height="100vh">
         <HonorImg src="/images/board-name-img.jpg" $filter=" brightness(30%)" />
         <HonorContent $zIndex={2} $position="absolute" width="100%" $top="15%">

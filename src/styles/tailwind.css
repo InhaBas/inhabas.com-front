@@ -139,6 +139,7 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     line-height: 1.5;
+    white-space: normal;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }

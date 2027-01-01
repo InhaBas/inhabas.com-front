@@ -1,257 +1,48 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
+import { type MouseEvent, useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
-import { styled } from 'styled-components';
 
-import { NAV_MENU_GROUPS } from '../../constants/navMenu';
-import { GetRoleAuthorization } from '../../functions/authFunctions';
-import { myInfoQueries, useEndSession } from '../../queries/myInfo';
-import { signUpQueries } from '../../queries/signUp';
-import { tokenAccess } from '../../recoil/backState';
-import { failRefreshing, menuId } from '../../recoil/frontState';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { menuGroupInterface, navMenuInterface } from '../../types/TypeCommon';
-
-const FixedDiv = styled(FlexDiv)`
-  position: fixed;
-  top: 0;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.2);
-`;
-
-const NavInner = styled(FlexDiv)`
-  width: 1170px;
-  max-width: 1170px;
-
-  ${media.desktop} {
-    width: 100%;
-    max-width: 1170px;
-    padding: 0 24px;
-  }
-
-  ${media.mobile} {
-    padding: 0 16px;
-  }
-`;
-
-const Logo = styled(Div)`
-  width: 200px;
-  height: 75px;
-
-  ${media.desktop} {
-    width: 170px;
-  }
-
-  ${media.mobile} {
-    width: 150px;
-    height: 64px;
-  }
-`;
-
-const DesktopNav = styled(FlexDiv)`
-  ${media.tablet} {
-    display: none;
-  }
-`;
-
-const MobileMenuButton = styled.button<{ $isScrolled: boolean }>`
-  display: none;
-  width: 40px;
-  height: 40px;
-  padding: 8px;
-  border: 0;
-  background: transparent;
-  color: ${({ $isScrolled }) => ($isScrolled ? theme.color.textColor : theme.color.wh)};
-  cursor: pointer;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-
-  span {
-    display: block;
-    width: 22px;
-    height: 2px;
-    border-radius: 2px;
-    background-color: currentColor;
-  }
-
-  ${media.tablet} {
-    display: flex;
-  }
-`;
-
-const MobileMenuLayer = styled.div`
-  display: none;
-
-  ${media.tablet} {
-    display: block;
-    position: fixed;
-    top: 73px;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 4;
-  }
-`;
-
-const MobileMenuBackdrop = styled.button`
-  position: absolute;
-  top: 0;
-  right: min(420px, 88vw);
-  bottom: 0;
-  left: 0;
-  width: auto;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background-color: rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-
-  ${media.mobile} {
-    right: min(360px, 88vw);
-  }
-`;
-
-const MobileMenuPanel = styled.aside`
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(420px, 88vw);
-  height: 100%;
-  padding: 24px;
-  background-color: ${theme.color.wh};
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
-  ${media.mobile} {
-    width: min(360px, 88vw);
-    padding: 20px 16px;
-  }
-`;
-
-const MobileMenuHeader = styled(FlexDiv)`
-  width: 100%;
-  padding-bottom: 16px;
-  border-bottom: 1px solid ${theme.color.border};
-  flex-wrap: nowrap;
-`;
-
-const MobileMenuTitle = styled(P)`
-  flex: 1;
-  width: auto;
-  color: ${theme.color.bk};
-  font-size: ${theme.fontSize.lg};
-  font-weight: 800;
-  letter-spacing: 1px;
-`;
-
-const MobileMenuCloseButton = styled.button`
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background-color: transparent;
-  color: ${theme.color.bk};
-  font-size: 24px;
-  line-height: 1;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background-color: ${theme.color.border};
-  }
-`;
-
-const MobileMenuGroup = styled.div`
-  width: 100%;
-  padding: 20px 0;
-  border-bottom: 1px solid ${theme.color.border};
-  white-space: normal;
-`;
-
-const MobileGroupName = styled(P)`
-  margin-bottom: 8px;
-  color: ${theme.color.textColor};
-  font-weight: 800;
-  letter-spacing: 1px;
-  white-space: normal;
-  overflow: visible;
-`;
-
-const MobileMenuItem = styled.button`
-  display: block;
-  width: 100%;
-  padding: 11px 8px;
-  border: 0;
-  border-radius: 4px;
-  background-color: transparent;
-  color: ${theme.color.bk};
-  font-size: ${theme.fontSize.sm};
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background-color: ${theme.color.bgColor};
-    color: ${theme.color.wh};
-  }
-`;
-
-const MobileAccount = styled.div`
-  width: 100%;
-  padding-top: 20px;
-  white-space: normal;
-`;
-
-const MobileProfileButton = styled.button`
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 12px;
-  padding: 8px;
-  border: 0;
-  border-radius: 4px;
-  background-color: transparent;
-  color: ${theme.color.bk};
-  font-size: ${theme.fontSize.sm};
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background-color: ${theme.color.border};
-  }
-`;
-
-const MobileAccountButton = styled(MobileMenuItem)`
-  margin-top: 8px;
-  color: ${theme.color.textColor};
-  font-weight: 800;
-`;
-
-// 노출 여부는 NAV_MENU_GROUPS의 각 노드가 visible 필드로 직접 들고 있다.
-// 보이는 메뉴가 하나도 없는 그룹은 빈 드롭다운이 되므로 함께 걸러낸다.
-const VISIBLE_NAV_GROUPS: menuGroupInterface[] = NAV_MENU_GROUPS.filter((group) => group.visible)
-  .map((group) => ({
-    ...group,
-    menuList: group.menuList.filter((menu) => menu.visible),
-  }))
-  .filter((group) => group.menuList.length > 0);
+import Logo from '@/components/common/Logo';
+import MobileMenu from '@/components/common/MobileMenu';
+import NavItemIcon from '@/components/common/NavItemIcon';
+import { AlertDialog } from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  findCurrentItem,
+  isCurrentGroup,
+  isPublicPath,
+  MY_GROUP,
+  NAV_GROUPS,
+} from '@/constants/navMenu';
+import { GetRoleAuthorization } from '@/functions/authFunctions';
+import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { cn } from '@/lib/utils';
+import { myInfoQueries, useEndSession } from '@/queries/myInfo';
+import { signUpQueries } from '@/queries/signUp';
+import { tokenAccess } from '@/recoil/backState';
+import { failRefreshing, menuId } from '@/recoil/frontState';
+import type { NavGroup } from '@/types/TypeCommon';
 
 const HeaderNav = () => {
   const navigate = useNavigate();
-  const { isAuthorizedOverBasic, isAuthorizedOverDeactivate } = GetRoleAuthorization();
-  const location = useLocation();
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const { pathname } = useLocation();
+  const { isAuthorizedOverSecretary, isAuthorizedOverVice } = GetRoleAuthorization();
   const endSession = useEndSession();
   const [access, setAccess] = useRecoilState(tokenAccess);
+  const isNotLogin = useRecoilValue(failRefreshing);
+  const setCurrentMenuId = useSetRecoilState(menuId);
+  const [dialog, setDialog] = useState<'login' | 'logout' | null>(null);
 
   /*
     로그인 상태와 내 정보 조회의 주인이다. 다른 화면은 useMyInfo()·useMyRole()로 이 결과를 구독만 한다.
@@ -264,107 +55,11 @@ const HeaderNav = () => {
     enabled: access !== 'signing',
   });
   const isSignedUp = signUpCheckData?.check;
-  const { data: info } = useQuery({ ...myInfoQueries.detail(), enabled: isSignedUp === true });
-  const [scrollPosition, setScrollPosition] = useState(0);
-  const setCurrentMenuId = useSetRecoilState(menuId);
-  const pathNameInfo = location.pathname.substring(1).split('/');
-  const isNotLogin = useRecoilValue(failRefreshing);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const mobileMenuId = useId();
-
-  let titleId = 0;
-
-  const titleInfo = (pathName1: string, pathName2: string) => {
-    // case 분기 -> pathNameInfo[1] 번째 비교해서 또 분기
-    switch (pathName1) {
-      case 'introduce':
-        titleId = 1;
-        break;
-      case 'activity':
-        titleId = 2;
-        break;
-      case 'honor':
-        titleId = 3;
-        break;
-      case 'board':
-        // pathName2에 따라 분기
-        switch (pathName2) {
-          case 'notice':
-            titleId = 4;
-            break;
-          case 'opensource':
-            titleId = 8;
-            break;
-          case 'alpha':
-            titleId = 16;
-            break;
-          case 'beta':
-            titleId = 17;
-            break;
-          case 'sponsor':
-            titleId = 21;
-            break;
-          case 'usage':
-            titleId = 22;
-            break;
-          default: // 혹은 다른 값으로 설정
-            // pathName1이 위의 case에 일치하지 않는 경우에 대한 처리
-            titleId = 0;
-            break;
-        }
-        break;
-      case 'bank':
-        titleId = 15;
-        if (pathName2 === 'support') {
-          titleId = 14;
-        }
-        break;
-    }
-    return titleId;
-  };
-
-  const movePage = (url: string) => {
-    navigate(`/${url}`);
-    setIsMobileMenuOpen(false);
-  };
-
-  const menuClickEvent = (url: string) => {
-    if (
-      isNotLogin &&
-      ![
-        'board/opensource',
-        'board/sponsor',
-        'board/usage',
-        'activity',
-        'introduce',
-        'scholarship',
-        'login',
-      ]?.includes(url)
-    ) {
-      alert('로그인을 해주세요');
-      return;
-    } else {
-      navigate(`/${url}`);
-      setIsMobileMenuOpen(false);
-    }
-  };
-
-  const logoutClickEvent = () => {
-    if (window.confirm('정말 로그아웃 하시겠습니까?')) {
-      endSession();
-      navigate('/');
-      setIsMobileMenuOpen(false);
-    }
-  };
-
-  // Scroll 위치를 감지
-  const updateScroll = () => {
-    setScrollPosition(window.scrollY || document.documentElement.scrollTop);
-  };
+  useQuery({ ...myInfoQueries.detail(), enabled: isSignedUp === true });
 
   useEffect(() => {
-    const id = titleInfo(pathNameInfo[0], pathNameInfo[1]);
-    setCurrentMenuId(id);
+    setCurrentMenuId(findCurrentItem(pathname)?.menuId ?? 0);
+    // 처음 열 때만 정한다. 그 뒤에는 파일 첨부(DragNDrop)가 주소에 맞게 바꾼다
   }, []);
 
   useEffect(() => {
@@ -374,297 +69,127 @@ const HeaderNav = () => {
     }
   }, [isSignedUp, setAccess]);
 
-  useEffect(() => {
-    window.addEventListener('scroll', updateScroll);
-    return () => {
-      window.removeEventListener('scroll', updateScroll);
-    };
-  }, []);
+  const isLoggedIn = useIsLoggedIn();
+  const hasRole = { OverSecretary: isAuthorizedOverSecretary, OverVice: isAuthorizedOverVice };
+  const visibleMyGroup: NavGroup = {
+    ...MY_GROUP,
+    sections: MY_GROUP.sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter(({ role }) => !role || hasRole[role]),
+      }))
+      .filter((section) => section.items.length > 0),
+  };
+  const currentItem = findCurrentItem(pathname);
 
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const desktopMedia = window.matchMedia(
-      `(min-width: ${Number.parseInt(theme.breakpoints.tablet, 10) + 1}px)`,
-    );
-    const closeOnDesktop = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        setIsMobileMenuOpen(false);
-      }
-    };
-
-    desktopMedia.addEventListener('change', closeOnDesktop);
-    return () => desktopMedia.removeEventListener('change', closeOnDesktop);
-  }, []);
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) {
-      return;
+  // 로그인해야 볼 수 있는 화면이면 옮기지 않고 그 자리에서 알린다
+  const guardLink = (event: MouseEvent, path: string) => {
+    if (isNotLogin && !isPublicPath(path)) {
+      event.preventDefault();
+      setDialog('login');
     }
+  };
 
-    const originalOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMobileMenuOpen(false);
-      }
-    };
+  const logout = () => {
+    setDialog(null);
+    endSession();
+    navigate('/');
+  };
 
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', closeOnEscape);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [isMobileMenuOpen]);
+  const renderSections = (group: NavGroup) =>
+    group.sections.map((section, index) => (
+      <DropdownMenuGroup key={section.label ?? index}>
+        {section.label && <DropdownMenuLabel>{section.label}</DropdownMenuLabel>}
+        {section.items.map((item) => (
+          <DropdownMenuLinkItem
+            key={item.name}
+            render={<Link to={item.path} />}
+            aria-current={item === currentItem ? 'page' : undefined}
+            onClick={(event) => guardLink(event, item.path)}
+          >
+            <NavItemIcon icon={item.icon} tone={item.tone} />
+            {item.name}
+          </DropdownMenuLinkItem>
+        ))}
+      </DropdownMenuGroup>
+    ));
 
   return (
     <>
-      <FixedDiv
-        $zIndex={3}
-        width="100%"
-        height="73px"
-        $backgroundColor={scrollPosition < 100 ? 'none' : 'wh'}
-        $borderB={`0.1px solid ${theme.color.whlayer}`}
-      >
-        <NavInner $justifycontent="space-between">
-          <Logo $pointer onClick={() => movePage('')}>
-            {scrollPosition < 100 ? (
-              <Img src="/images/logo_white.png" />
-            ) : (
-              <Img src="/images/logo_purple.png" />
-            )}
-          </Logo>
-          <DesktopNav>
-            <FlexDiv>
-              <FlexDiv>
-                {VISIBLE_NAV_GROUPS.map((item: menuGroupInterface) => (
-                  <Div $position="relative" key={item.id}>
-                    <FlexDiv
-                      $pointer
-                      $margin="15px"
-                      onMouseEnter={() => setActiveGroup(item.groupName)}
-                    >
-                      <Div $margin="0 5px" $top="22px">
-                        <P
-                          fontSize="sm"
-                          fontWeight={800}
-                          $letterSpacing="2px"
-                          color={scrollPosition < 100 ? 'wh' : 'textColor'}
-                        >
-                          {item.groupName}
-                        </P>
-                      </Div>
-                      <FlexDiv width="10px">
-                        {scrollPosition < 100 ? (
-                          <Img src="/images/chevron-down_white.svg" />
-                        ) : (
-                          <Img src="/images/chevron-down_purple.svg" />
-                        )}
-                      </FlexDiv>
-                    </FlexDiv>
-                    {activeGroup === item.groupName && (
-                      <Div
-                        $position="absolute"
-                        $margin="0 5px"
-                        $backgroundColor="wh"
-                        radius={3}
-                        width="220px"
-                        $padding="10px 0"
-                        onMouseLeave={() => setActiveGroup(null)}
-                        onClick={() => setActiveGroup(null)}
-                      >
-                        {item.menuList.map((element: navMenuInterface) => (
-                          <Div
-                            key={element.menuId}
-                            $padding="8px 20px"
-                            width="100%"
-                            $pointer
-                            onMouseEnter={() => setActiveMenu(element.name)}
-                            $backgroundColor={activeMenu === element.name ? 'bgColor' : 'wh'}
-                            onClick={() => menuClickEvent(element.url)}
-                          >
-                            <Div>
-                              <P
-                                fontSize="sm"
-                                $letterSpacing="2px"
-                                color={activeMenu === element.name ? 'wh' : 'bk'}
-                              >
-                                {element.name}
-                              </P>
-                            </Div>
-                          </Div>
-                        ))}
-                      </Div>
-                    )}
-                  </Div>
-                ))}
-              </FlexDiv>
-              {access === 'default' || access === 'signing' ? (
-                <FlexDiv $pointer $margin="15px" onClick={() => movePage('login')}>
-                  <Div $margin="0 5px">
-                    <P
-                      fontSize="sm"
-                      fontWeight={800}
-                      $letterSpacing="1px"
-                      color={scrollPosition < 100 ? 'wh' : 'textColor'}
-                    >
-                      LOG IN
-                    </P>
-                  </Div>
-                  <FlexDiv width="15px">
-                    <Img src="/images/login_white.svg" />
-                  </FlexDiv>
-                </FlexDiv>
-              ) : (
-                <FlexDiv $pointer $margin="15px" onClick={() => logoutClickEvent()}>
-                  <Div $margin="0 5px">
-                    <P
-                      fontSize="sm"
-                      fontWeight={800}
-                      $letterSpacing="1px"
-                      color={scrollPosition < 100 ? 'wh' : 'textColor'}
-                    >
-                      LOG OUT
-                    </P>
-                  </Div>
-                  <FlexDiv width="15px">
-                    <Img src="/images/logout_white.svg" />
-                  </FlexDiv>
-                </FlexDiv>
-              )}
-            </FlexDiv>
-            {/* 로그인 프로필 사진 */}
-            {access !== 'default' && access !== 'signing' && (
-              <FlexDiv $margin="15px 9px" onClick={() => movePage('myInfo')}>
-                <FlexDiv
-                  width="35px"
-                  height="35px"
-                  $border="2px solid"
-                  $borderColor={
-                    isAuthorizedOverBasic
-                      ? 'success'
-                      : isAuthorizedOverDeactivate
-                        ? 'yellow'
-                        : 'red'
-                  }
-                  radius={100}
-                  overflow="hidden"
-                >
-                  <Img
-                    src={info?.picture}
-                    $objectFit="cover"
-                    alt="현재 브라우저에서 지원하지 않는 형태 입니다. "
-                  ></Img>
-                </FlexDiv>
-                <Div $margin="0 10px" $pointer>
-                  <P
-                    fontSize="sm"
-                    fontWeight={600}
-                    $letterSpacing="1.5px"
-                    color={scrollPosition < 100 ? 'wh' : 'textColor'}
-                  >
-                    {info?.name}
-                  </P>
-                </Div>
-                {/* 종 주석 처리 */}
-                {/* <FlexDiv $pointer width="15px">
-                                    {scrollPosition < 100 ? (
-                                        <Img src="/images/bell_white.svg" />
-                                    ) : (
-                                        <Img src="/images/bell_purple.svg" />
-                                    )}
-                                </FlexDiv> */}
-              </FlexDiv>
-            )}
-          </DesktopNav>
-          <MobileMenuButton
-            type="button"
-            $isScrolled={scrollPosition >= 100}
-            aria-label="메뉴 열기"
-            aria-expanded={isMobileMenuOpen}
-            aria-controls={mobileMenuId}
-            onClick={() => setIsMobileMenuOpen(true)}
-          >
-            <span />
-            <span />
-            <span />
-          </MobileMenuButton>
-        </NavInner>
-      </FixedDiv>
-      {isMobileMenuOpen && (
-        <MobileMenuLayer>
-          <MobileMenuBackdrop
-            type="button"
-            aria-label="메뉴 배경을 눌러 닫기"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-          <MobileMenuPanel id={mobileMenuId} aria-label="모바일 메뉴">
-            <MobileMenuHeader $justifycontent="space-between">
-              <MobileMenuTitle>MENU</MobileMenuTitle>
-              <MobileMenuCloseButton
-                type="button"
-                aria-label="메뉴 닫기"
-                onClick={() => setIsMobileMenuOpen(false)}
+      <header className="tw-base sticky top-0 z-5 flex h-13 items-center justify-between bg-background px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr]">
+        <Link to="/" className="justify-self-start rounded-md">
+          <Logo />
+        </Link>
+
+        <nav aria-label="주 메뉴" className="hidden md:flex">
+          {NAV_GROUPS.map((group) => (
+            <DropdownMenu key={group.name}>
+              <DropdownMenuTrigger
+                className={cn(
+                  'min-h-11 cursor-pointer rounded-md px-3.5 text-label text-muted-foreground hover:bg-accent data-popup-open:bg-accent data-popup-open:text-foreground',
+                  isCurrentGroup(group, pathname) && 'font-bold text-foreground',
+                )}
               >
-                ×
-              </MobileMenuCloseButton>
-            </MobileMenuHeader>
-            {VISIBLE_NAV_GROUPS.map((item: menuGroupInterface) => (
-              <MobileMenuGroup key={`mobileGroup${item.id}`}>
-                <MobileGroupName>{item.groupName}</MobileGroupName>
-                {item.menuList.map((element: navMenuInterface) => (
-                  <MobileMenuItem
-                    type="button"
-                    key={`mobileMenu${element.menuId}`}
-                    onClick={() => menuClickEvent(element.url)}
-                  >
-                    {element.name}
-                  </MobileMenuItem>
-                ))}
-              </MobileMenuGroup>
-            ))}
-            <MobileAccount>
-              {access !== 'default' && access !== 'signing' && (
-                <MobileProfileButton type="button" onClick={() => movePage('myInfo')}>
-                  <FlexDiv
-                    width="35px"
-                    height="35px"
-                    $border="2px solid"
-                    $borderColor={
-                      isAuthorizedOverBasic
-                        ? 'success'
-                        : isAuthorizedOverDeactivate
-                          ? 'yellow'
-                          : 'red'
-                    }
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img
-                      src={info?.picture}
-                      $objectFit="cover"
-                      alt="현재 브라우저에서 지원하지 않는 형태 입니다. "
-                    />
-                  </FlexDiv>
-                  <span>{info?.name}</span>
-                </MobileProfileButton>
-              )}
-              {access === 'default' || access === 'signing' ? (
-                <MobileAccountButton type="button" onClick={() => movePage('login')}>
-                  LOG IN
-                </MobileAccountButton>
-              ) : (
-                <MobileAccountButton type="button" onClick={() => logoutClickEvent()}>
-                  LOG OUT
-                </MobileAccountButton>
-              )}
-            </MobileAccount>
-          </MobileMenuPanel>
-        </MobileMenuLayer>
-      )}
+                {group.name}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>{renderSections(group)}</DropdownMenuContent>
+            </DropdownMenu>
+          ))}
+        </nav>
+
+        <div className="hidden justify-self-end md:block">
+          {isLoggedIn ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="muted" />}>
+                {MY_GROUP.name}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {renderSections(visibleMyGroup)}
+                <DropdownMenuItem onClick={() => setDialog('logout')}>
+                  <NavItemIcon icon={LogOut} tone="bg-muted text-foreground-sub" />
+                  로그아웃
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Link to="/login" className={buttonVariants({ variant: 'muted' })}>
+              로그인
+            </Link>
+          )}
+        </div>
+
+        {/* key가 바뀌면 새로 그려져 닫힌다. 뒤로 가기로 화면이 바뀔 때도 메뉴가 남지 않는다 */}
+        <MobileMenu
+          key={pathname}
+          groups={isLoggedIn ? [...NAV_GROUPS, visibleMyGroup] : NAV_GROUPS}
+          isLoggedIn={isLoggedIn}
+          onLinkClick={guardLink}
+          onLogout={() => setDialog('logout')}
+        />
+      </header>
+
+      <AlertDialog
+        open={dialog === 'login'}
+        onOpenChange={() => setDialog(null)}
+        title="로그인이 필요해요"
+        description="로그인하면 볼 수 있어요."
+      >
+        <Button
+          onClick={() => {
+            setDialog(null);
+            navigate('/login');
+          }}
+        >
+          로그인하기
+        </Button>
+      </AlertDialog>
+      <AlertDialog
+        open={dialog === 'logout'}
+        onOpenChange={() => setDialog(null)}
+        title="로그아웃할까요?"
+      >
+        <Button onClick={logout}>로그아웃</Button>
+      </AlertDialog>
     </>
   );
 };

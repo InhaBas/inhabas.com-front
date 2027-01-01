@@ -1,32 +1,33 @@
 import { Route, Routes } from 'react-router-dom';
 
-import HeaderTitleLayout from './HeaderTitleLayout';
-import HeaderNav from '../components/common/HeaderNav';
-import Honor from '../pages/home/Honor';
-import Introduce from '../pages/home/Introduce';
-import Main from '../pages/home/Main';
-import MyInfo from '../pages/myInfo/MyInfo';
-import Scholarship from '../pages/scholarship/Scholarship';
-import { Div } from '../styles/assets/Div';
+import HeaderNav from '@/components/common/HeaderNav';
+import HeaderTitleLayout from '@/layout/HeaderTitleLayout';
+import Honor from '@/pages/home/Honor';
+import Introduce from '@/pages/home/Introduce';
+import Main from '@/pages/home/Main';
+import MyInfo from '@/pages/myInfo/MyInfo';
+import Scholarship from '@/pages/scholarship/Scholarship';
 
 const HeaderNavPage = () => {
   return (
-    <Div width="100%" $position="relative">
+    <>
       <HeaderNav />
-      <Routes>
-        {/* header nav만 필요한 ui 는 여기 따로 route를 정의해둔다 */}
-        <Route path="/" element={<Main />} />
-        <Route path="introduce" element={<Introduce />} />
-        <Route path="honor" element={<Honor />} />
+      {/* 옛 화면의 배너와 배경 사진은 이 상자의 왼쪽 위를 기준으로 겹쳐 놓인다 */}
+      <div className="relative">
+        <Routes>
+          {/* header nav만 필요한 ui 는 여기 따로 route를 정의해둔다 */}
+          <Route path="/" element={<Main />} />
+          <Route path="introduce" element={<Introduce />} />
+          <Route path="honor" element={<Honor />} />
 
-        <Route path="myInfo" element={<MyInfo />} />
+          <Route path="myInfo" element={<MyInfo />} />
 
-        <Route path="scholarship" element={<Scholarship />} />
+          <Route path="scholarship" element={<Scholarship />} />
 
-        <Route path="/*" element={<HeaderTitleLayout />} />
-      </Routes>
-      {/* </Div> */}
-    </Div>
+          <Route path="/*" element={<HeaderTitleLayout />} />
+        </Routes>
+      </div>
+    </>
   );
 };
 

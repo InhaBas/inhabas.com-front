@@ -4,8 +4,10 @@ import { useRecoilValue } from 'recoil';
 import { ThemeProvider } from 'styled-components';
 
 import Bottom from './components/common/Bottom';
+import MobileTabBar from './components/common/MobileTabBar';
 import { Modal } from './components/common/modal/Modal';
 import ScrollToTop from './components/common/ScrollToTop';
+import { isPublicPath } from './constants/navMenu';
 import HeaderNavLayout from './layout/HeaderNavLayout';
 import Login from './pages/member/Login';
 import LoginProcess from './pages/member/LoginProcess';
@@ -24,22 +26,8 @@ const App = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isNotLogin = useRecoilValue(failRefreshing);
-  const url = location.pathname.split('/').slice(1, 3).join('/');
   useEffect(() => {
-    if (
-      isNotLogin &&
-      location.pathname.substring(1) &&
-      ![
-        'board/opensource',
-        'board/sponsor',
-        'board/usage',
-        'activity',
-        'activity/detail',
-        'introduce',
-        'scholarship',
-        'login',
-      ]?.includes(url)
-    ) {
+    if (isNotLogin && !isPublicPath(location.pathname)) {
       alert('로그인을 해주세요');
       navigate('/');
     }
@@ -49,7 +37,7 @@ const App = () => {
     <ThemeProvider theme={theme}>
       <GlobalStyle />
       <Modal />
-      <Div width="100%" height="100vh">
+      <Div width="100%" $minHeight="100vh">
         <ScrollToTop />
         <Routes>
           {/* HeaderNav가 필요 없는 page 일 경우 여기에 Route 정의  */}
@@ -62,6 +50,7 @@ const App = () => {
           <Route path="notfound" element={<NotFound />} />
         </Routes>
         <Bottom />
+        <MobileTabBar />
       </Div>
     </ThemeProvider>
   );

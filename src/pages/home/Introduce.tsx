@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useSetRecoilState } from 'recoil';
 import styled from 'styled-components';
 
-import HeaderNav from '../../components/common/HeaderNav';
 import Loading from '../../components/common/Loading';
 import { GetRoleAuthorization } from '../../functions/authFunctions';
 import { ConvertLabel } from '../../functions/convertLabelFunctions';
@@ -61,7 +60,7 @@ const CareerClickP = styled(P)`
 
 const Ul = styled.ul`
   max-width: 100%;
-  border-left: 4px solid #7133e2;
+  border-left: 4px solid ${theme.color.bgColorHo};
   border-bottom-right-radius: 4px;
   border-top-right-radius: 4px;
   background: none;
@@ -90,7 +89,7 @@ const Li = styled.li`
     width: 20px; /* 큰 동그라미의 지름 */
     height: 20px; /* 큰 동그라미의 지름 */
     border-radius: 50%;
-    background-color: #7133e2; /* 보라색 */
+    background-color: ${theme.color.bgColorHo};
   }
 
   &::after {
@@ -101,7 +100,7 @@ const Li = styled.li`
     width: 10px; /* 작은 동그라미의 지름 */
     height: 10px; /* 작은 동그라미의 지름 */
     border-radius: 50%;
-    background-color: #441f87; /* 작은 동그라미의 색상 */
+    background-color: ${theme.color.bgColor}; /* 작은 동그라미의 색상 */
   }
 `;
 
@@ -495,7 +494,6 @@ const Introduce = () => {
 
   return (
     <>
-      <HeaderNav />
       <IntroduceSection width="100%" height="100vh">
         <SectionContent $position="relative" width="100%" height="100vh">
           <IntroImg src="/images/introduce.png" />

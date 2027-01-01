@@ -334,7 +334,6 @@ return ModalComponent ? <ModalComponent /> : null;
 | ----- | --------------------------------------------------------------- |
 | 529   | `pages/scholarship/Scholarship.tsx`                             |
 | 475   | `pages/home/Introduce.tsx`                                      |
-| 470   | `components/common/HeaderNav.tsx`                               |
 | 457   | `pages/budget/BankSupportDetail.tsx`                            |
 | 394   | `pages/member/Signup.tsx`                                       |
 | 390   | `components/common/modal/ModalUpdateBankHistory.tsx`            |
@@ -456,7 +455,6 @@ TanStack Query 도입 후 서버 상태 atom 제거 시 함께 진행 권장.
 
 **주요 대상:**
 
-- `HeaderNav.tsx` (470줄, scroll 이벤트 리스너 포함)
 - `CommentList.tsx` (재귀적 렌더)
 - `Pagination.tsx`
 - `DragNDrop.tsx`
@@ -531,7 +529,7 @@ src/functions/ → src/utils/
 // export default theme;
 ```
 
-**주요 대상 파일:** `hooks/useFetch.tsx`, `pages/member/Signup.tsx`, `pages/member/SignupQuestion.tsx`, `pages/budget/BankSupportCreate.tsx`, `index.tsx`, `styles/theme.ts`, `layout/HeaderNavLayout.tsx`, `pages/home/Main.tsx`
+**주요 대상 파일:** `hooks/useFetch.tsx`, `pages/member/Signup.tsx`, `pages/member/SignupQuestion.tsx`, `pages/budget/BankSupportCreate.tsx`, `index.tsx`, `styles/theme.ts`, `pages/home/Main.tsx`
 
 ---
 

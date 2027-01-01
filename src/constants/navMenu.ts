@@ -1,155 +1,197 @@
-import { menuGroupInterface } from '../types/TypeCommon';
+import {
+  BookOpen,
+  BookText,
+  ChartNoAxesColumn,
+  FileText,
+  HandCoins,
+  House,
+  Image,
+  Megaphone,
+  ReceiptText,
+  ShieldCheck,
+  SquarePen,
+  Trophy,
+  User,
+  Users,
+} from 'lucide-react';
 
-/**
- * 상단 네비게이션바 메뉴 데이터.
- *
- * 기존에는 `GET /menus` 응답을 받아 인덱스 순서에 의존해 url을 덧붙였지만,
- * 메뉴 구성은 배포 주기와 함께 바뀌는 정적인 값이므로 프론트에서 직접 관리한다.
- * 메뉴를 추가/변경하거나 노출 여부(visible)를 바꿀 때는 이 파일만 수정하면 된다.
- */
-export const NAV_MENU_GROUPS: menuGroupInterface[] = [
-  {
-    id: 1,
-    groupName: 'IBAS',
-    visible: true,
-    menuList: [
-      {
-        menuId: 1,
-        priority: 1,
-        name: '동아리 소개',
-        type: 'INTRODUCE',
-        description: '안녕하세요 인하대학교 빅데이터 학술동아리 IBAS입니다. 반갑습니다.',
-        url: 'introduce',
-        visible: true,
-      },
-      {
-        menuId: 2,
-        priority: 2,
-        name: '동아리 활동',
-        type: 'ALBUM',
-        description: '동아리 수상 및 활동 내역에 대한 게시판입니다.',
-        url: 'activity',
-        visible: true,
-      },
-      {
-        menuId: 3,
-        priority: 3,
-        name: '명예의 전당',
-        type: 'HALL_OF_FAME',
-        description:
-          '졸업생 분들 중 정보공개에 동의하신 선배님들입니다. IBAS의 성장을 위해 함께해주셔서 감사합니다.',
-        url: 'honor',
-        visible: true,
-      },
-    ],
-  },
-  {
-    id: 2,
-    groupName: '게시판',
-    visible: true,
-    menuList: [
-      {
-        menuId: 4,
-        priority: 1,
-        name: '공지사항',
-        type: 'NOTICE',
-        description: '부원이 알아야 할 내용을 공지합니다.',
-        url: 'board/notice',
-        visible: true,
-      },
-      {
-        menuId: 8,
-        priority: 2,
-        name: '공개 자료실',
-        type: 'STORAGE',
-        description: '자유롭게 열람 가능한 자료실입니다.',
-        url: 'board/opensource',
-        visible: true,
-      },
-    ],
-  },
-  {
-    id: 4,
-    groupName: '회계',
-    visible: true,
-    menuList: [
-      {
-        menuId: 14,
-        priority: 1,
-        name: '예산지원신청',
-        type: 'BUDGET_SUPPORT',
-        description: '예산 지원을 신청하는 게시판입니다.',
-        url: 'bank/support',
-        visible: true,
-      },
-      {
-        menuId: 15,
-        priority: 2,
-        name: '회계내역',
-        type: 'BUDGET_ACCOUNT',
-        description: '회계 내역에 대한 게시판입니다.',
-        url: 'bank',
-        visible: true,
-      },
-    ],
-  },
-  {
-    id: 5,
-    groupName: '프로젝트',
-    visible: true,
-    menuList: [
-      {
-        menuId: 16,
-        priority: 1,
-        name: '알파테스터',
-        type: 'ALPHA',
-        description: 'IBAS 내부 컨테스트, 알파테스터 관련 게시판입니다.',
-        url: 'board/alpha',
-        visible: true,
-      },
-      {
-        menuId: 17,
-        priority: 2,
-        name: '베타테스터',
-        type: 'BETA',
-        description: 'IBAS 내부 프로젝트, 베타테스터 관련 게시판입니다.',
-        url: 'board/beta',
-        visible: true,
-      },
-    ],
-  },
-  {
-    id: 7,
-    groupName: '장학회',
-    visible: true,
-    menuList: [
-      {
-        menuId: 20,
-        priority: 1,
-        name: '장학회 소개',
-        type: 'SCHOLARSHIP',
-        description: '장학회에 대하여',
-        url: 'scholarship',
-        visible: true,
-      },
-      {
-        menuId: 21,
-        priority: 2,
-        name: '장학회 후원 내용',
-        type: 'SPONSOR',
-        description: '장학회 후원내용',
-        url: 'board/sponsor',
-        visible: true,
-      },
-      {
-        menuId: 22,
-        priority: 3,
-        name: '장학회 사용 내역',
-        type: 'USAGE',
-        description: '장학회 사용 내역',
-        url: 'board/usage',
-        visible: true,
-      },
-    ],
-  },
+import type { NavGroup, NavItem } from '@/types/TypeCommon';
+
+/*
+  상단 메뉴, 햄버거 메뉴, 하단 탭이 함께 쓰는 메뉴 목록.
+  메뉴를 추가하거나 이름을 바꿀 때는 이 파일만 고친다
+*/
+
+const TONE = {
+  brand: 'bg-secondary text-secondary-foreground',
+  success: 'bg-success-weak text-success',
+  info: 'bg-info-weak text-info',
+  warning: 'bg-warning-weak text-warning',
+  muted: 'bg-muted text-foreground-sub',
+};
+
+const INTRODUCE_GROUP: NavGroup = {
+  name: '소개',
+  sections: [
+    {
+      items: [
+        { name: '동아리 소개', path: '/introduce', icon: House, tone: TONE.info, menuId: 1 },
+        { name: '명예의 전당', path: '/honor', icon: Trophy, tone: TONE.success, menuId: 3 },
+      ],
+    },
+  ],
+};
+
+export const ACTIVITY_GROUP: NavGroup = {
+  name: '활동',
+  sections: [
+    {
+      label: '함께한 일',
+      items: [{ name: '동아리 활동', path: '/activity', icon: Image, tone: TONE.brand, menuId: 2 }],
+    },
+    {
+      label: '프로젝트',
+      items: [
+        {
+          name: '알파테스터',
+          path: '/board/alpha',
+          icon: ChartNoAxesColumn,
+          tone: TONE.success,
+          menuId: 16,
+        },
+        {
+          name: '베타테스터',
+          path: '/board/beta',
+          icon: ChartNoAxesColumn,
+          tone: TONE.success,
+          menuId: 17,
+        },
+      ],
+    },
+  ],
+};
+
+export const BOARD_GROUP: NavGroup = {
+  name: '게시판',
+  sections: [
+    {
+      items: [
+        { name: '공지사항', path: '/board/notice', icon: Megaphone, tone: TONE.brand, menuId: 4 },
+        {
+          name: '공개 자료실',
+          path: '/board/opensource',
+          icon: FileText,
+          tone: TONE.success,
+          menuId: 8,
+        },
+      ],
+    },
+  ],
+};
+
+const SCHOLARSHIP_GROUP: NavGroup = {
+  name: '장학회',
+  sections: [
+    {
+      items: [
+        { name: '장학회 소개', path: '/scholarship', icon: BookOpen, tone: TONE.warning },
+        {
+          name: '후원 내용',
+          path: '/board/sponsor',
+          icon: HandCoins,
+          tone: TONE.success,
+          menuId: 21,
+        },
+        { name: '사용 내역', path: '/board/usage', icon: ReceiptText, tone: TONE.info, menuId: 22 },
+      ],
+    },
+  ],
+};
+
+// 로그인한 사람에게만 보인다. 로그아웃은 이동이 아니라서 여기 넣지 않고 메뉴 끝에 따로 그린다
+export const MY_GROUP: NavGroup = {
+  name: '내 정보',
+  sections: [
+    {
+      items: [
+        { name: '내 정보', path: '/myInfo', icon: User, tone: TONE.info },
+        // 따로 주소가 없어 내 정보 화면으로 간다
+        { name: '작성 글', path: '/myInfo', icon: SquarePen, tone: TONE.brand },
+      ],
+    },
+    {
+      label: '회계',
+      items: [
+        {
+          name: '예산지원신청',
+          path: '/bank/support',
+          icon: FileText,
+          tone: TONE.success,
+          menuId: 14,
+        },
+        { name: '회계내역', path: '/bank', icon: BookText, tone: TONE.info, menuId: 15 },
+      ],
+    },
+    {
+      label: '운영',
+      items: [
+        {
+          name: '회원 관리',
+          path: '/staff/member',
+          icon: Users,
+          tone: TONE.info,
+          role: 'OverSecretary',
+        },
+        {
+          name: '운영진 관리',
+          path: '/staff/manage',
+          icon: ShieldCheck,
+          tone: TONE.muted,
+          role: 'OverVice',
+        },
+      ],
+    },
+  ],
+};
+
+export const NAV_GROUPS: NavGroup[] = [
+  INTRODUCE_GROUP,
+  ACTIVITY_GROUP,
+  BOARD_GROUP,
+  SCHOLARSHIP_GROUP,
 ];
+
+const getItems = (group: NavGroup) => group.sections.flatMap((section) => section.items);
+
+/*
+  지금 주소에 해당하는 메뉴. /board/notice/detail/1처럼 더 깊은 주소도 그 메뉴로 친다.
+  /bank와 /bank/support처럼 겹치면 더 긴 쪽, 같은 주소가 둘이면 앞의 것을 고른다
+*/
+export const findCurrentItem = (pathname: string): NavItem | undefined =>
+  [...NAV_GROUPS, MY_GROUP]
+    .flatMap(getItems)
+    .filter(({ path }) => pathname === path || pathname.startsWith(`${path}/`))
+    .reduce<NavItem | undefined>(
+      (found, item) => (found && found.path.length >= item.path.length ? found : item),
+      undefined,
+    );
+
+export const isCurrentGroup = (group: NavGroup, pathname: string) => {
+  const current = findCurrentItem(pathname);
+  return current !== undefined && getItems(group).includes(current);
+};
+
+// 로그인하지 않아도 볼 수 있는 주소. 앞의 두 마디만 비교한다
+const PUBLIC_PATHS = [
+  'board/opensource',
+  'board/sponsor',
+  'board/usage',
+  'activity',
+  'activity/detail',
+  'introduce',
+  'scholarship',
+  'login',
+];
+
+export const isPublicPath = (pathname: string) =>
+  pathname === '/' || PUBLIC_PATHS.includes(pathname.split('/').slice(1, 3).join('/'));
