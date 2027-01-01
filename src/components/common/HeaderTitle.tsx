@@ -1,10 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
-import { useRecoilValue } from 'recoil';
 import styled from 'styled-components';
 
 import { menuQueries } from '../../queries/menu';
-import { headerTitleInfo } from '../../recoil/backState';
 import { Div, FlexDiv } from '../../styles/assets/Div';
 import { H1 } from '../../styles/assets/H';
 import P from '../../styles/assets/P';
@@ -90,8 +88,6 @@ const TitleDescription = styled(P)`
 const HeaderTitle = () => {
   const location = useLocation();
   const pathNameInfo = location.pathname.substring(1).split('/');
-  // 페이지가 직접 정한 제목(회원 관리·관리자 페이지 등 staff 경로). 있으면 메뉴 제목 대신 쓴다
-  const overrideTitle = useRecoilValue(headerTitleInfo);
 
   let titleId = 0;
 
@@ -144,14 +140,11 @@ const HeaderTitle = () => {
     return titleId;
   };
 
-  // staff 경로는 메뉴 제목을 요청하지 않고 페이지가 정한 제목을 쓴다
-  const { data: menuTitle } = useQuery({
+  const { data: title } = useQuery({
     ...menuQueries.detail({ id: titleInfo(pathNameInfo[0], pathNameInfo[1]) }),
-    enabled: pathNameInfo[0] !== 'staff',
     // 경로가 바뀌어 새 제목을 받는 동안 이전 제목을 그대로 보여 주던 옛 동작을 보존한다
     placeholderData: keepPreviousData,
   });
-  const title = overrideTitle.name ? overrideTitle : menuTitle;
 
   return (
     <>

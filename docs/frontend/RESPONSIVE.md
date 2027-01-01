@@ -399,7 +399,7 @@ const ModalInner = styled.div`
 ### Phase 5: 모달 · 테이블 세부 조정 (3~4일)
 
 - [ ] 모달 컴포넌트 `max-height`, 모바일 바텀 시트 전환
-- [ ] 관리자 테이블(`MyUserTable` 등) 가로 스크롤 또는 카드뷰
+- [x] 관리자 테이블 카드뷰(767px 이하, `components/staff/`)
 - [ ] 회계 테이블(`BankTable`, `BankSupportTable`) 조정
 - [ ] 폰트 크기 `rem`/`clamp` 전환 검토
 

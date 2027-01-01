@@ -4,26 +4,6 @@ import { getFailRefreshing, setFailRefreshing, subscribeFailRefreshing } from '.
 import { modalInterface } from '../types/TypeCommon';
 
 // common
-export const checkedList = atom({
-  key: 'checkedList',
-  default: [] as number[],
-});
-
-export const _checkedList = atom({
-  key: '_checkedList',
-  default: [] as number[],
-});
-
-export const __checkedList = atom({
-  key: '__checkedList',
-  default: [] as number[],
-});
-
-export const checkOne = atom({
-  key: 'checkOne',
-  default: 0,
-});
-
 export const menuId = atom({
   key: 'menuId',
   default: 0,

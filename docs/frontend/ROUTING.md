@@ -114,14 +114,14 @@ src/
 
 #### 관리자 전용
 
-| 경로                             | 설명        | 필요 권한       |
-| -------------------------------- | ----------- | --------------- |
-| `/staff/member`                  | 회원 관리   | `OverSecretary` |
-| `/staff/member/newStudents`      | 신입생 관리 | `OverSecretary` |
-| `/staff/member/application/:id`  | 신청서 상세 | `OverSecretary` |
-| `/staff/member/students`         | 재학생 관리 | `OverSecretary` |
-| `/staff/member/graduateStudents` | 졸업생 관리 | `OverSecretary` |
-| `/staff/manage`                  | 임원 관리   | `OverVice`      |
+| 경로                             | 설명                                                 | 필요 권한       |
+| -------------------------------- | ---------------------------------------------------- | --------------- |
+| `/staff/member`                  | 회원 관리(가입 신청 탭, `?tab=names`는 이름 변경 탭) | `OverSecretary` |
+| `/staff/member/newStudents`      | 가입 신청 탭                                         | `OverSecretary` |
+| `/staff/member/application/:id`  | 지원서                                               | `OverSecretary` |
+| `/staff/member/students`         | 부원 탭                                              | `OverSecretary` |
+| `/staff/member/graduateStudents` | 졸업생 탭                                            | `OverSecretary` |
+| `/staff/manage`                  | 운영진 관리                                          | `OverVice`      |
 
 ---
 
@@ -240,7 +240,7 @@ src/
 
 1. **권한 검사**: 각 라우트는 `GetRoleAuthorization` 함수를 통해 권한을 검사한다. ([CHECKLIST.md](./CHECKLIST.md) 참고 — 커스텀 훅 분리 예정)
 2. **로그인 상태 확인**: `failRefreshing` Recoil 상태로 토큰 갱신 실패 여부 확인.
-3. **자동 리다이렉트**: 권한이 없는 페이지 접근 시 이전 페이지(`navigate(-1)`)로 리다이렉트.
+3. **자동 리다이렉트**: 권한이 없는 페이지 접근 시 이전 페이지(`navigate(-1)`)로 리다이렉트. `/staff` 아래는 `RoleGuard`가 맡아 알림을 띄우고 홈으로 보낸다.
 4. **동적 라우트**: `:id` 파라미터는 게시글 ID를 의미.
 
 ---
