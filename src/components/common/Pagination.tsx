@@ -12,7 +12,7 @@ const Pagination = ({ currentPage, totalPage, onPageChange }: paginationPropsInt
     { length: Math.min(MAX_PAGE_BUTTONS, totalPage - startPage + 1) },
     (_, index) => startPage + index,
   );
-  // 좁은 화면에서는 지금 쪽과 가까운 세 개만 보여 준다
+  // 좁은 화면과 좁은 목록에서는 지금 쪽과 가까운 세 개만 보여 준다
   const mobileStart = Math.max(1, currentPage - 1);
   const isShownOnMobile = (page: number) => page >= mobileStart && page < mobileStart + 3;
 
@@ -49,7 +49,7 @@ const Pagination = ({ currentPage, totalPage, onPageChange }: paginationPropsInt
   return (
     <nav
       aria-label="페이지 이동"
-      className="tw-base flex w-full items-center justify-center py-5 md:gap-1"
+      className="tw-base @container flex w-full items-center justify-center py-5 md:gap-1"
     >
       {renderArrows(arrows.before)}
       {pages.map((page) => (
@@ -60,7 +60,10 @@ const Pagination = ({ currentPage, totalPage, onPageChange }: paginationPropsInt
           aria-label={`${page} 페이지`}
           aria-current={page === currentPage ? 'page' : undefined}
           onClick={() => onPageChange(page)}
-          className={cn('text-label', !isShownOnMobile(page) && 'hidden md:inline-flex')}
+          className={cn(
+            'text-label',
+            !isShownOnMobile(page) && 'hidden md:@min-[428px]:inline-flex',
+          )}
         >
           {page}
         </Button>
