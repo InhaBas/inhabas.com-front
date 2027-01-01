@@ -65,6 +65,8 @@ export interface paginationPropsInterface {
   currentPage: number;
   totalPage: number;
   onPageChange: (page: number) => void;
+  // 목록 칸처럼 좁은 자리에 놓을 때. 넓은 화면에서도 세 쪽만 보여 준다
+  compact?: boolean;
 }
 
 // file
