@@ -1,18 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
-import React, { useState } from 'react';
+import { Upload } from 'lucide-react';
+import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useRecoilState } from 'recoil';
-import styled from 'styled-components';
+import { useSetRecoilState } from 'recoil';
 
-import Loading from './Loading';
-import { fileMutations } from '../../queries/file';
-import { fileIdList } from '../../recoil/backState';
-import { menuId, selectedFile } from '../../recoil/frontState';
-import { Div, FlexDiv, InputLabel } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import { Input } from '../../styles/assets/Input';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
+import AttachmentRow, { type Attachment } from '@/components/common/AttachmentRow';
+import { notify } from '@/lib/notify';
+import { cn } from '@/lib/utils';
+import { fileMutations } from '@/queries/file';
+import { fileIdList } from '@/recoil/backState';
+import { selectedFile } from '@/recoil/frontState';
 
 // 이미 서버에 올라가 있는 파일 (수정 시 기존 첨부)
 export interface UploadedFile {
@@ -25,404 +22,220 @@ export interface UploadedFile {
 interface DragNDropProps {
   single?: boolean;
   onlyImg?: boolean;
+  // 고르자마자 서버에 올리고, 받은 id를 fileIdList에 넣는다
   fileFetch?: boolean;
+  // 쓰지 않는다. 올릴 메뉴는 주소로 정한다. 화면을 옮길 때 넘기는 쪽과 함께 지운다
   menuId?: number;
-  // 마운트 시 미리보기로 보여줄 기존 파일
+  // 마운트 시 목록에 보여줄 기존 파일
   initialFiles?: UploadedFile[];
 }
 
-interface Preview {
-  url: string;
-  name: string;
-  width: string;
-  height: string;
-  id?: string;
-}
+const MAX_FILE_SIZE = 1024 * 1024 * 20;
 
-const isImageFile = (file: { type?: string }): boolean => {
-  const acceptedImageTypes: string[] = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
-  return !!file && acceptedImageTypes.includes(file.type ?? '');
+const IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+
+const DOCUMENT_TYPES = [
+  'application/vnd.ms-excel', // xls
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // xlsx
+  'application/msword', // doc
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // docx
+  'application/vnd.ms-powerpoint', // ppt
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', // pptx
+  'text/plain', // txt
+  'application/pdf', // pdf
+  'application/zip', // zip
+  'application/x-zip-compressed', // zip
+  'text/csv', // csv
+];
+
+// 첨부를 올릴 메뉴 번호
+const MENU_IDS: Partial<Record<string, number>> = {
+  introduce: 1,
+  activity: 2,
+  honor: 3,
+  'board/notice': 4,
+  'board/opensource': 8,
+  'bank/support': 14,
+  bank: 15,
+  'board/alpha': 16,
+  'board/beta': 17,
+  'board/sponsor': 21,
+  'board/usage': 22,
 };
 
-const toUploadedPreview = (file: UploadedFile): Preview => {
-  const size = isImageFile(file) ? '100%' : '60%';
-
-  return {
-    url: isImageFile(file) ? file.url : '/images/attachment_grey.svg',
-    name: file.name,
-    width: size,
-    height: size,
-    id: file.id,
-  };
+const getMenuId = (pathname: string) => {
+  const [first, second] = pathname.split('/').slice(1);
+  return MENU_IDS[`${first}/${second}`] ?? MENU_IDS[first] ?? 0;
 };
 
-const ScrollFlexDiv = styled(FlexDiv)`
-  display: flex;
-  align-items: ${(props) => props.$alignitems || 'center'};
-  justify-content: ${(props) => props.$justifycontent || 'center'};
-  flex-direction: ${(props) => props.direction || 'row'};
-  flex-wrap: nowrap;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-inline: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+const isImageFile = ({ type }: { type?: string }) => IMAGE_TYPES.includes(type ?? '');
 
-  &::-webkit-scrollbar {
-    display: block;
-    height: 8px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: ${theme.color.grey1}; /* 스크롤바 썸의 색상을 지정하세요 */
-    border-radius: 4px; /* 스크롤바 썸의 모서리를 지정하세요 */
-  }
-
-  /* 스크롤바 호버 스타일 추가 */
-  &::-webkit-scrollbar-thumb:hover {
-    background-color: ${(props) => props.theme.color.grey}; /* 스크롤바 썸의 호버 색상을 지정하세요 */
-  }
-`;
-
-const DropZone = styled(Div)`
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  padding: 20px 20px 3px;
-
-  ${media.mobile} {
-    padding: 14px 12px 3px;
-  }
-`;
-
-const UploadPrompt = styled(P).attrs({ $whiteSpace: 'normal' })`
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
-  text-align: center;
-  line-height: 1.5;
-`;
-
-const PreviewCard = styled(Div)`
-  flex: 0 0 auto;
-  max-width: 100%;
-  overflow: hidden;
-`;
-
-const PreviewName = styled(P).attrs({ $whiteSpace: 'normal' })`
-  max-width: 76px;
-  max-height: 76px;
-  white-space: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  overflow-wrap: anywhere;
-`;
+const toAttachment = (file: UploadedFile): Attachment => ({
+  key: file.id,
+  name: file.name,
+  imageUrl: isImageFile(file) ? file.url : undefined,
+  id: file.id,
+  status: 'ready',
+});
 
 const DragNDrop = ({ single, onlyImg, fileFetch, initialFiles }: DragNDropProps) => {
-  const [previews, setPreviews] = useState<Preview[]>(() =>
-    (initialFiles ?? []).map(toUploadedPreview),
-  );
-  const [hover, setHover] = useState<number | null>(null);
-  const [fileSelected, setFileSelected] = useRecoilState(selectedFile);
+  const [attachments, setAttachments] = useState(() => (initialFiles ?? []).map(toAttachment));
+  const [isDragging, setIsDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // 지금 목록에 있는 첨부의 key. 올리는 중에 지운 파일을 가려낸다
+  const activeKeysRef = useRef(new Set(attachments.map(({ key }) => key)));
+  const objectUrlsRef = useRef<string[]>([]);
+  // 부르는 화면이 제출할 때 읽는 전역 목록
+  const setSelectedFiles = useSetRecoilState(selectedFile);
+  const setFileIds = useSetRecoilState<string[]>(fileIdList);
   const uploadMutation = useMutation(fileMutations.upload());
-  const [fileId, setFileIdList] = useRecoilState(fileIdList);
-  const [currentMenuId, setCurrentMenuId] = useRecoilState(menuId);
-  const location = useLocation();
-  const [loading, setLoading] = useState<boolean>(false); // 로딩 상태 추가
+  const menuId = getMenuId(useLocation().pathname);
 
-  const isOtherFile = (file: File): boolean => {
-    const acceptedTypes: string[] = [
-      'application/vnd.ms-excel', // xls
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // xlsx
-      'application/msword', // doc
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // docx
-      'application/vnd.ms-powerpoint', // ppt
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation', //pptx
-      'text/plain', // txt
-      'application/pdf', // pdf
-      'application/zip', // zip
-      'application/x-zip-compressed', // zip
-      'text/csv', // csv
-    ];
-    return file && acceptedTypes.includes(file.type);
+  // 고른 파일이 다음에 여는 화면에 남지 않게 비운다
+  useEffect(() => {
+    const objectUrls = objectUrlsRef.current;
+    const activeKeys = activeKeysRef.current;
+    return () => {
+      activeKeys.clear();
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      setSelectedFiles([]);
+    };
+  }, [setSelectedFiles]);
+
+  const updateAttachment = (key: string, changes: Partial<Attachment>) =>
+    setAttachments((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, ...changes } : item)),
+    );
+
+  // 파일마다 요청을 하나씩 보낸다. mutate의 콜백은 마지막 호출에만 불리므로 mutateAsync를 쓴다.
+  // 실패 알림은 공통 handleApiError가 띄우고, 여기서는 어느 파일인지 목록에 표시한다
+  const upload = ({ key, file }: Attachment) => {
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    uploadMutation.mutateAsync({ menuId, body }).then(
+      ({ id }) => {
+        if (!activeKeysRef.current.has(key)) return;
+        updateAttachment(key, { id, status: 'ready' });
+        setFileIds((prev) => [...prev, id]);
+      },
+      () => updateAttachment(key, { status: 'failed' }),
+    );
   };
 
-  const pathNameInfo = location.pathname.substring(1).split('/');
-  let titleId = 0;
+  const removeAttachments = (targets: Attachment[]) => {
+    const isTarget = (key: string) => targets.some((target) => target.key === key);
+    targets.forEach(({ key }) => activeKeysRef.current.delete(key));
+    setAttachments((prev) => prev.filter(({ key }) => !isTarget(key)));
+    setFileIds((prev) => prev.filter((id) => !targets.some((target) => target.id === id)));
+    setSelectedFiles((prev) =>
+      prev.filter(
+        (file) =>
+          !targets.some((target) => (target.file ? target.file === file : target.id === file.id)),
+      ),
+    );
+  };
 
-  const titleInfo = (pathName1: string, pathName2: string) => {
-    // case 분기 -> pathNameInfo[1] 번째 비교해서 또 분기
-    switch (pathName1) {
-      case 'introduce':
-        titleId = 1;
-        break;
-      case 'activity':
-        titleId = 2;
-        break;
-      case 'honor':
-        titleId = 3;
-        break;
-      case 'board':
-        // pathName2에 따라 분기
-        switch (pathName2) {
-          case 'notice':
-            titleId = 4;
-            break;
-          case 'opensource':
-            titleId = 8;
-            break;
-          case 'alpha':
-            titleId = 16;
-            break;
-          case 'beta':
-            titleId = 17;
-            break;
-          case 'sponsor':
-            titleId = 21;
-            break;
-          case 'usage':
-            titleId = 22;
-            break;
-          default: // 혹은 다른 값으로 설정
-            // pathName1이 위의 case에 일치하지 않는 경우에 대한 처리
-            titleId = 0;
-            break;
-        }
-        break;
-      case 'bank':
-        titleId = 15;
-        if (pathName2 === 'support') {
-          titleId = 14;
-        }
-        break;
+  const addFiles = (fileList: FileList | null) => {
+    const files = Array.from(fileList ?? []).slice(0, single ? 1 : undefined);
+
+    if (files.some(({ size }) => size > MAX_FILE_SIZE)) {
+      notify.error('파일을 올리지 못했어요', {
+        description: '20MB보다 작은 파일을 골라 주세요.',
+      });
+      return;
     }
-    return titleId;
-  };
 
-  setCurrentMenuId(titleInfo(pathNameInfo[0], pathNameInfo[1]));
-
-  const isFileSizeExceeded = (file: File, maxSizeInBytes: number): boolean => {
-    return file.size > maxSizeInBytes;
-  };
-
-  // 파일마다 요청을 하나씩 보낸다. mutate의 콜백은 마지막 호출에만 불리므로 파일마다 결과를 받도록 mutateAsync를 쓴다.
-  // 실패 alert는 공통 handleApiError가 띄운다
-  const uploadFile = (file: File) => {
-    setLoading(true); // 로딩 시작
-    const formData = new FormData();
-    formData.append('file', file);
-    uploadMutation
-      .mutateAsync({ menuId: currentMenuId, body: formData })
-      .then((uploaded) => {
-        // 파일이 업로드되면 fileId를 추가
-        setFileIdList((prevFileList) => [...prevFileList, uploaded.id]);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false)); // 로딩 종료
-  };
-
-  const handleFileChange = (files: FileList | null): void => {
-    if (files) {
-      const fileList = Array.from(files);
-
-      // 파일 크기가 20MB를 초과하는지 확인
-      const isOverMaxSize = fileList.some((file) => isFileSizeExceeded(file, 1024 * 1024 * 20));
-
-      if (isOverMaxSize) {
-        // 파일 크기가 20MB를 초과하는 경우 알림 띄우기
-        alert('파일 크기는 최대 20MB까지 허용됩니다.');
-        return; // 파일 첨부 중단
-      }
-
-      fileList.forEach((file, index) => {
-        if (index === 0 || !single) {
-          const newPreview: {
-            url: string;
-            name: string;
-            width: string;
-            height: string;
-            id: string;
-          } = {
-            url: '',
-            name: '',
-            width: '',
-            height: '',
-            id: '',
-          };
-
-          if (onlyImg && !isImageFile(file)) {
-            alert('이미지 파일만 업로드할 수 있습니다.');
-            return;
-          }
-
-          if (isImageFile(file)) {
-            setFileSelected(fileList);
-
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              if (typeof reader.result === 'string') {
-                newPreview.url = reader.result;
-                newPreview.name = file.name;
-                newPreview.width = '100%';
-                newPreview.height = '100%';
-                setPreviews((prevPreviews) => [...prevPreviews, newPreview]);
-              }
-            };
-            reader.readAsDataURL(file);
-
-            if (fileFetch) {
-              uploadFile(file);
-            }
-          } else {
-            if (isOtherFile(file)) {
-              setFileSelected(fileList);
-
-              newPreview.url = '/images/attachment_grey.svg';
-              newPreview.name = file.name;
-              newPreview.width = '60%';
-              newPreview.height = '60%';
-              setPreviews((prevPreviews) => [...prevPreviews, newPreview]);
-
-              if (fileFetch) {
-                uploadFile(file);
-              }
-            } else {
-              alert('업로드할 수 있는 확장자 파일이 아닙니다.');
-            }
-          }
-        }
+    const accepted = files.filter(
+      (file) => isImageFile(file) || (!onlyImg && DOCUMENT_TYPES.includes(file.type)),
+    );
+    if (accepted.length < files.length) {
+      notify.error('올릴 수 없는 파일이 있어요', {
+        description: onlyImg
+          ? 'JPG, PNG, GIF 사진만 올릴 수 있어요.'
+          : '사진, PDF, 오피스 문서, TXT, CSV, ZIP 파일만 올릴 수 있어요.',
       });
     }
+    if (accepted.length === 0) return;
+
+    const added = accepted.map((file): Attachment => {
+      const imageUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined;
+      if (imageUrl) objectUrlsRef.current.push(imageUrl);
+      return {
+        key: crypto.randomUUID(),
+        name: file.name,
+        imageUrl,
+        file,
+        status: fileFetch ? 'uploading' : 'ready',
+      };
+    });
+
+    if (single) removeAttachments(attachments);
+    added.forEach(({ key }) => activeKeysRef.current.add(key));
+    setAttachments((prev) => [...prev, ...added]);
+    setSelectedFiles((prev) => [...prev, ...accepted]);
+    if (fileFetch) added.forEach(upload);
   };
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>): void => {
+  const handleDrop = (event: DragEvent) => {
     event.preventDefault();
-    const files = event.dataTransfer.files;
-    if (files) {
-      handleFileChange(files);
-    }
-  };
-
-  const handleDeletePreview = (index: number): void => {
-    const updatedPreviews = previews.slice(); // 썸네일 배열 복제
-    updatedPreviews.splice(index, 1); // 선택한 썸네일 삭제
-    setPreviews(updatedPreviews); // 변경된 썸네일 배열로 상태 업데이트
-
-    // 삭제된 파일의 ID 찾기
-    const deletedFileId = fileId[index]; // fileIdList에서 삭제된 파일의 ID
-    if (deletedFileId) {
-      // fileIdList에서 삭제된 파일의 ID를 제거
-      setFileIdList((prevFileIdList) =>
-        prevFileIdList.filter((fileId) => fileId !== deletedFileId),
-      );
-    }
-
-    // fileSelected에서 삭제된 파일 제거
-    const updatedFileSelected = fileSelected.filter((file, idx) => idx !== index);
-    setFileSelected(updatedFileSelected); // 변경된 파일 목록으로 상태 업데이트
+    setIsDragging(false);
+    addFiles(event.dataTransfer.files);
   };
 
   return (
-    <>
-      <Input
-        id="fileAttach"
+    // 첨부 목록 위에 놓아도 받는다. 받지 않으면 브라우저가 파일을 열어 쓰던 글이 사라진다
+    <div
+      onDragOver={(event) => {
+        event.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(event) => {
+        // 안쪽 요소 사이를 지나갈 때도 불린다
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
+      }}
+      onDrop={handleDrop}
+      className="tw-base w-full min-w-0"
+    >
+      <input
+        ref={inputRef}
         type="file"
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFileChange(e.target.files)}
-        onDrop={(e: React.DragEvent<HTMLInputElement>) => handleFileChange(e.dataTransfer.files)}
-        style={{ display: 'none' }}
+        hidden
         multiple={!single}
-        accept={onlyImg ? 'image/*' : undefined}
-        draggable="true"
+        accept={onlyImg ? IMAGE_TYPES.join(',') : undefined}
+        onChange={(event) => {
+          addFiles(event.target.files);
+          // 지운 파일을 다시 골라도 change가 일어나게 한다
+          event.target.value = '';
+        }}
       />
-      <DropZone
-        id="dropZone"
-        $border="2px dashed"
-        $borderColor="border"
-        onDragOver={(e: React.DragEvent<HTMLDivElement>) => e.preventDefault()}
-        onDrop={handleDrop}
-      >
-        <InputLabel htmlFor="fileAttach" width="100%" $justifycontent="space-between" $pointer>
-          <FlexDiv direction="column" width="100%">
-            <FlexDiv width="60px" height="60px" $margin="20px 0 0 0">
-              <Img src="/images/upload_grey.svg" />
-            </FlexDiv>
-            <FlexDiv $margin="0 0 20px 0">
-              <UploadPrompt>클릭하거나 드래그하여 파일을 업로드하세요</UploadPrompt>
-            </FlexDiv>
-          </FlexDiv>
-        </InputLabel>
-        {loading ? (
-          <FlexDiv width="100%" $margin="20px">
-            <Loading />
-          </FlexDiv>
-        ) : (
-          <ScrollFlexDiv $justifycontent="start">
-            {previews.map((preview, index) => (
-              <PreviewCard
-                key={index}
-                $position="relative"
-                display="inline-block"
-                $border="2px solid"
-                $borderColor="grey1"
-                $margin="0 15px 15px 0"
-                onMouseEnter={() => {
-                  setHover(index);
-                }}
-                onMouseLeave={() => {
-                  setHover(null);
-                }}
-                title={preview.name}
-              >
-                <FlexDiv width="96px" height="96px" $position="relative">
-                  <FlexDiv width={preview.width} height={preview.height}>
-                    <Img src={preview.url} alt={`File Preview ${index}`} />
-                  </FlexDiv>
-                  {hover === index && (
-                    <FlexDiv
-                      $position="absolute"
-                      $top="0"
-                      $left="0"
-                      width="100%"
-                      height="100%"
-                      $backgroundColor="whlayer"
-                      $zIndex={1}
-                      $padding="10px"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.7)',
-                      }}
-                    >
-                      <Div>
-                        <PreviewName fontSize="xs" fontWeight={700}>
-                          {preview.name}
-                        </PreviewName>
-                      </Div>
-                    </FlexDiv>
-                  )}
-                </FlexDiv>
-                <FlexDiv
-                  radius={100}
-                  $backgroundColor="red"
-                  $pointer
-                  $position="absolute"
-                  $top="3px"
-                  $right="3px"
-                  $zIndex={3}
-                  onClick={() => handleDeletePreview(index)}
-                >
-                  <Div width="15px" height="15px">
-                    <Img src="/images/x_white.svg" alt="Delete Preview" />
-                  </Div>
-                </FlexDiv>
-              </PreviewCard>
-            ))}
-          </ScrollFlexDiv>
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className={cn(
+          'flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-border px-4 py-6 text-center hover:bg-accent',
+          isDragging && 'border-primary bg-secondary',
         )}
-      </DropZone>
-    </>
+      >
+        <Upload aria-hidden strokeWidth={2.2} className="mb-1 size-6 text-muted-foreground" />
+        <span className="text-label">파일을 끌어다 놓거나 눌러서 골라 주세요</span>
+        <span className="text-caption text-muted-foreground">
+          {onlyImg ? 'JPG, PNG, GIF 사진 · 20MB까지' : '파일 하나에 20MB까지'}
+        </span>
+      </button>
+
+      {attachments.length > 0 && (
+        <ul aria-label="첨부한 파일" className="mt-2">
+          {attachments.map((attachment) => (
+            <AttachmentRow
+              key={attachment.key}
+              attachment={attachment}
+              onRemove={() => removeAttachments([attachment])}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };
 
