@@ -1,8 +1,13 @@
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    // '@/' 별칭은 tsconfig.json의 paths 한 곳에서 정한다
+    tsconfigPaths: true,
+  },
   optimizeDeps: {
     include: [
       '@toast-ui/react-editor',

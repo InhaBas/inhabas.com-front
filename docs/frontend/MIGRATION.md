@@ -70,63 +70,12 @@ npm uninstall @types/react-router-dom
 
 ### 3. 절대 경로 alias (`@/`) 설정
 
-**현재 상황:**
+`@/`는 `src/`를 가리킨다. 경로는 `tsconfig.json`의 `paths` 한 곳에서 정하고, Vite는 `resolve.tsconfigPaths`로 그 값을 읽는다.
 
-프로젝트 전체에서 상대 경로(`../../`)만 사용. tsconfig에 `paths` 설정 없음.
+기존 상대 경로는 한꺼번에 바꾸지 않는다. 디자인 개편으로 화면을 옮길 때 함께 바꾼다.
 
-```typescript
-// ❌ 현재 - 상대 경로 (10곳 이상에서 3단계 이상)
-import { useFetch } from '../../../hooks/useFetch';
-import { modalInfo } from '../../../recoil/frontState';
-
-// ✅ 목표 - 절대 경로 alias
-import { useFetch } from '@/hooks/useFetch';
-import { modalInfo } from '@/recoil/frontState';
-```
-
-**마이그레이션 방법:**
-
-#### 1단계: `vite.config.ts` 수정
-
-```typescript
-import path from 'path';
-
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-});
-```
-
-#### 2단계: `tsconfig.json` 수정
-
-```json
-{
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    }
-  }
-}
-```
-
-#### 3단계: import 경로 일괄 변환
-
-codemod 도구 또는 VSCode 전역 검색/교체로 점진적 변환.
-
-**마이그레이션 난이도:** 낮음 (설정은 쉽고, import 교체는 반복 작업)  
-**예상 소요 시간:** 1~2일
-
-**체크리스트:**
-
-- [ ] `vite.config.ts` alias 설정
-- [ ] `tsconfig.json` paths 설정
-- [ ] 기존 `../../` import 경로 `@/`로 변환
-- [ ] 빌드 및 타입 에러 확인
+- [x] `tsconfig.json` paths, `vite.config.ts` 설정
+- [ ] 기존 `../../` import 경로 `@/`로 변환 (화면별 개편 PR에서)
 
 ---
 
@@ -196,86 +145,15 @@ TanStack Query 도입 후 서버 상태 atom이 제거되면 Recoil 의존도가
 
 ---
 
-### 7. styled-components → 스타일링 전환 검토
+### 7. styled-components → Tailwind CSS v4
 
-**현재 상황:**
+Tailwind CSS v4와 shadcn(Base UI)으로 정했다. 이유와 검토한 다른 방법은 [ADR 0001](../adr/0001-tailwind-and-shadcn.md), 쓰는 법은 [스타일 컨벤션](../STYLE-CONVENTION.md#스타일)에 있다.
 
-styled-components v6 사용 중: 44개 파일. 당장 큰 문제는 없으나 아래 이유로 장기적으로 전환을 검토할 만함.
+디자인 개편과 함께 화면별 PR로 옮긴다.
 
-**전환 고려 배경:**
-
-- **런타임 오버헤드**: CSS-in-JS는 런타임에 스타일을 생성해 주입 → 성능에 영향
-- **번들 크기**: styled-components 자체 번들이 포함됨
-- **React Server Components 비호환**: 현재 프로젝트는 해당 없으나 장기적으로 고려
-
-**옵션 비교:**
-
-|                         | vanilla-extract | Panda CSS     | Tailwind CSS    | CSS Modules   | Emotion   |
-| ----------------------- | --------------- | ------------- | --------------- | ------------- | --------- |
-| **런타임 오버헤드**     | 없음 (제로)     | 없음 (제로)   | 없음 (제로)     | 없음 (제로)   | 있음      |
-| **타입 안정성**         | 매우 우수       | 우수          | 클래스명 문자열 | 보통          | 보통      |
-| **동적 스타일**         | `sprinkles` API | 레시피 시스템 | 클래스 조합     | CSS 변수 활용 | 우수      |
-| **styled 문법 유사성**  | 낮음            | 낮음          | 낮음            | 낮음          | 높음      |
-| **마이그레이션 난이도** | 높음            | 높음          | 높음            | 중간          | 낮음      |
-| **학습 곡선**           | 있음            | 있음          | 있음            | 낮음          | 낮음      |
-| **빌드 도구 통합**      | Vite 플러그인   | Vite 플러그인 | PostCSS         | 기본 지원     | 기본 지원 |
-
-**옵션별 특징:**
-
-#### 제로 런타임 계열 (성능 최우선)
-
-**vanilla-extract**
-
-- 빌드 타임에 CSS 파일을 생성, 런타임 오버헤드 0
-- TypeScript로 스타일 작성 → 타입 안전성 최상
-- `sprinkles`로 유틸리티 클래스 조합 가능 (Tailwind 역할)
-- `recipes`로 컴포넌트 변형 관리 (styled-components의 `props` 대체)
-- 러닝커브 있지만 현재 프로젝트 규모에 적합
-
-**Panda CSS**
-
-- vanilla-extract와 유사한 제로 런타임 CSS-in-JS
-- JSX style props, recipes, patterns 지원
-- Tailwind와 비슷한 유틸리티 시스템 + CSS-in-JS의 동적 스타일
-- 비교적 신규 라이브러리 (2023년 등장)
-
-#### 유틸리티 클래스 계열
-
-**Tailwind CSS**
-
-- 현재 가장 널리 사용되는 스타일링 방법
-- 제로 런타임, 사용한 클래스만 번들에 포함
-- 디자인 시스템 변수 관리 용이
-- styled-components의 동적 스타일(`props => ...`)을 `clsx` 등으로 대체
-- 기존 44개 파일 전면 재작성 필요
-
-#### 보수적 전환
-
-**CSS Modules**
-
-- 순수 CSS 사용, 스코프 자동 격리
-- 런타임 오버헤드 없음
-- 동적 스타일은 CSS 변수 + clsx 조합
-- 기존 styled-components 스타일 구조와 가장 유사한 파일 단위 관리
-
-**Emotion**
-
-- styled-components와 API 유사 → **마이그레이션 난이도 최저**
-- 런타임 오버헤드는 여전히 존재
-- styled-components 대비 번들 크기 소폭 감소
-- 성능 개선 목적이라면 제로 런타임 옵션이 더 효과적
-
-**현재 권고:**
-
-실제 성능 측정 없이 마이그레이션을 진행할 필요는 없음. 전환 시 아래 기준으로 선택 권장:
-
-- **성능 개선이 목적** → vanilla-extract 또는 Panda CSS
-- **Tailwind 경험이 있는 팀** → Tailwind CSS
-- **마이그레이션 비용 최소화** → CSS Modules
-- **최소한의 변경만** → Emotion (하지만 런타임 오버헤드는 유지)
-
-**마이그레이션 난이도:** 중간~~높음 (선택 옵션에 따라 다름)  
-**예상 소요 시간:** CSS Modules 3~~4주 / Tailwind·vanilla-extract 6~8주
+- [x] Tailwind, 디자인 토큰, shadcn 설정
+- [ ] 화면별 전환
+- [ ] styled-components 제거, Preflight 켜기, `tw-base` 제거
 
 ---
 
@@ -311,17 +189,17 @@ styled-components v6 사용 중: 44개 파일. 당장 큰 문제는 없으나 �
 
 ## 마이그레이션 우선순위 요약
 
-| 우선순위 | 항목                                   | 난이도    | 예상 기간 |
-| -------- | -------------------------------------- | --------- | --------- |
-| ✅ 완료  | CRA → Vite                             | -         | -         |
-| ✅ 완료  | 환경변수 `REACT_APP_` → `VITE_`        | -         | -         |
-| ✅ 완료  | TypeScript 5.9.3 업그레이드 (#652)     | -         | -         |
-| 🔴 즉시  | `@types/react-router-dom` v5 타입 제거 | 매우 낮음 | 10분      |
-| 🟡 중간  | 절대 경로 alias (`@/`) 설정            | 낮음      | 1~2일     |
-| ✅ 완료  | useFetch → TanStack Query (#661–#674)  | -         | -         |
-| 🟢 장기  | Recoil → Jotai                         | 중간      | 2~4주     |
-| 🟢 장기  | styled-components → 제로 런타임 검토   | 중간~높음 | 3~8주     |
-| 🟢 장기  | TypeScript strict 강화                 | 중간      | 4~6주     |
+| 우선순위 | 항목                                   | 난이도    | 예상 기간   |
+| -------- | -------------------------------------- | --------- | ----------- |
+| ✅ 완료  | CRA → Vite                             | -         | -           |
+| ✅ 완료  | 환경변수 `REACT_APP_` → `VITE_`        | -         | -           |
+| ✅ 완료  | TypeScript 5.9.3 업그레이드 (#652)     | -         | -           |
+| 🔴 즉시  | `@types/react-router-dom` v5 타입 제거 | 매우 낮음 | 10분        |
+| 🟡 중간  | 상대 경로 → `@/` 변환 (설정은 완료)    | 낮음      | 개편과 함께 |
+| ✅ 완료  | useFetch → TanStack Query (#661–#674)  | -         | -           |
+| 🟢 장기  | Recoil → Jotai                         | 중간      | 2~4주       |
+| 🔴 진행  | styled-components → Tailwind CSS v4    | 중간~높음 | 개편과 함께 |
+| 🟢 장기  | TypeScript strict 강화                 | 중간      | 4~6주       |
 
 ---
 
