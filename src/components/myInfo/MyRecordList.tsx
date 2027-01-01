@@ -2,7 +2,6 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import Pagination from '@/components/common/Pagination';
-import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import type { pagedResponseInterface } from '@/types/TypeCommon';
@@ -31,7 +30,7 @@ interface MyRecordListProps<T> {
 const MyRecordList = <T,>({
   title,
   emptyText,
-  query: { data, isError, refetch },
+  query: { data },
   toRecord,
   page,
   onPageChange,
@@ -58,17 +57,7 @@ const MyRecordList = <T,>({
   );
 
   const renderList = () => {
-    if (!data) {
-      if (!isError) return <Spinner label={`${title} 불러오는 중`} />;
-      return (
-        <div className="grid min-h-60 place-content-center justify-items-center gap-4">
-          <p className="text-body text-foreground-sub">목록을 불러오지 못했어요</p>
-          <Button variant="muted" onClick={() => refetch()}>
-            다시 불러오기
-          </Button>
-        </div>
-      );
-    }
+    if (!data) return <Spinner label={`${title} 불러오는 중`} />;
     if (data.data.length === 0) {
       return (
         <p className="grid min-h-60 place-items-center text-body text-foreground-sub">

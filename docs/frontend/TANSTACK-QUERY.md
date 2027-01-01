@@ -344,6 +344,7 @@ const handleDelete = (id: number) => {
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.
+  - Tailwind로 옮긴 화면은 `<Loading />` 대신 `<Spinner label="…" />`(`components/ui/spinner.tsx`)를 그린다.
 
 - **뮤테이션 중에는 본문을 가리지 않는다.** 콘텐츠는 그대로 두고, 트리거한 요소만 `mutation.isPending` 동안 막는다. 재조회가 끝나면 데이터가 조용히 바뀐다.
   - 새 화면의 `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다. 아래는 아직 옮기지 않은 화면의 규칙이다.

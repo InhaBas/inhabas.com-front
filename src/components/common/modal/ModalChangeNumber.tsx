@@ -5,7 +5,7 @@ import { useSetRecoilState } from 'recoil';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { notify } from '@/lib/notify';
-import { myInfoMutations, useMyInfo } from '@/queries/myInfo';
+import { myInfoMutations } from '@/queries/myInfo';
 import { modalOpen } from '@/recoil/frontState';
 
 // 백엔드 Phone이 받는 형식
@@ -22,7 +22,8 @@ const addHyphens = (value: string) =>
 const ModalChangeNumber = () => {
   const setOpen = useSetRecoilState(modalOpen);
   const updateMutation = useMutation(myInfoMutations.updateDetail());
-  const [phoneNumber, setPhoneNumber] = useState(useMyInfo()?.phoneNumber ?? '');
+  // 지금 번호를 채워 두지 않는다. 중간 숫자를 고치면 하이픈을 다시 넣으며 커서가 끝으로 가 틀린 번호가 저장될 수 있다
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [error, setError] = useState('');
 
   const changeNumber = (event: FormEvent) => {
@@ -46,7 +47,7 @@ const ModalChangeNumber = () => {
   return (
     <form noValidate onSubmit={changeNumber} className="flex flex-col gap-5">
       <TextField
-        label="전화번호"
+        label="새 전화번호"
         type="tel"
         inputMode="numeric"
         autoComplete="tel-national"
