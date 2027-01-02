@@ -1,116 +1,60 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
 
-import { clubMutations, clubQueries } from '../../../queries/club';
-import { modalInfo, modalOpen } from '../../../recoil/frontState';
-import Button from '../../../styles/assets/Button';
-import { Div, FlexDiv } from '../../../styles/assets/Div';
-import { DateInput, TextArea, TextInput } from '../../../styles/assets/Input';
-import P from '../../../styles/assets/P';
+import HistoryForm, { type HistoryFormValues } from '@/components/common/HistoryForm';
+import LazyFallback from '@/components/common/LazyFallback';
 import { notify } from '@/lib/notify';
+import { clubMutations, clubQueries } from '@/queries/club';
+import { modalInfo, modalOpen } from '@/recoil/frontState';
+import type { historyInterface } from '@/types/ibas/TypeIBAS';
+
+const toFormValues = ({ dateHistory, title, content }: historyInterface): HistoryFormValues => ({
+  date: dateHistory.slice(0, 10),
+  title,
+  // 설명 없이 저장한 연혁은 제목이 설명에 들어 있다. 화면처럼 빈칸으로 보여 준다
+  content: content?.trim() === title.trim() ? '' : (content ?? ''),
+});
 
 const ModalHistory = () => {
   const setOpen = useSetRecoilState(modalOpen);
-
-  const inputRef = useRef<any[]>([]);
-  const modalData = useRecoilValue(modalInfo);
-  const isPut = modalData.type === 'historyPut';
-  const historyId = Number(modalData.content);
-  // 수정할 때만 단일 연혁을 불러온다. 원래 로딩 표시가 없어 불러오기 전에는 빈 입력칸을 보여 준다
-  const { data: historyData } = useQuery({
+  const { type, content: modalContent } = useRecoilValue(modalInfo);
+  const isPut = type === 'historyPut';
+  const historyId = Number(modalContent);
+  const {
+    data: history,
+    isError,
+    isFetchedAfterMount,
+  } = useQuery({
     ...clubQueries.historyDetail({ id: historyId }),
     enabled: isPut,
   });
-  const history = historyData && {
-    ...historyData,
-    dateHistory: historyData.dateHistory.split('T')[0],
-  };
   const createMutation = useMutation(clubMutations.createHistory());
   const updateMutation = useMutation(clubMutations.updateHistory());
-  const isPending = createMutation.isPending || updateMutation.isPending;
 
-  const onSaved = () => {
+  const onSuccess = () => {
     notify.success('연혁을 저장했어요');
     setOpen(false);
   };
 
-  // 연혁 등록 fetch
-  const addHistory = () => {
-    let check = true;
-
-    if (check && inputRef.current[0].value === '') {
-      notify.error('날짜를 선택해 주세요');
-      check = false;
-    }
-
-    if (check && inputRef.current[1].value === '') {
-      notify.error('제목을 입력해 주세요');
-      check = false;
-    }
-
-    if (check) {
-      let inputData = {
-        title: inputRef.current[1].value,
-        content: inputRef.current[2].value,
-        dateHistory: inputRef.current[0].value + 'T00:00:00',
-      };
-      if (modalData.type === 'historyPost') {
-        createMutation.mutate(inputData, { onSuccess: onSaved });
-      } else if (isPut) {
-        updateMutation.mutate({ id: historyId, body: inputData }, { onSuccess: onSaved });
-      }
-    }
+  const save = ({ date, title, content }: HistoryFormValues) => {
+    // 백엔드가 빈 설명을 거절해, 설명을 비우면 제목을 대신 보낸다
+    const body = { title, content: content || title, dateHistory: `${date}T00:00:00` };
+    if (isPut) updateMutation.mutate({ id: historyId, body }, { onSuccess });
+    else createMutation.mutate(body, { onSuccess });
   };
 
+  // 캐시에 남은 내용으로 열면 그사이 다른 사람이 고친 것을 덮어쓸 수 있어, 새로 받은 뒤에 폼을 그린다
+  if (isPut && (!history || !isFetchedAfterMount || isError)) {
+    return <LazyFallback label="연혁을" failed={isError} />;
+  }
+
   return (
-    <FlexDiv width="100%" height="350px" direction="column" $justifycontent="space-between">
-      <Div width="100%">
-        <DateInput
-          ref={(el: HTMLInputElement) => (inputRef.current[0] = el)}
-          width="100%"
-          defaultValue={history?.dateHistory}
-        />
-      </Div>
-      <Div width="100%">
-        <TextInput
-          ref={(el: HTMLInputElement) => (inputRef.current[1] = el)}
-          placeholder="제목을 입력하세요"
-          width="100%"
-          defaultValue={history?.title}
-        />
-      </Div>
-      <Div width="100%">
-        <TextArea
-          ref={(el: HTMLTextAreaElement) => (inputRef.current[2] = el)}
-          placeholder="설명을 입력하세요"
-          width="100%"
-          height="150px"
-          defaultValue={history?.content}
-        />
-      </Div>
-      <FlexDiv width="100%">
-        <Button
-          $backgroundColor="bgColor"
-          $HBackgroundColor="bgColorHo"
-          $borderRadius={3}
-          width="100%"
-          height="40px"
-          disabled={isPending}
-          onClick={() => addHistory()}
-        >
-          {modalData.type === 'historyPost' ? (
-            <P color="wh" fontWeight={400}>
-              등록
-            </P>
-          ) : (
-            <P color="wh" fontWeight={400}>
-              수정
-            </P>
-          )}
-        </Button>
-      </FlexDiv>
-    </FlexDiv>
+    <HistoryForm
+      hasContent
+      defaultValues={isPut && history ? toFormValues(history) : undefined}
+      isPending={createMutation.isPending || updateMutation.isPending}
+      onSubmit={save}
+    />
   );
 };
 

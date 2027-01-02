@@ -28,10 +28,10 @@ const MODAL_CONTENTS: Partial<Record<string, ModalContent>> = {
   changeImg: { title: '프로필 사진 바꾸기', Content: ModalChangeImg },
   changeIntro: { title: '자기소개 수정', Content: ModalChangeIntro },
   changeType: { title: '구분 변경', Content: ModalChangeType },
-  historyPost: { title: '동아리 연혁 등록', Content: ModalHistory },
-  historyPut: { title: '동아리 연혁 수정', Content: ModalHistory },
-  scholarshipPost: { title: '장학회 연혁 등록', Content: ModalScholarshipHistory },
-  scholarshipUpdate: { title: '장학회 연혁 수정', Content: ModalScholarshipHistory },
+  historyPost: { title: '연혁 추가', Content: ModalHistory },
+  historyPut: { title: '연혁 수정', Content: ModalHistory },
+  scholarshipPost: { title: '연혁 추가', Content: ModalScholarshipHistory },
+  scholarshipUpdate: { title: '연혁 수정', Content: ModalScholarshipHistory },
   withdraw: { title: '회원 탈퇴', Content: ModalWithdraw },
 };
 

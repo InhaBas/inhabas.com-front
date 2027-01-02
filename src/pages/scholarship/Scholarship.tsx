@@ -1,698 +1,196 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
 
-import ChangesContent from '../../components/scholarship/ChangesContent';
-import ScholarshipDetailList from '../../components/scholarship/ScholarshipDetailList';
-import SeeMoreButton from '../../components/scholarship/SeeMoreButton';
-import { GetRoleAuthorization } from '../../functions/authFunctions';
-import { useMyRole } from '../../queries/myInfo';
-import { scholarshipQueries } from '../../queries/scholarship';
-import { modalInfo, modalOpen } from '../../recoil/frontState';
-import Button from '../../styles/assets/Button';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media } from '../../styles/theme';
-import { scholarshipBoardInterface } from '../../types/ibas/TypeIBAS';
-import { pagedResponseInterface } from '../../types/TypeCommon';
+import Avatar from '@/components/common/Avatar';
+import HistoryTimeline from '@/components/common/HistoryTimeline';
+import BoardPreview, { PREVIEW_COUNT } from '@/components/scholarship/BoardPreview';
+import { Button } from '@/components/ui/button';
+import { GetRoleAuthorization } from '@/functions/authFunctions';
+import { notify } from '@/lib/notify';
+import { scholarshipMutations, scholarshipQueries } from '@/queries/scholarship';
+import { modalInfo, modalOpen } from '@/recoil/frontState';
+import type {
+  historyInterface,
+  scholarshipBoardInterface,
+  scholarshipHistoryInterface,
+} from '@/types/ibas/TypeIBAS';
+import type { pagedResponseInterface } from '@/types/TypeCommon';
 
-const ScholarshipSection = styled(Div)`
-  min-height: 100vh;
-  min-width: 0;
+const STORY = [
+  '최태성 장학회는 인하대학교 경영학과에서 34년여간 학생을 가르친 최태성 교수님과 제자들이 함께 만든 장학회예요. 적은 회원으로 시작해 지금은 100여 명이 뜻을 함께하고 있어요.',
+  '지원을 받은 학생은 졸업한 뒤에도 장학회에 남아, 받은 도움을 후배에게 돌려주는 ‘내리사랑’을 실천해요. 이렇게 도움이 다음 세대로 이어지면서 장학회도 꾸준히 자라고 있어요.',
+  'IBAS는 동아리를 만든 때부터 지금까지 최태성 장학회의 지원을 받고 있어요. 그 지원으로 여러 프로젝트를 하며 빅데이터를 이해하고 쓰는 힘을 길러요.',
+];
 
-  ${media.tablet} {
-    &,
-    & *,
-    & *::before,
-    & *::after {
-      box-sizing: border-box;
-    }
-  }
-`;
+const SUPPORTERS = [
+  {
+    name: '최태성 교수님',
+    department: '경영학과',
+    roles: ['인하대학교 경영학과 교수'],
+    photo: '/images/sponsor-choi-taeseong.webp',
+  },
+  {
+    name: '김형기 교수님',
+    department: '경영학과 84',
+    roles: ['인하대학교 경영학과 교수', 'IBAS 동아리 지도교수'],
+    photo: '/images/sponsor-kim-hyeonggi.webp',
+  },
+  {
+    name: '이종수 선배님',
+    department: '경영학과 81',
+    roles: ['IBAS 서버 컴퓨터 지원'],
+    photo: '/images/sponsor-lee-jongsu.webp',
+  },
+  {
+    name: '장만식 선배님',
+    department: '경영학과 84',
+    roles: ['최태성 장학회 前 회장'],
+    photo: '/images/sponsor-jang-mansik.webp',
+  },
+  {
+    name: '김인종 선배님',
+    department: '경영학과 89',
+    roles: ['최태성 장학회 現 회장', '미강상사 대표'],
+    photo: '/images/sponsor-kim-injong.webp',
+  },
+  {
+    name: '김태경 선배님',
+    department: '경영학과 00',
+    roles: ['최태성 장학회 現 총무', 'NAVER 재직 중'],
+  },
+];
 
-const HeroSection = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    min-height: 600px;
-    padding: 120px 48px 80px;
-  }
+// 고를 수 있는 후원 연도 수
+const SPONSOR_YEAR_COUNT = 4;
 
-  ${media.mobile} {
-    min-height: 500px;
-    padding: 120px 24px 64px;
-  }
-`;
+// 아래 둘은 select에 넘기므로 참조가 바뀌지 않게 모듈 수준에 둔다
+const toHistoryItems = (histories: scholarshipHistoryInterface[]): historyInterface[] =>
+  histories.flatMap(({ data }) => data);
 
-const HeroLogo = styled(Div)`
-  ${media.tablet} {
-    width: 300px;
-    height: 300px;
-    top: 150px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  ${media.mobile} {
-    width: 220px;
-    height: 220px;
-    top: 90px;
-  }
-`;
-
-const HeroTitle = styled(P)`
-  ${media.mobile} {
-    font-size: 38px;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    text-align: center;
-  }
-`;
-
-const HeroDescription = styled(P)`
-  ${media.mobile} {
-    font-size: 18px;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    text-align: center;
-  }
-`;
-
-const ContentWidth = styled(Div)`
-  ${media.tablet} {
-    width: calc(100% - 96px);
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    padding: 0 20px;
-  }
-`;
-
-const IntroSection = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    min-height: 0;
-    padding: 80px 0;
-  }
-
-  ${media.mobile} {
-    padding: 64px 0;
-  }
-`;
-
-const DetailSection = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    padding: 48px 0;
-  }
-
-  ${media.mobile} {
-    padding: 32px 0;
-  }
-`;
-
-const DetailContent = styled(FlexDiv)`
-  min-width: 0;
-
-  ${media.tablet} {
-    width: calc(100% - 96px);
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    padding: 0 20px;
-    gap: 32px;
-    flex-direction: column;
-  }
-`;
-
-const DetailColumn = styled(FlexDiv)`
-  min-width: 0;
-
-  ${media.mobile} {
-    width: 100%;
-    height: auto;
-  }
-`;
-
-const DetailHeader = styled(FlexDiv)`
-  min-width: 0;
-
-  ${media.mobile} {
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 12px;
-  }
-`;
-
-const YearButtons = styled(FlexDiv)`
-  flex-wrap: wrap;
-
-  ${media.mobile} {
-    width: 100%;
-    margin: 0;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-`;
-
-const ImagePanel = styled(Div)`
-  ${media.tablet} {
-    height: 300px;
-  }
-
-  ${media.mobile} {
-    height: 220px;
-  }
-`;
-
-const ScholarshipImage = styled(Img)`
-  ${media.tablet} {
-    object-fit: cover;
-  }
-`;
-
-const ThanksSection = styled(FlexDiv)`
-  ${media.tablet} {
-    height: auto;
-    padding: 48px 0;
-  }
-
-  ${media.mobile} {
-    padding: 32px 0;
-  }
-`;
-
-const ThanksRow = styled(FlexDiv)`
-  ${media.tablet} {
-    width: 100%;
-    justify-content: flex-start;
-  }
-`;
-
-const ThanksCard = styled(FlexDiv)`
-  min-width: 0;
-
-  ${media.tablet} {
-    width: 50%;
-    height: auto;
-    min-height: 340px;
-    padding-right: 20px;
-
-    p {
-      white-space: normal;
-      overflow: visible;
-      text-overflow: clip;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    padding-right: 0;
-  }
-`;
-
-type DetailListItem = { id: string; date: string; content: string };
-
-// 후원 내용을 작성 연도별로 묶는다. select에 넘기므로 참조가 바뀌지 않게 모듈 수준에 둔다
-const groupSponsorByYear = ({ data }: pagedResponseInterface<scholarshipBoardInterface>) => {
-  const parsedData: { [key: string]: DetailListItem[] } = {};
-
-  data?.forEach(({ id, dateCreated, title }) => {
-    const createdYear = dateCreated?.substring(0, 4);
-
-    if (Object.prototype.hasOwnProperty.call(parsedData, createdYear)) {
-      parsedData[createdYear]?.push({
-        date: dateCreated?.substring(5, 10), // 'MM-DD' 형식으로 추출
-        content: title,
-        id: String(id),
-      });
-    } else {
-      parsedData[createdYear] = [
-        {
-          date: dateCreated?.substring(5, 10), // 'MM-DD' 형식으로 추출
-          content: title,
-          id: String(id),
-        },
-      ];
-    }
+const groupByYear = ({ data }: pagedResponseInterface<scholarshipBoardInterface>) => {
+  const byYear: Record<string, scholarshipBoardInterface[]> = {};
+  data.forEach((post) => {
+    (byYear[post.dateCreated.slice(0, 4)] ??= []).push(post);
   });
-
-  return {
-    byYear: parsedData,
-    years: Object.keys(parsedData).sort((a, b) => Number(a) - Number(b)),
-  };
+  const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
+  return { byYear, years: years.slice(0, SPONSOR_YEAR_COUNT) };
 };
 
-const toUsageList = ({ data }: pagedResponseInterface<scholarshipBoardInterface>) =>
-  data?.map(({ dateCreated, title, id }) => ({
-    date: dateCreated?.substring(5, 10),
-    content: title,
-    id: String(id),
-  }));
-
 const Scholarship = () => {
-  const { isAuthorizedOverSecretary } = GetRoleAuthorization();
-  const role = useMyRole();
-
-  const { data: changesContent } = useQuery(scholarshipQueries.historyList());
-  const { data: scholarshipSponsor } = useQuery({
-    ...scholarshipQueries.boardList({ boardType: 'SPONSOR', page: 1, size: 9999 }),
-    select: groupSponsorByYear,
-  });
-  const { data: scholarshipUsage } = useQuery({
-    ...scholarshipQueries.boardList({ boardType: 'USAGE', page: 1, size: 3 }),
-    select: toUsageList,
-  });
-
-  const sponsorYears = scholarshipSponsor?.years;
-  // 연도 버튼을 누르기 전에는 첫 연도(가장 이른 연도)를 보여 준다
-  const [clickedYear, setClickedYear] = useState<string>();
-  const selectedYear = clickedYear ?? sponsorYears?.[0];
-
+  const { isAuthorizedOverSecretary, isAuthorizedOverVice } = GetRoleAuthorization();
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
 
-  const titleFontSize = '42px';
+  const { data: histories, isError } = useQuery({
+    ...scholarshipQueries.historyList(),
+    select: toHistoryItems,
+  });
+  const { data: sponsor } = useQuery({
+    ...scholarshipQueries.boardList({ boardType: 'SPONSOR', page: 1, size: 9999 }),
+    select: groupByYear,
+  });
+  const { data: usage } = useQuery(
+    scholarshipQueries.boardList({ boardType: 'USAGE', page: 1, size: PREVIEW_COUNT }),
+  );
+  const deleteMutation = useMutation(scholarshipMutations.deleteHistory());
 
-  const handleYearButtonClick = (year: string) => {
-    setClickedYear(year);
+  // 연도를 고르기 전에는 가장 최근 연도를 보여 준다
+  const [pickedYear, setPickedYear] = useState<string>();
+  const sponsorYear = pickedYear ?? sponsor?.years[0];
+  // 후원 글이 하나도 없으면 고를 연도도 없다
+  const sponsorPosts = sponsorYear ? sponsor?.byYear[sponsorYear] : sponsor && [];
+
+  const openModal = (type: 'scholarshipPost' | 'scholarshipUpdate', id?: number) => {
+    setModalInfo({ type, content: String(id ?? '') });
+    setOpen(true);
   };
 
-  const clickPostEvent = (ev: MouseEvent, name: string, selectedIdx: string) => {
-    setOpen(true);
-
-    setModalInfo({ type: 'scholarshipPost', content: String(selectedIdx) });
+  const deleteHistory = (id: number) => {
+    if (deleteMutation.isPending) return;
+    deleteMutation.mutate({ id }, { onSuccess: () => notify.success('연혁을 삭제했어요') });
   };
 
   return (
-    <>
-      <ScholarshipSection $position="relative" width="100%" $backgroundColor="bk">
-        {/* 배너부분 */}
-        <HeroSection $position="flex" width="100%" height="100vh" direction="column">
-          <FlexDiv width="100%">
-            <HeroLogo width="400px" height="400px" $position="absolute" $top="230px">
-              <Img src="/images/ibas-main-logo_white.png" $filter="opacity(25%)" />
-            </HeroLogo>
-          </FlexDiv>
-          <Div $margin="0 0 0 0">
-            <HeroTitle color="wh" fontWeight={600} fontSize="xxxl">
-              최태성 장학회
-            </HeroTitle>
-          </Div>
-          <Div $margin="40px 0 0 0">
-            <HeroDescription color="wh" fontWeight={200} fontSize="xxl">
-              최태성 장학회로부터
-              <br />
-            </HeroDescription>
-          </Div>
-          <Div $margin="15px 0 0 0">
-            <HeroDescription color="wh" fontWeight={200} fontSize="xxl">
-              인하대학교 IBAS활동 지원을 받고 있습니다.
-            </HeroDescription>
-          </Div>
-        </HeroSection>
+    <main className="tw-base bg-background">
+      <section className="mx-auto grid max-w-282 gap-6 px-6 pt-3 pb-10 md:gap-10 md:pt-14 md:pb-24 xl:grid-cols-[1.1fr_1fr] xl:gap-16 xl:pt-18">
+        <h1 className="text-display-sm">최태성 장학회가 IBAS의 배움을 도와요</h1>
+        <div className="flex flex-col gap-4 text-body text-foreground-sub xl:pt-3">
+          {STORY.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+      </section>
 
-        {/* 히스토리 부분 */}
-        <IntroSection $position="flex" width="100%" height="100vh" direction="column">
-          <ContentWidth width="70%">
-            {/* 히스토리 */}
-            <Div>
-              <Div $borderT="2px solid white" $padding="5px">
-                <P color="wh" style={{ fontSize: titleFontSize }}>
-                  소개
-                </P>
-              </Div>
-            </Div>
-            <Div width="100%" $margin="20px 0 0 0">
-              <P color="wh" $whiteSpace="normal" fontSize="lg" $lineHeight={2}>
-                최태성 장학회는 인하대학교 경영학과의 교수로서 34년여간 끊임없는 헌신을 보여주신
-                최태성교수님과 그분의 제자들이 공동으로 설립한 장학회입니다. 장학회의 시작은 소수의
-                회원으로부터 시작되었지만, 지금은 약 100여명의 회원들이 이 장학회의 목표를 함께
-                추구하고 있습니다.
-              </P>
-            </Div>
-            <Div width="100%" $margin="20px 0 0 0">
-              <P color="wh" $whiteSpace="normal" fontSize="lg" $lineHeight={2}>
-                장학회의 지원을 받은 인하대학교 학생들은 졸업후에도 장학회의 일원으로 남아, 받은
-                지원을 후배 학생들에게 돌려주는 &apos;내리사랑&apos;의 원칙을 실천하고 있습니다.
-              </P>
-            </Div>
-            <Div width="100%">
-              <P color="wh" $whiteSpace="normal" fontSize="lg" $lineHeight={2}>
-                이러한 선순한 구조는 학생들이 받은 도움을 다음 세대에 전달하며, 장학회의 지속적인
-                발전을 가능하게 하고 있습니다.
-              </P>
-            </Div>
-            <Div width="100%" $margin="20px 0 0 0">
-              <P color="wh" $whiteSpace="normal" fontSize="lg" $lineHeight={2}>
-                빅데이터 동아리 &apos;IBAS&apos;는 동아리 창단부터 현재까지 최태성 장학회의 지원을
-                받고 있으며, 빅데이터 분야의 전문인력을 양성하고자 노력하고 있습니다. IBAS는
-                장학회의 지원을 기반으로 다양한 프로젝트를 진행하며, 실질적인 빅데이터 이해와 활용
-                능력을 키우는데 집중하고 있습니다.
-              </P>
-            </Div>
-          </ContentWidth>
-        </IntroSection>
+      <HistoryTimeline
+        histories={histories}
+        isError={isError}
+        onAdd={isAuthorizedOverSecretary ? () => openModal('scholarshipPost') : undefined}
+        onEdit={isAuthorizedOverVice ? (id) => openModal('scholarshipUpdate', id) : undefined}
+        onDelete={isAuthorizedOverVice ? deleteHistory : undefined}
+      />
 
-        {/* 연혁 */}
-        <FlexDiv $position="flex" width="100%" height="auto" direction="column">
-          <ContentWidth width="70%">
-            <Div $borderT="2px solid white" $margin="20px 0 0 0" $padding="5px">
-              {/* <P fontSize="xxxl" color="wh"> */}
-              <P color="wh" style={{ fontSize: titleFontSize }}>
-                연혁
-              </P>
-            </Div>
-            {role && isAuthorizedOverSecretary && (
-              <FlexDiv
-                $margin="5px 0 5px 0"
-                $padding="5px"
-                onClick={(e: any) => clickPostEvent(e, 'ss', '')}
-                $pointer
-              >
-                <FlexDiv width="20px" height="20px">
-                  <Img src="/images/plus_grey.svg" />
-                </FlexDiv>
-                <FlexDiv $margin="0 0 0 5px">
-                  <P color="grey3" fontSize="md">
-                    연혁 추가
-                  </P>
-                </FlexDiv>
-              </FlexDiv>
+      <div className="border-t-12 border-muted md:border-t-0">
+        <div className="mx-auto grid max-w-282 gap-14 px-6 py-10 md:grid-cols-2 md:gap-8 md:py-24 xl:gap-16">
+          <BoardPreview
+            title="후원 내용"
+            url="/board/sponsor"
+            photo={{
+              src: '/images/scholarship-sponsor.webp',
+              alt: '최태성장학회 강의실 현판식에 모인 사람들',
+            }}
+            posts={sponsorPosts}
+          >
+            {sponsor && sponsor.years.length > 1 && (
+              <div role="group" aria-label="후원 연도" className="mt-3 flex flex-wrap gap-2">
+                {sponsor.years.map((year) => (
+                  <Button
+                    key={year}
+                    variant={year === sponsorYear ? 'secondary' : 'muted'}
+                    aria-pressed={year === sponsorYear}
+                    onClick={() => setPickedYear(year)}
+                  >
+                    {year}
+                  </Button>
+                ))}
+              </div>
             )}
-            <Div $margin="30px 0 0 15px" $borderL="grey solid 2px">
-              <Div $position="relative" $left="-7.5px" $top="-10px">
-                <ChangesContent changesContent={changesContent ?? []} />
-              </Div>
-            </Div>
-            <Div
-              $position="relative"
-              width="0px"
-              height="0px"
-              $left="6.5px"
-              $top="-15px"
-              $borderT="20px solid grey"
-              $borderL="10px solid transparent"
-              $borderR="10px solid transparent"
-            />
-          </ContentWidth>
-        </FlexDiv>
+          </BoardPreview>
+          <BoardPreview
+            title="사용 내역"
+            url="/board/usage"
+            photo={{ src: '/images/scholarship-usage.webp', alt: '강단에서 이야기하는 연사' }}
+            posts={usage?.data}
+          />
+        </div>
+      </div>
 
-        {/* 후원내용 */}
-        <DetailSection width="100%" height="40vh" $margin="70px 0 0 0">
-          <DetailContent width="70%" height="100%" $justifycontent="space-between">
-            {/* 왼쪽 컨텐츠 부분 */}
-            <DetailColumn
-              width="48%"
-              height="100%"
-              direction="column"
-              $justifycontent="space-between"
-            >
-              <DetailHeader
-                $left="0px"
-                width="100%"
-                $justifycontent="flex-between"
-                $alignitems="flex-end"
-              >
-                {/* 타이틀 부분 */}
-                <Div $borderT="2px solid white" $left="0px" $padding="5px">
-                  {/* <P fontSize="xxxl" color="wh"> */}
-                  <P color="wh" style={{ fontSize: titleFontSize }}>
-                    후원내용
-                  </P>
-                </Div>
-                {/* 버튼 영역 */}
-                <YearButtons $margin="0 0 0 20px" $justifycontent="space-between" width="240px">
-                  {/* 받아온 데이터에서 연도를 추출하여 map에 넣어줌 */}
-                  {/* 4개년이 넘는다면 4개까지만 slice */}
-                  {sponsorYears?.slice(0, Math.min(4, sponsorYears?.length))?.map((year) => (
-                    <Button
-                      key={year}
-                      id={year}
-                      onClick={() => handleYearButtonClick(year)}
-                      width="56px"
-                      height="24px"
-                      $borderRadius={20}
-                      $backgroundColor={selectedYear === year ? 'bgColor' : 'grey'}
-                      $HBackgroundColor={selectedYear === year ? 'bgColor' : 'grey'}
-                    >
-                      <P color="wh">{year}</P>
-                    </Button>
+      <section className="border-t-12 border-muted md:border-t">
+        <div className="mx-auto max-w-282 px-6 pt-10 pb-8 md:py-24">
+          <h2 className="text-headline">고마운 분들</h2>
+          <ul className="mt-3 grid gap-x-6 md:mt-7 md:grid-cols-2 md:gap-y-4 xl:grid-cols-3">
+            {SUPPORTERS.map(({ name, department, roles, photo }) => (
+              <li key={name} className="flex min-h-28 items-center gap-4">
+                <Avatar src={photo} className="size-20" />
+                <div className="min-w-0">
+                  <p className="text-body leading-snug font-semibold">
+                    {name}{' '}
+                    <span className="text-caption font-normal text-muted-foreground">
+                      {department}
+                    </span>
+                  </p>
+                  {roles.map((role) => (
+                    <p key={role} className="text-caption text-muted-foreground">
+                      {role}
+                    </p>
                   ))}
-                </YearButtons>
-              </DetailHeader>
-              {/* 자세한 내용들 */}
-              <Div width="100%" height="65%">
-                <ScholarshipDetailList
-                  contents={(selectedYear && scholarshipSponsor?.byYear[selectedYear]) || []}
-                  mainUrl="/board/sponsor/detail"
-                />
-              </Div>
-              <Div width="100%">
-                <Button>
-                  <FlexDiv $justifycontent="flex-start">
-                    <SeeMoreButton url="/board/sponsor" />
-                  </FlexDiv>
-                </Button>
-              </Div>
-            </DetailColumn>
-            {/* 오른쪽 컨텐츠 부분 */}
-            <DetailColumn width="48%" height="100%">
-              {/* 사진 컨테이너 */}
-              <ImagePanel width="100%" height="100%">
-                <ScholarshipImage src="/images/sponsor.png" />
-              </ImagePanel>
-            </DetailColumn>
-          </DetailContent>
-        </DetailSection>
-
-        {/* 장학금 사용 용도 */}
-        <DetailSection width="100%" height="40vh" $margin="50px 0 0 0">
-          <DetailContent width="70%" height="100%" $justifycontent="space-between">
-            {/* 왼쪽 컨텐츠 부분 */}
-            <DetailColumn width="48%" height="100%">
-              {/* 사진 컨테이너 */}
-              <ImagePanel width="100%" height="100%">
-                <ScholarshipImage src="/images/usage.png" />
-              </ImagePanel>
-            </DetailColumn>
-            {/* 오른쪽 컨텐츠 부분 */}
-            <DetailColumn width="48%" height="100%" direction="column">
-              {/* 타이틀 부분 */}
-              <FlexDiv width="100%" $justifycontent="flex-end">
-                <FlexDiv $borderT="2px solid white" $left="0px" $padding="5px">
-                  <P color="wh" style={{ fontSize: titleFontSize }}>
-                    장학금 사용 용도
-                  </P>
-                </FlexDiv>
-              </FlexDiv>
-              {/* 자세한 내용들 */}
-              <Div width="100%" height="65%">
-                <ScholarshipDetailList
-                  contents={scholarshipUsage ?? []}
-                  mainUrl="/board/usage/detail"
-                />
-              </Div>
-              <Div width="100%" $margin="20px 0 0 0">
-                <Button>
-                  <FlexDiv $justifycontent="flex-start">
-                    <SeeMoreButton url={'/board/usage'} />
-                  </FlexDiv>
-                </Button>
-              </Div>
-            </DetailColumn>
-          </DetailContent>
-        </DetailSection>
-
-        {/* Thanks for 부분 */}
-        <ThanksSection width="100%" height="1200px">
-          <ContentWidth width="70%">
-            <Div width="100%">
-              <Div $borderT="2px solid white" $padding="5px">
-                <P color="wh" style={{ fontSize: titleFontSize }}>
-                  Thanks for
-                </P>
-              </Div>
-              <ThanksRow $margin="70px 0 0 0" width="100%" $justifycontent="flex-start">
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/최태성선배님.jpg" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 최태성 교수님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">인하대학교 경영학과 교수</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/김형기선배님.jpg" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 84 김형기 교수님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">인하대학교 경영학과 교수</P>
-                    </Div>
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">IBAS 동아리 지도교수</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/이종수선배님.JPG" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 81 이종수 선배님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">IBAS 서버 컴퓨터 지원</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/장만식선배님.JPG" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 84 장만식 선배님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">최태성 장학회 前 회장</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-              </ThanksRow>
-              <ThanksRow $margin="15px 0 0 0" width="100%" $justifycontent="flex-start">
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/김인종선배님.jpg" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 89 김인종 선배님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">최태성 장학회 現 회장</P>
-                    </Div>
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">미강상사 대표</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-                <ThanksCard direction="column" width="25%" height="340px">
-                  <Div
-                    width="150px"
-                    height="150px"
-                    $backgroundColor="wh"
-                    radius={100}
-                    overflow="hidden"
-                  >
-                    <Img src="/images/default_profile.png" $objectFit="cover" />
-                  </Div>
-                  <Div $margin="20px 0 0 0">
-                    <P color="wh" fontSize="lg" fontWeight={700}>
-                      경영학과 00 김태경 선배님
-                    </P>
-                  </Div>
-                  <FlexDiv
-                    height="120px"
-                    $margin="20px 0 0 0"
-                    direction="column"
-                    $justifycontent="flex-start"
-                  >
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">최태성 장학회 現 총무</P>
-                    </Div>
-                    <Div $margin="0 0 10px 0">
-                      <P color="wh">NAVER 재직 중</P>
-                    </Div>
-                  </FlexDiv>
-                </ThanksCard>
-              </ThanksRow>
-            </Div>
-          </ContentWidth>
-        </ThanksSection>
-      </ScholarshipSection>
-    </>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </main>
   );
 };
 

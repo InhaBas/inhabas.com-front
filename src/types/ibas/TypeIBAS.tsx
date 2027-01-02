@@ -17,7 +17,6 @@ export interface historyInterface {
   content?: string;
   writerId?: number;
   dateHistory: string;
-  year?: string;
 }
 
 // POST /club/history, PUT /club/history/{id} 본문. dateHistory는 yyyy-MM-ddTHH:mm:ss
@@ -51,15 +50,6 @@ export interface scholarshipBoardInterface {
   writerName: string;
   dateCreated: string;
   dateUpdated: string;
-}
-
-export interface scholarshipDetailListInterface {
-  contents: {
-    date: string;
-    content: string;
-    id: string;
-  }[];
-  mainUrl: string;
 }
 
 // honor
