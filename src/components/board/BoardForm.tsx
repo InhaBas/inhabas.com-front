@@ -220,7 +220,7 @@ const BoardForm = ({ board, post }: BoardFormProps) => {
 
       <div>
         <p className="mb-2 text-label">내용</p>
-        <TextEditor ref={editorRef} initialContent={post?.content} />
+        <TextEditor ref={editorRef} label="내용" initialContent={post?.content} />
         <FieldMessage id="board-content-error" error={errors.content} />
       </div>
 

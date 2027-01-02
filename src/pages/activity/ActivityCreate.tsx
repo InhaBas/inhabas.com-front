@@ -118,7 +118,7 @@ const ActivityCreate = () => {
           <h2 id="activity-content" className="text-label">
             내용
           </h2>
-          <TextEditor ref={editorRef} initialContent={detail?.content} />
+          <TextEditor ref={editorRef} label="내용" initialContent={detail?.content} />
         </section>
         <Button size="lg" loading={isSubmitting} onClick={submit} className="md:justify-self-end">
           {isUpdate ? '수정하기' : '올리기'}

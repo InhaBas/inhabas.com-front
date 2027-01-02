@@ -8,9 +8,9 @@ import type { Editor } from '@toast-ui/react-editor';
 const loadEditor = () => import('./TextEditorCore');
 
 interface TextEditorProps {
+  // 화면 낭독기가 읽을 칸 이름
+  label: string;
   initialContent?: string;
-  // 열자마자 커서를 둔다. 편집기가 화면 아래쪽에 있으면 꺼서 화면이 밀려 내려가지 않게 한다
-  autoFocus?: boolean;
 }
 
 export interface TextEditorHandle {
@@ -19,7 +19,7 @@ export interface TextEditorHandle {
 
 // 글 편집기. 편집기 코드는 이 부품이 처음 그려질 때 내려받는다
 const TextEditor = forwardRef<TextEditorHandle, TextEditorProps>(
-  ({ initialContent, autoFocus = true }, ref) => {
+  ({ label, initialContent }, ref) => {
     const { loaded, failed } = useLazyModule(loadEditor);
     const editorRef = useRef<Editor>(null);
 
@@ -47,7 +47,7 @@ const TextEditor = forwardRef<TextEditorHandle, TextEditorProps>(
     }
 
     const EditorCore = loaded.default;
-    return <EditorCore ref={editorRef} initialContent={pendingContent} autoFocus={autoFocus} />;
+    return <EditorCore ref={editorRef} label={label} initialContent={pendingContent} />;
   },
 );
 

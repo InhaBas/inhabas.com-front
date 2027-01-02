@@ -56,7 +56,7 @@ const PolicyForm = ({ id }: PolicyFormProps) => {
     <>
       <h2 className="text-heading">{policy.title}</h2>
       <div className="mt-4">
-        <TextEditor ref={editorRef} initialContent={policy.content} autoFocus={false} />
+        <TextEditor ref={editorRef} label={policy.title} initialContent={policy.content} />
       </div>
       <Button
         variant="secondary"
