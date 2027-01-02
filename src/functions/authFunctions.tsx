@@ -56,14 +56,6 @@ export const GetRoleAuthorization = () => {
       '/bank/support/create',
       `/bank/support/update/${id}`,
     ],
-    OverSecretary: [
-      '/staff/member',
-      '/staff/member/newStudents',
-      `/staff/member/application/${id}`,
-      '/staff/member/students',
-      '/staff/member/graduateStudents',
-    ],
-    OverVice: ['/staff/manage'],
   };
 
   let isNavigation = false;

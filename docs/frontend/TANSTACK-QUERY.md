@@ -242,12 +242,11 @@ const handleDelete = (id: number) => {
 
 ### 4.2 남는 atom
 
-| 종류            | atom                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 클라이언트 인증 | `tokenAccess`, `failRefreshing`, `userEmail`, `userImage`                                                                |
-| UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 체크박스·모달·캐러셀 atom                                         |
-| 신호            | `relogin`(가입 완료 뒤 reload)                                                                                           |
-| 제목 덮어쓰기   | `headerTitleInfo` — 페이지가 직접 정한 제목만 담는다. HeaderTitle은 이 값이 있으면 쓰고, 없으면 메뉴 상세 쿼리 값을 쓴다 |
+| 종류            | atom                                                                    |
+| --------------- | ----------------------------------------------------------------------- |
+| 클라이언트 인증 | `tokenAccess`, `failRefreshing`, `userEmail`, `userImage`               |
+| UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 모달·캐러셀 atom |
+| 신호            | `relogin`(가입 완료 뒤 reload)                                          |
 
 **role**은 atom이 아니라 `useMyRole()`로 얻는다. `/signUp/check` → `/myInfo` 쿼리 조합(`enabled`)에서 role을 꺼내며, 특수값을 그대로 돌려준다.
 
@@ -304,7 +303,7 @@ const handleDelete = (id: number) => {
 ## 6. 페이지네이션
 
 - **page의 주인은 부모 컴포넌트의 `useState(1)`이다.** URL 검색 파라미터에 넣지 않는다. 새로고침·뒤로가기하면 1페이지로 돌아가고, 페이지를 넘겨도 히스토리가 쌓이지 않는다.
-- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange` 세 개다.
+- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange`와 좁은 자리에 놓을 때 쓰는 `compact`다.
 - `totalPage`는 쿼리 결과의 `pageInfo.totalPages`에서 바로 읽는다. atom이나 로컬 state에 담지 않는다.
 - 목록 queryKey의 마지막 요소는 `{ page, size, ...필터 }`다. 예: `['boards', 'list', { board, page, size, search }]`. 목록마다 size는 고정값 하나다.
 - **page만 바뀔 때만 이전 목록을 유지한다.** 목록 `queryOptions`에 `placeholderData: keepPreviousPage(params)`를 이유 주석과 함께 지정한다.

@@ -26,9 +26,14 @@ const TOOLBAR_ITEMS = [
   ['code', 'codeblock'],
 ];
 
+interface TextEditorCoreProps {
+  initialContent?: string;
+  autoFocus: boolean;
+}
+
 // Toast UI 편집기 본체. 메인 묶음에 들어가지 않도록 TextEditor가 동적으로만 불러온다
-const TextEditorCore = forwardRef<Editor, { initialContent?: string }>(
-  ({ initialContent }, ref) => (
+const TextEditorCore = forwardRef<Editor, TextEditorCoreProps>(
+  ({ initialContent, autoFocus }, ref) => (
     <div className="text-editor">
       <Editor
         ref={ref}
@@ -36,6 +41,7 @@ const TextEditorCore = forwardRef<Editor, { initialContent?: string }>(
         previewStyle="vertical"
         initialEditType="markdown"
         initialValue={initialContent}
+        autofocus={autoFocus}
         toolbarItems={TOOLBAR_ITEMS}
         usageStatistics={false} // 통계 수집 거부
         plugins={[[colorSyntax, { preset: COLOR_PRESET }]]}
