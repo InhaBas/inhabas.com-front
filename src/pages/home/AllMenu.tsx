@@ -1,17 +1,15 @@
 import { ChevronRight, LogOut } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useRecoilValue } from 'recoil';
 
 import Avatar from '@/components/common/Avatar';
 import NavItemIcon from '@/components/common/NavItemIcon';
 import { getItems, NAV_GROUPS } from '@/constants/navMenu';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { useIsRestoringLogin } from '@/hooks/useIsRestoringLogin';
 import { useLoginGuard } from '@/hooks/useLoginGuard';
 import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
 import { askConfirm } from '@/lib/confirm';
 import { useEndSession, useMyInfo } from '@/queries/myInfo';
-import { tokenAccess } from '@/recoil/backState';
-import { failRefreshing } from '@/recoil/frontState';
 
 const ITEM_CLASS_NAME =
   'flex min-h-14 w-full cursor-pointer items-center gap-2.5 rounded-lg py-2 pr-1 pl-3 text-left text-label hover:bg-accent';
@@ -23,10 +21,7 @@ const AllMenu = () => {
   const guardLink = useLoginGuard();
   const info = useMyInfo();
   const isLoggedIn = useIsLoggedIn();
-  const isNotLogin = useRecoilValue(failRefreshing);
-  const access = useRecoilValue(tokenAccess);
-  // 로그인을 되살리는 동안에는 '로그인'이 잠깐 보였다 사라지지 않게 자리만 비워 둔다
-  const isRestoring = !isLoggedIn && !isNotLogin && access !== 'signing';
+  const isRestoring = useIsRestoringLogin();
   // 이름이 없는 첫 묶음(내 정보, 작성 글)은 맨 위의 내 정보로 간다
   const staffSections = useVisibleMyGroup().sections.filter(({ label }) => label);
   const groups = [

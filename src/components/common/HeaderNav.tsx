@@ -25,6 +25,7 @@ import {
   NAV_GROUPS,
 } from '@/constants/navMenu';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { useIsRestoringLogin } from '@/hooks/useIsRestoringLogin';
 import { useLoginGuard } from '@/hooks/useLoginGuard';
 import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
 import { askConfirm } from '@/lib/confirm';
@@ -77,13 +78,15 @@ const HeaderNav = () => {
   useQuery({ ...myInfoQueries.detail(), enabled: isSignedUp === true });
 
   useEffect(() => {
-    // check 가 false라면 회원가입 진행중인 사람이라는 의미. 'signing'이 되면 /signUp/check를 더 요청하지 않는다
-    if (isSignedUp === false) {
+    // check 가 false라면 회원가입 진행중인 사람이라는 의미. 'signing'이 되면 /signUp/check를 더 요청하지 않는다.
+    // 다른 조회가 토큰을 갱신하면 'signing'이 진짜 토큰으로 바뀌므로 access가 바뀔 때마다 다시 맞춘다
+    if (isSignedUp === false && access !== 'signing') {
       setAccess('signing');
     }
-  }, [isSignedUp, setAccess]);
+  }, [isSignedUp, access, setAccess]);
 
   const isLoggedIn = useIsLoggedIn();
+  const isRestoring = useIsRestoringLogin();
   const visibleMyGroup = useVisibleMyGroup();
   const currentItem = findCurrentItem(pathname);
 
@@ -152,7 +155,7 @@ const HeaderNav = () => {
             (isLoggedIn || pathname === ALL_MENU_PATH) && 'hidden md:block',
           )}
         >
-          {isLoggedIn ? (
+          {!isRestoring && isLoggedIn && (
             <HeaderMenu onOpen={closePreviousMenu}>
               <DropdownMenuTrigger render={<Button variant="muted" />}>
                 {MY_GROUP.name}
@@ -165,7 +168,8 @@ const HeaderNav = () => {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </HeaderMenu>
-          ) : (
+          )}
+          {!isRestoring && !isLoggedIn && (
             <Link to="/login" className={buttonVariants({ variant: 'muted' })}>
               로그인
             </Link>
