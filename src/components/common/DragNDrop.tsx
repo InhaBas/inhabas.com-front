@@ -128,7 +128,7 @@ const DragNDrop = ({
     );
 
   // 파일마다 요청을 하나씩 보낸다. mutate의 콜백은 마지막 호출에만 불리므로 mutateAsync를 쓴다.
-  // 실패 알림은 공통 handleApiError가 띄우고, 여기서는 어느 파일인지 목록에 표시한다
+  // 실패 알림은 공통 handleMutationError가 띄우고, 여기서는 어느 파일인지 목록에 표시한다
   const upload = ({ key, file }: Attachment) => {
     if (!file) return;
     const body = new FormData();

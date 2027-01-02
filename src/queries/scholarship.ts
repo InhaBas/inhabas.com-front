@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { queryClient } from './queryClient';
 import {
   createScholarshipHistory,
@@ -37,18 +38,20 @@ const invalidateHistoryList = () => {
 export const scholarshipMutations = {
   createHistory: () =>
     mutationOptions({
-      mutationFn: (body: saveScholarshipHistoryInterface) => createScholarshipHistory(body),
+      mutationFn: (body: saveScholarshipHistoryInterface) =>
+        retryOnExpiredToken(() => createScholarshipHistory(body)),
       onSuccess: invalidateHistoryList,
     }),
   updateHistory: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: number; body: saveScholarshipHistoryInterface }) =>
-        updateScholarshipHistory(id, body),
+        retryOnExpiredToken(() => updateScholarshipHistory(id, body)),
       onSuccess: invalidateHistoryList,
     }),
   deleteHistory: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: number }) => deleteScholarshipHistory(id),
+      mutationFn: ({ id }: { id: number }) =>
+        retryOnExpiredToken(() => deleteScholarshipHistory(id)),
       onSuccess: invalidateHistoryList,
     }),
 };

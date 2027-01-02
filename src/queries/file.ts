@@ -1,5 +1,6 @@
 import { mutationOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { uploadFile } from '../api/file';
 
 export const fileMutations = {
@@ -9,6 +10,6 @@ export const fileMutations = {
       // 폼이 useIsMutating으로 올리는 중인지 알아본다
       mutationKey: ['files', 'upload'],
       mutationFn: ({ menuId, body }: { menuId: number; body: FormData }) =>
-        uploadFile(menuId, body),
+        retryOnExpiredToken(() => uploadFile(menuId, body)),
     }),
 };

@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { queryClient } from './queryClient';
 import {
   CommentListParams,
@@ -35,18 +36,19 @@ export const commentMutations = {
   create: () =>
     mutationOptions({
       mutationFn: ({ menuId, boardId, body }: CommentTarget & { body: createCommentInterface }) =>
-        createComment({ menuId, boardId }, body),
+        retryOnExpiredToken(() => createComment({ menuId, boardId }, body)),
       onSuccess: (_data, target) => invalidateCommentList(target),
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ id, content }: CommentTarget & { id: number; content: string }) =>
-        updateComment(id, { content }),
+        retryOnExpiredToken(() => updateComment(id, { content })),
       onSuccess: (_data, target) => invalidateCommentList(target),
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ id }: CommentTarget & { id: number }) => deleteComment(id),
+      mutationFn: ({ id }: CommentTarget & { id: number }) =>
+        retryOnExpiredToken(() => deleteComment(id)),
       onSuccess: (_data, target) => invalidateCommentList(target),
     }),
 };

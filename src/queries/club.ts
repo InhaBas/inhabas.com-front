@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
@@ -58,13 +59,14 @@ const invalidateHistoryList = () => {
 export const clubMutations = {
   createHistory: () =>
     mutationOptions({
-      mutationFn: (body: saveHistoryInterface) => createClubHistory(body),
+      mutationFn: (body: saveHistoryInterface) =>
+        retryOnExpiredToken(() => createClubHistory(body)),
       onSuccess: invalidateHistoryList,
     }),
   updateHistory: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: number; body: saveHistoryInterface }) =>
-        updateClubHistory(id, body),
+        retryOnExpiredToken(() => updateClubHistory(id, body)),
       // 그 연혁의 상세 캐시도 다시 받는다. 다음에 수정 모달을 열 때 고치기 전 내용이 잠깐 보이지 않게 한다
       onSuccess: (_data, { id }) => {
         invalidateHistoryList();
@@ -76,7 +78,7 @@ export const clubMutations = {
     }),
   deleteHistory: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: number }) => deleteClubHistory(id),
+      mutationFn: ({ id }: { id: number }) => retryOnExpiredToken(() => deleteClubHistory(id)),
       onSuccess: invalidateHistoryList,
     }),
 };
@@ -93,13 +95,14 @@ const invalidateActivityLists = () => {
 export const clubActivityMutations = {
   create: () =>
     mutationOptions({
-      mutationFn: (body: saveActivityInterface) => createClubActivity(body),
+      mutationFn: (body: saveActivityInterface) =>
+        retryOnExpiredToken(() => createClubActivity(body)),
       onSuccess: invalidateActivityLists,
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: saveActivityInterface }) =>
-        updateClubActivity(id, body),
+        retryOnExpiredToken(() => updateClubActivity(id, body)),
       // 토큰 유무로 나뉜 그 활동의 상세 캐시를 모두 다시 받는다. 다음에 상세를 열 때 고치기 전 내용이 잠깐 보이지 않게 한다
       onSuccess: (_data, { id }) => {
         invalidateActivityLists();
@@ -112,7 +115,7 @@ export const clubActivityMutations = {
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: string }) => deleteClubActivity(id),
+      mutationFn: ({ id }: { id: string }) => retryOnExpiredToken(() => deleteClubActivity(id)),
       onSuccess: invalidateActivityLists,
     }),
 };

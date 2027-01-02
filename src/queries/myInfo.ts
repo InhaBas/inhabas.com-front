@@ -116,23 +116,26 @@ export const myInfoMutations = {
   // 학과·전화번호·소속
   updateDetail: () =>
     mutationOptions({
-      mutationFn: (body: updateMyInfoDetailInterface) => updateMyInfoDetail(body),
+      mutationFn: (body: updateMyInfoDetailInterface) =>
+        retryOnExpiredToken(() => updateMyInfoDetail(body)),
       onSuccess: invalidateMyInfo,
     }),
   updateIntro: () =>
     mutationOptions({
-      mutationFn: (body: updateMyInfoIntroInterface) => updateMyInfoIntro(body),
+      mutationFn: (body: updateMyInfoIntroInterface) =>
+        retryOnExpiredToken(() => updateMyInfoIntro(body)),
       onSuccess: invalidateMyInfo,
     }),
   updatePicture: () =>
     mutationOptions({
-      mutationFn: (body: FormData) => updateMyInfoPicture(body),
+      mutationFn: (body: FormData) => retryOnExpiredToken(() => updateMyInfoPicture(body)),
       onSuccess: invalidateMyInfo,
     }),
   // 회장이 승인해야 이름이 바뀌므로 내 정보는 그대로다. 옛 화면도 다시 조회하지 않았다
   requestNameChange: () =>
     mutationOptions({
-      mutationFn: (name: string | undefined) => requestMyInfoNameChange(name),
+      mutationFn: (name: string | undefined) =>
+        retryOnExpiredToken(() => requestMyInfoNameChange(name)),
     }),
   withdraw: () =>
     mutationOptions({
@@ -141,7 +144,8 @@ export const myInfoMutations = {
   // 승인·거절. 표가 성공하면 1페이지로 돌아가므로 1페이지 목록만 무효화한다. 내 정보는 옛 화면도 다시 조회하지 않았다
   handleNameRequest: () =>
     mutationOptions({
-      mutationFn: (body: handleNameChangeRequestInterface) => handleNameChangeRequest(body),
+      mutationFn: (body: handleNameChangeRequestInterface) =>
+        retryOnExpiredToken(() => handleNameChangeRequest(body)),
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: myInfoQueries.nameRequestLists(),

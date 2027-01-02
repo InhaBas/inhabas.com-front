@@ -89,7 +89,8 @@ export const signUpMutations = {
     }),
   updateSchedule: () =>
     mutationOptions({
-      mutationFn: (body: scheduleInterface) => updateSignUpSchedule(body),
+      mutationFn: (body: scheduleInterface) =>
+        retryOnExpiredToken(() => updateSignUpSchedule(body)),
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: [...signUpQueries.all(), 'schedule'],

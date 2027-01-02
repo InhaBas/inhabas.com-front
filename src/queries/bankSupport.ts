@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { myInfoQueries } from './myInfo';
 import { queryClient } from './queryClient';
@@ -47,13 +48,14 @@ const invalidateBankSupportLists = () => {
 export const bankSupportMutations = {
   create: () =>
     mutationOptions({
-      mutationFn: (body: saveSupportInterface) => createBankSupport(body),
+      mutationFn: (body: saveSupportInterface) =>
+        retryOnExpiredToken(() => createBankSupport(body)),
       onSuccess: invalidateBankSupportLists,
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: saveSupportInterface }) =>
-        updateBankSupport(id, body),
+        retryOnExpiredToken(() => updateBankSupport(id, body)),
       // 상세 캐시도 다시 받는다. 다음에 상세를 열 때 고치기 전 내용이 잠깐 보이지 않게 한다(수정 화면과 같은 키다)
       onSuccess: (_data, { id }) => {
         invalidateBankSupportLists();
@@ -65,7 +67,7 @@ export const bankSupportMutations = {
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: string }) => deleteBankSupport(id),
+      mutationFn: ({ id }: { id: string }) => retryOnExpiredToken(() => deleteBankSupport(id)),
       // 상세는 무효화하지 않는다. 지운 신청을 다시 요청하면 404로 /notfound에 간다. 성공하면 목록으로 이동한다
       onSuccess: invalidateBankSupportLists,
     }),
@@ -73,7 +75,7 @@ export const bankSupportMutations = {
   updateStatus: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: supportStatusInterface }) =>
-        updateBankSupportStatus(id, body),
+        retryOnExpiredToken(() => updateBankSupportStatus(id, body)),
       onSuccess: (_data, { id }) => {
         queryClient.invalidateQueries({ queryKey: bankSupportQueries.detail({ id }).queryKey });
         invalidateBankSupportLists();

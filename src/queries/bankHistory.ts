@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
@@ -63,14 +64,14 @@ export const bankHistoryMutations = {
   create: () =>
     mutationOptions({
       mutationKey: [...bankHistoryQueries.all(), 'create'],
-      mutationFn: (body: BankHistoryPayload) => createBankHistory(body),
+      mutationFn: (body: BankHistoryPayload) => retryOnExpiredToken(() => createBankHistory(body)),
       onSuccess: invalidateFirstPageLists,
     }),
   update: () =>
     mutationOptions({
       mutationKey: [...bankHistoryQueries.all(), 'update'],
       mutationFn: ({ id, body }: { id: string; body: BankHistoryPayload }) =>
-        updateBankHistory(id, body),
+        retryOnExpiredToken(() => updateBankHistory(id, body)),
       onSuccess: (_data, { id }) => {
         invalidateFirstPageLists();
         queryClient.invalidateQueries({
@@ -82,7 +83,7 @@ export const bankHistoryMutations = {
   delete: () =>
     mutationOptions({
       mutationKey: [...bankHistoryQueries.all(), 'delete'],
-      mutationFn: (id: number) => deleteBankHistory(id),
+      mutationFn: (id: number) => retryOnExpiredToken(() => deleteBankHistory(id)),
       onSuccess: invalidateFirstPageLists,
     }),
 };

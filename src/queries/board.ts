@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
@@ -45,13 +46,13 @@ export const boardMutations = {
   create: () =>
     mutationOptions({
       mutationFn: ({ board, body }: { board: string; body: saveBoardInterface }) =>
-        createBoard(board, body),
+        retryOnExpiredToken(() => createBoard(board, body)),
       onSuccess: (_data, { board }) => invalidateBoardLists(board),
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ board, id, body }: { board: string; id: string; body: saveBoardInterface }) =>
-        updateBoard(board, id, body),
+        retryOnExpiredToken(() => updateBoard(board, id, body)),
       // 토큰 유무로 나뉜 그 글의 상세 캐시를 모두 다시 받는다. 다음에 상세를 열 때 고치기 전 내용이 잠깐 보이지 않게 한다
       onSuccess: (_data, { board, id }) => {
         invalidateBoardLists(board);
@@ -67,7 +68,8 @@ export const boardMutations = {
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ board, id }: { board: string; id: string }) => deleteBoard(board, id),
+      mutationFn: ({ board, id }: { board: string; id: string }) =>
+        retryOnExpiredToken(() => deleteBoard(board, id)),
       onSuccess: (_data, { board }) => invalidateBoardLists(board),
     }),
 };
