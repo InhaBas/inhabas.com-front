@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
@@ -37,10 +38,11 @@ export const memberQueries = {
       queryKey: [...memberQueries.all(), 'hof'],
       queryFn: getHallOfFameList,
     }),
+  // 모든 화면 아래의 회장 연락처. 회장이 없거나 둘 이상이면 백엔드가 오류를 주므로 알리지 않고 null로 둔다
   chief: () =>
     queryOptions({
       queryKey: [...memberQueries.all(), 'chief'],
-      queryFn: getChiefContact,
+      queryFn: () => getChiefContact().catch(() => null),
     }),
   // 아래 세 목록: 페이지를 넘기는 동안 이전 목록을 보여 준다. 검색하면 스피너가 보인다
   notGraduatedList: (params: MemberListParams) =>
@@ -88,19 +90,22 @@ export const memberMutations = {
   // 합격·불합격. 합격하면 부원이 늘어난다
   updateUnapproved: () =>
     mutationOptions({
-      mutationFn: (body: updateUnapprovedMembersInterface) => updateUnapprovedMembers(body),
+      mutationFn: (body: updateUnapprovedMembersInterface) =>
+        retryOnExpiredToken(() => updateUnapprovedMembers(body)),
       onSuccess: () => invalidateFirstPages(['unapproved', 'notGraduated']),
     }),
   // list: 변경을 일으킨 탭
   updateRole: (list: 'notGraduated' | 'graduated') =>
     mutationOptions({
-      mutationFn: (body: updateMembersRoleInterface) => updateApprovedMembersRole(body),
+      mutationFn: (body: updateMembersRoleInterface) =>
+        retryOnExpiredToken(() => updateApprovedMembersRole(body)),
       onSuccess: () => invalidateFirstPages([list]),
     }),
   // 부원 탭에서는 졸업생으로 바꿀 때만, 졸업생 탭에서는 항상 두 목록이 함께 바뀐다
   updateType: (list: 'notGraduated' | 'graduated') =>
     mutationOptions({
-      mutationFn: (body: updateMembersTypeInterface) => updateApprovedMembersType(body),
+      mutationFn: (body: updateMembersTypeInterface) =>
+        retryOnExpiredToken(() => updateApprovedMembersType(body)),
       onSuccess: (_data, { type }) =>
         invalidateFirstPages(
           list === 'graduated' || type === 'GRADUATED'

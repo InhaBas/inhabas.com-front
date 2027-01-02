@@ -28,6 +28,7 @@ const Bottom = () => {
             <p>{chief?.name}</p>
             <p>{chief?.phoneNumber}</p>
             <p>{chief?.email}</p>
+            {chief === null && <p>지금은 회장 연락처를 볼 수 없어요</p>}
           </div>
           <nav aria-label="약관">
             {RULES.map(({ id, name }) => (

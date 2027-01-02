@@ -8,6 +8,7 @@ import LazyFallback from '@/components/common/LazyFallback';
 import ChoiceField from '@/components/member/ChoiceField';
 import FieldError from '@/components/member/FieldError';
 import MemberLayout from '@/components/member/MemberLayout';
+import SignupClosed from '@/components/member/SignupClosed';
 import SignupComplete from '@/components/member/SignupComplete';
 import TextField from '@/components/member/TextField';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import {
 import { useFocusFirstError } from '@/hooks/useFocusFirstError';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
 import { cn } from '@/lib/utils';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
+import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
 import { majorSelected, modalInfo, modalOpen } from '@/recoil/frontState';
 import type { signUpInterface, SignUpMemberType, SignUpProfileForm } from '@/types/ibas/TypeMember';
@@ -211,6 +212,7 @@ const Signup = () => {
   const { data, error } = useQuery(signUpQueries.profile());
   const profile = useFormSnapshot(data);
 
+  if (isSignUpClosedError(error)) return <SignupClosed />;
   if (!profile) {
     return (
       <MemberLayout centered>

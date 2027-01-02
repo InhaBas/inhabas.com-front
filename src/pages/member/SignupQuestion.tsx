@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import LazyFallback from '@/components/common/LazyFallback';
 import FieldError from '@/components/member/FieldError';
 import MemberLayout from '@/components/member/MemberLayout';
+import SignupClosed from '@/components/member/SignupClosed';
 import SignupComplete from '@/components/member/SignupComplete';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +17,7 @@ import {
 import { useFocusFirstError } from '@/hooks/useFocusFirstError';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
 import { notify } from '@/lib/notify';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
+import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
 import type { answersInterface, questionnariesInterface } from '@/types/ibas/TypeMember';
 
@@ -122,6 +123,7 @@ const SignupQuestion = () => {
   const answersQuery = useQuery(signUpQueries.answers());
   const savedAnswers = useFormSnapshot(answersQuery.data);
 
+  if (isSignUpClosedError(answersQuery.error)) return <SignupClosed />;
   if (!questionsQuery.data || !savedAnswers) {
     return (
       <MemberLayout centered>
