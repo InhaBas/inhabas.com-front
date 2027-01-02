@@ -18,7 +18,7 @@ import {
 import type { NavGroup, NavItem } from '@/types/TypeCommon';
 
 /*
-  상단 메뉴, 햄버거 메뉴, 하단 탭이 함께 쓰는 메뉴 목록.
+  상단 메뉴, 하단 탭, 모바일 메인 아래쪽 목록이 함께 쓰는 메뉴 목록.
   메뉴를 추가하거나 이름을 바꿀 때는 이 파일만 고친다
 */
 
@@ -30,7 +30,7 @@ const TONE = {
   muted: 'bg-muted text-foreground-sub',
 };
 
-const INTRODUCE_GROUP: NavGroup = {
+export const INTRODUCE_GROUP: NavGroup = {
   name: '소개',
   sections: [
     {
@@ -107,7 +107,7 @@ export const BUDGET_GROUP: NavGroup = {
   ],
 };
 
-const SCHOLARSHIP_GROUP: NavGroup = {
+export const SCHOLARSHIP_GROUP: NavGroup = {
   name: '장학회',
   sections: [
     {
@@ -166,7 +166,7 @@ export const NAV_GROUPS: NavGroup[] = [
   SCHOLARSHIP_GROUP,
 ];
 
-const getItems = (group: NavGroup) => group.sections.flatMap((section) => section.items);
+export const getItems = (group: NavGroup) => group.sections.flatMap((section) => section.items);
 
 /*
   지금 주소에 해당하는 메뉴. /board/notice/detail/1처럼 더 깊은 주소도 그 메뉴로 친다.

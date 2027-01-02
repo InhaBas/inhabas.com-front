@@ -17,6 +17,11 @@ export function isTokenExpiredError(error: unknown) {
   );
 }
 
+// 화면에 "불러오지 못했어요"를 보일 조회 실패인지. 토큰 만료는 refresh 뒤 다시 요청되므로 아직 불러오는 중으로 친다
+export function isLoadFailure(error: unknown) {
+  return error !== null && !isTokenExpiredError(error);
+}
+
 // ---- 라우터 밖에서 navigate ----
 
 let navigate: NavigateFunction | null = null;

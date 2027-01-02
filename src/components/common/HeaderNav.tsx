@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
 
 import Logo from '@/components/common/Logo';
-import MobileMenu from '@/components/common/MobileMenu';
 import NavItemIcon from '@/components/common/NavItemIcon';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -131,7 +130,7 @@ const HeaderNav = () => {
           ))}
         </nav>
 
-        <div className="hidden justify-self-end md:block">
+        <div className="justify-self-end">
           {isLoggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="muted" />}>
@@ -151,15 +150,6 @@ const HeaderNav = () => {
             </Link>
           )}
         </div>
-
-        {/* key가 바뀌면 새로 그려져 닫힌다. 뒤로 가기로 화면이 바뀔 때도 메뉴가 남지 않는다 */}
-        <MobileMenu
-          key={pathname}
-          groups={isLoggedIn ? [...NAV_GROUPS, visibleMyGroup] : NAV_GROUPS}
-          isLoggedIn={isLoggedIn}
-          onLinkClick={guardLink}
-          onLogout={() => setDialog('logout')}
-        />
       </header>
 
       <AlertDialog

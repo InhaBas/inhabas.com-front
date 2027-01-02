@@ -354,7 +354,7 @@ return ModalComponent ? <ModalComponent /> : null;
 
 **문제점:**
 
-`fetch → blob → createElement('a') → click` 패턴이 2개 파일에 중복.
+`fetch → blob → createElement('a') → click` 패턴이 여러 파일에 중복. `src/lib/downloadFile.ts`로 뽑았고 활동 화면이 쓴다. 게시판 화면은 아직 옮기지 않았다.
 
 ```typescript
 // ❌ 동일 로직이 2곳에 중복
@@ -375,7 +375,7 @@ const onClickFileLink = useCallback(async (fileUrl: string, fileName: string) =>
 **리팩토링 방안:**
 
 ```typescript
-// src/utils/fileDownload.ts
+// src/lib/downloadFile.ts
 export const downloadFile = async (fileUrl: string, fileName: string) => {
   const response = await fetch(fileUrl);
   const blob = await response.blob();
@@ -642,7 +642,7 @@ src/components/common/ScrollToTop.tsx   ← return null, JSX 없음
 
 13. [ ] useFetch 제네릭화 또는 TanStack Query로 대체
 14. [ ] Modal 컴포넌트 리팩토링 (Record 매핑)
-15. [ ] 파일 다운로드 공통 유틸 추출 (`utils/fileDownload.ts`)
+15. [ ] 파일 다운로드 공통 유틸 추출 (`src/lib/downloadFile.ts`, 게시판 화면 남음)
 16. [ ] BoardRoute 반복 패턴 config map으로 개선
 17. [ ] 긴 컴포넌트 분리 (Custom Hook, 하위 컴포넌트)
 18. [ ] `functions/` → `utils/` 폴더명 변경

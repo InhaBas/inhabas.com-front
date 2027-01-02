@@ -8,8 +8,7 @@ interface LazyFallbackProps {
   failed?: boolean;
 }
 
-// 부품이나 첫 조회를 기다리는 자리. 받는 동안에는 도는 아이콘을 보여 준다.
-// failed는 useLazyModule만 넘긴다. 조회 실패는 handleApiError가 알리므로 아이콘을 그대로 둔다
+// 내려받는 부품이나 조회하는 내용의 자리. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
 const LazyFallback = ({ label, failed = false }: LazyFallbackProps) => (
   <div className="tw-base grid min-h-40 place-items-center text-center">
     {failed ? (

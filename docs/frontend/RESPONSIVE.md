@@ -42,7 +42,6 @@ styled-components를 제거하면 함께 지웁니다.
 | viewport meta           | `index.html`에 `width=device-width, initial-scale=1` 적용됨 |
 | `FlexDiv` + `flex-wrap` | 레이아웃 기본 단위, wrap 속성 있음                          |
 | `Container` 80% 폭      | 유일한 유동 래퍼                                            |
-| Honor 슬라이더          | react-slick `responsive` (1024px, 1440px 분기)              |
 
 ### 없는 것
 
@@ -153,7 +152,7 @@ const Wrapper = styled.div`
 
 ## Step 2: HeaderNav 반응형
 
-Tailwind로 옮겼습니다. 상단 메뉴, 햄버거 메뉴, 하단 탭의 항목은 `src/constants/navMenu.ts`에서 고칩니다.
+Tailwind로 옮겼습니다. 상단 메뉴, 하단 탭, 모바일 메인 아래쪽 목록의 항목은 `src/constants/navMenu.ts`에서 고칩니다.
 
 ---
 
@@ -377,7 +376,7 @@ const ModalInner = styled.div`
 
 ### Phase 2: 헤더 · 네비게이션 (3~5일)
 
-- [x] `HeaderNav` — 모바일 햄버거 버튼 추가
+- [x] `HeaderNav` — 모바일은 하단 탭과 메인 아래쪽 목록으로 이동
 - [x] Drawer 컴포넌트 신규 작성
 - [ ] `HeaderTitle` — 높이·폰트 축소
 - [x] `Bottom` (푸터) — 세로 스택 전환
@@ -389,11 +388,12 @@ const ModalInner = styled.div`
 
 ### Phase 4: 페이지별 수정 (5~7일)
 
-- [ ] `Main` — 로고 크기·배경 반응형
+- [x] `Main` — Tailwind로 옮김
 - [ ] `Introduce` — 섹션별 레이아웃 조정
 - [ ] `Login`, `Signup` — 좌/우 분할 → 단열 전환
-- [ ] `Activity`, `Scholarship` — 카드 그리드 전환
-- [ ] `Honor` — 슬라이더 breakpoints 세분화
+- [x] `Activity` — Tailwind로 옮김
+- [ ] `Scholarship` — 카드 그리드 전환
+- [x] `Honor` — CSS 가로 스크롤로 바꿈
 
 ### Phase 5: 모달 · 테이블 세부 조정 (3~4일)
 
