@@ -25,8 +25,8 @@ import {
   MY_GROUP,
   NAV_GROUPS,
 } from '@/constants/navMenu';
-import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
 import { cn } from '@/lib/utils';
 import { myInfoQueries, useEndSession } from '@/queries/myInfo';
 import { signUpQueries } from '@/queries/signUp';
@@ -37,7 +37,6 @@ import type { NavGroup } from '@/types/TypeCommon';
 const HeaderNav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isAuthorizedOverSecretary, isAuthorizedOverVice } = GetRoleAuthorization();
   const endSession = useEndSession();
   const [access, setAccess] = useRecoilState(tokenAccess);
   const isNotLogin = useRecoilValue(failRefreshing);
@@ -70,16 +69,7 @@ const HeaderNav = () => {
   }, [isSignedUp, setAccess]);
 
   const isLoggedIn = useIsLoggedIn();
-  const hasRole = { OverSecretary: isAuthorizedOverSecretary, OverVice: isAuthorizedOverVice };
-  const visibleMyGroup: NavGroup = {
-    ...MY_GROUP,
-    sections: MY_GROUP.sections
-      .map((section) => ({
-        ...section,
-        items: section.items.filter(({ role }) => !role || hasRole[role]),
-      }))
-      .filter((section) => section.items.length > 0),
-  };
+  const visibleMyGroup = useVisibleMyGroup();
   const currentItem = findCurrentItem(pathname);
 
   // 로그인해야 볼 수 있는 화면이면 옮기지 않고 그 자리에서 알린다

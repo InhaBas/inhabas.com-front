@@ -37,7 +37,7 @@ export const myInfoQueries = {
       queryKey: [...myInfoQueries.all(), 'detail'],
       queryFn: getMyInfo,
     }),
-  // 내 정보 화면의 내가 쓴 글·댓글 목록. 페이지를 넘기는 동안 이전 목록을 보여 주던 옛 화면 동작을 보존한다
+  // 내 정보 화면의 작성 글·작성 댓글 목록. 페이지를 넘기는 동안 이전 목록을 보여 주던 옛 화면 동작을 보존한다
   boardList: (params: MyInfoListParams) =>
     queryOptions({
       queryKey: [...myInfoQueries.all(), 'boards', params],
@@ -135,10 +135,10 @@ export const myInfoMutations = {
       mutationFn: (body: updateMyInfoIntroInterface) => updateMyInfoIntro(body),
       onSuccess: invalidateMyInfo,
     }),
-  // 옛 화면은 사진 수정 뒤 내 정보를 다시 조회하지 않았다. 그 동작을 보존해 무효화하지 않는다
   updatePicture: () =>
     mutationOptions({
       mutationFn: (body: FormData) => updateMyInfoPicture(body),
+      onSuccess: invalidateMyInfo,
     }),
   // 회장이 승인해야 이름이 바뀌므로 내 정보는 그대로다. 옛 화면도 다시 조회하지 않았다
   requestNameChange: () =>

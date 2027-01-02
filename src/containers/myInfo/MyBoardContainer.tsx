@@ -1,71 +1,29 @@
-import styled from 'styled-components';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
-import MyBoardTable from '../../components/myInfo/MyBoardTable';
-import MyCommentTable from '../../components/myInfo/MyCommentTable';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { theme } from '../../styles/theme';
-import { media } from '../../styles/theme';
-
-const TableSection = styled(FlexDiv)`
-  box-sizing: border-box;
-  min-width: 0;
-
-  ${media.tablet} {
-    padding: 24px !important;
-  }
-
-  ${media.mobile} {
-    padding: 16px !important;
-  }
-`;
+import MyRecordList from '@/components/myInfo/MyRecordList';
+import { DateFunction } from '@/functions/dateFunction';
+import { getPostPath } from '@/functions/getPostPath';
+import { myInfoQueries } from '@/queries/myInfo';
 
 const MyBoardContainer = () => {
-  return (
-    <>
-      <Div width="100%" $border="1px solid" $borderColor="border" $margin=" 0 0 20px 0" radius={6}>
-        <FlexDiv
-          width=" 100%"
-          $padding="20px"
-          $justifycontent="start"
-          $borderB={`1px solid ${theme.color.border}`}
-        >
-          <FlexDiv>
-            <FlexDiv width="20px" height="15px" $margin="0 10px 0 0">
-              <Img src="/images/file_purple.svg" />
-            </FlexDiv>
-            <Div>
-              <P fontWeight={600}>내가 작성한 게시글</P>
-            </Div>
-          </FlexDiv>
-        </FlexDiv>
-        <TableSection width="100%" $justifycontent="space-around" $padding="30px">
-          <MyBoardTable />
-        </TableSection>
-      </Div>
+  const { formatDateDay } = DateFunction();
+  const [page, setPage] = useState(1);
+  const query = useQuery(myInfoQueries.boardList({ page, size: 7 }));
 
-      <Div width="100%" $border="1px solid" $borderColor="border" $margin=" 0 0 20px 0" radius={6}>
-        <FlexDiv
-          width=" 100%"
-          $padding="20px"
-          $justifycontent="start"
-          $borderB={`1px solid ${theme.color.border}`}
-        >
-          <FlexDiv>
-            <FlexDiv width="20px" height="15px" $margin="0 10px 0 0">
-              <Img src="/images/file_purple.svg" />
-            </FlexDiv>
-            <Div>
-              <P fontWeight={600}>내가 작성한 댓글</P>
-            </Div>
-          </FlexDiv>
-        </FlexDiv>
-        <TableSection width="100%" $justifycontent="space-around" $padding="30px">
-          <MyCommentTable />
-        </TableSection>
-      </Div>
-    </>
+  return (
+    <MyRecordList
+      title="작성 글"
+      emptyText="아직 쓴 글이 없어요"
+      query={query}
+      toRecord={({ id, menuType, menuName, title, dateCreated }) => ({
+        title,
+        details: [menuName, formatDateDay({ date: dateCreated })],
+        path: getPostPath(menuType, id),
+      })}
+      page={page}
+      onPageChange={setPage}
+    />
   );
 };
 

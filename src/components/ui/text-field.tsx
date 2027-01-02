@@ -1,4 +1,10 @@
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import {
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
+  forwardRef,
+  type ReactNode,
+  useId,
+} from 'react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -15,6 +21,7 @@ const FieldMessage = ({ id, help, error }: FieldMessageProps) =>
   (error ?? help) ? (
     <p
       id={id}
+      role={error ? 'alert' : undefined}
       data-field-error={error ? '' : undefined}
       className={cn('mt-1.5 text-caption', error ? 'text-destructive' : 'text-muted-foreground')}
     >
@@ -32,11 +39,20 @@ interface FieldProps {
 
 interface FieldFrameProps extends FieldProps {
   id: string;
+  className?: string;
   children: ReactNode;
 }
 
-const FieldFrame = ({ id, label, optional, help, error, children }: FieldFrameProps) => (
-  <div data-field>
+const FieldFrame = ({
+  id,
+  label,
+  optional,
+  help,
+  error,
+  className,
+  children,
+}: FieldFrameProps) => (
+  <div data-field className={className}>
     <label htmlFor={id} className="mb-2 block text-label">
       {label}
       {optional && (
@@ -55,29 +71,33 @@ const getControlProps = (id: string, { help, error }: FieldProps) => ({
 });
 
 type TextFieldProps = FieldProps &
-  Omit<ComponentProps<'input'>, 'id' | 'className'> & {
+  Omit<ComponentPropsWithoutRef<'input'>, 'id'> & {
     // '원'처럼 칸 안 오른쪽에 붙는 단위
     suffix?: string;
   };
 
-// 이름표와 도움말, 오류 안내가 붙은 한 줄 입력칸
-const TextField = ({ label, optional, help, error, suffix, ...props }: TextFieldProps) => {
-  const id = useId();
-  const field = { label, optional, help, error };
+// 이름표와 도움말, 오류 안내가 붙은 한 줄 입력칸. className은 가장 바깥 요소에 붙는다
+const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
+  ({ label, optional, help, error, suffix, className, ...props }, ref) => {
+    const id = useId();
+    const field = { label, optional, help, error };
 
-  return (
-    <FieldFrame id={id} {...field}>
-      <div className="flex min-h-13 items-center gap-3 rounded-lg border-2 border-transparent bg-muted px-4 focus-within:border-primary has-aria-invalid:border-destructive">
-        <input
-          className="min-h-12 w-full min-w-0 flex-1 text-body text-foreground outline-none"
-          {...getControlProps(id, field)}
-          {...props}
-        />
-        {suffix && <span className="text-body text-foreground-sub">{suffix}</span>}
-      </div>
-    </FieldFrame>
-  );
-};
+    return (
+      <FieldFrame id={id} className={className} {...field}>
+        <div className="flex min-h-13 items-center gap-3 rounded-lg border-2 border-transparent bg-muted px-4 focus-within:border-primary has-aria-invalid:border-destructive">
+          <input
+            ref={ref}
+            className="min-h-12 w-full min-w-0 flex-1 text-body text-foreground outline-none"
+            {...getControlProps(id, field)}
+            {...props}
+          />
+          {suffix && <span className="text-body text-foreground-sub">{suffix}</span>}
+        </div>
+      </FieldFrame>
+    );
+  },
+);
+TextField.displayName = 'TextField';
 
 type TextareaFieldProps = FieldProps & Omit<ComponentProps<'textarea'>, 'id' | 'className'>;
 

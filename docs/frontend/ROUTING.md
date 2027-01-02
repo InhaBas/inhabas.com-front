@@ -97,6 +97,9 @@ src/
 /introduce                # 동아리 소개
 /honor                    # 명예의 전당
 /myInfo                   # 내 정보
+/myInfo/posts             # 작성 글
+/myInfo/comments          # 작성 댓글
+/myInfo/supports          # 예산지원신청 목록
 /scholarship              # 장학금
 /*                        # HeaderTitleLayout 하위로 위임
 ```

@@ -133,8 +133,7 @@ export const MY_GROUP: NavGroup = {
     {
       items: [
         { name: '내 정보', path: '/myInfo', icon: User, tone: TONE.info },
-        // 따로 주소가 없어 내 정보 화면으로 간다
-        { name: '작성 글', path: '/myInfo', icon: SquarePen, tone: TONE.brand },
+        { name: '작성 글', path: '/myInfo/posts', icon: SquarePen, tone: TONE.brand },
       ],
     },
     {

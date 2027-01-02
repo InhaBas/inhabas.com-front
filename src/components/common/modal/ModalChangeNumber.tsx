@@ -1,91 +1,68 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useSetRecoilState } from 'recoil';
 
-import { myInfoMutations } from '../../../queries/myInfo';
-import { modalOpen } from '../../../recoil/frontState';
-import Button from '../../../styles/assets/Button';
-import { Div, FlexDiv } from '../../../styles/assets/Div';
-import { TextInput } from '../../../styles/assets/Input';
-import P from '../../../styles/assets/P';
+import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
 import { notify } from '@/lib/notify';
+import { myInfoMutations } from '@/queries/myInfo';
+import { modalOpen } from '@/recoil/frontState';
+
+// 백엔드 Phone이 받는 형식
+const PHONE_PATTERN = /^010-\d{4}-\d{4}$/;
+
+// 숫자만 남기고 010-0000-0000 자리에 맞춰 하이픈을 넣는다
+const addHyphens = (value: string) =>
+  value
+    .replace(/\D/g, '')
+    .slice(0, 11)
+    .replace(/^(\d{0,3})(\d{0,4})(\d{0,4})$/, '$1-$2-$3')
+    .replace(/-{1,2}$/, '');
 
 const ModalChangeNumber = () => {
-  /* 전화번호 출력 형식 설정 */
-  const autoHyphen = (target: HTMLInputElement | null) => {
-    if (!target) {
-      return;
-    }
-
-    let value = target.value.replace(/[^0-9]/g, '');
-
-    if (value.length > 11) {
-      value = value.slice(0, 11);
-    }
-
-    target.value = value
-      .replace(/^(\d{0,3})(\d{0,4})(\d{0,4})$/, '$1-$2-$3')
-      .replace(/(-{1,2})$/, '');
-  };
-
   const setOpen = useSetRecoilState(modalOpen);
-
   const updateMutation = useMutation(myInfoMutations.updateDetail());
-  const inputRef = useRef<HTMLInputElement>(null);
+  // 지금 번호를 채워 두지 않는다. 중간 숫자를 고치면 하이픈을 다시 넣으며 커서가 끝으로 가 틀린 번호가 저장될 수 있다
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [error, setError] = useState('');
 
-  /* 번호 수정 fetch */
-  const changeNumber = () => {
-    const inputData = {
-      phoneNumber: inputRef.current?.value,
-    };
-
-    if (!inputRef.current) {
-      setOpen(false);
+  const changeNumber = (event: FormEvent) => {
+    event.preventDefault();
+    if (updateMutation.isPending) return;
+    if (!PHONE_PATTERN.test(phoneNumber)) {
+      setError('010으로 시작하는 11자리 번호를 적어 주세요');
       return;
     }
-
-    /* 전화번호 유효성 검사 */
-    if (inputRef.current?.value.length < 13 || inputRef.current?.value.slice(0, 3) !== '010') {
-      notify.error('핸드폰 번호를 정확하게 입력해 주세요');
-    } else if (
-      inputRef.current?.value.length >= 13 ||
-      inputRef.current?.value.slice(0, 3) === '010'
-    ) {
-      updateMutation.mutate(inputData, {
+    updateMutation.mutate(
+      { phoneNumber },
+      {
         onSuccess: () => {
           notify.success('전화번호를 수정했어요');
           setOpen(false);
         },
-      });
-    }
+      },
+    );
   };
 
   return (
-    <FlexDiv width="100%" height="200px" direction="column" $justifycontent="space-around">
-      <Div width="100%">
-        <TextInput
-          ref={inputRef}
-          placeholder="수정하고 싶은 전화번호를 적어주세요"
-          width="100%"
-          onChange={() => autoHyphen(inputRef.current)}
-        />
-      </Div>
-      <FlexDiv width="100%">
-        <Button
-          $backgroundColor="bgColor"
-          $HBackgroundColor="bgColorHo"
-          $borderRadius={3}
-          width="100%"
-          height="40px"
-          disabled={updateMutation.isPending}
-          onClick={() => changeNumber()}
-        >
-          <P color="wh" fontWeight={400}>
-            수정
-          </P>
-        </Button>
-      </FlexDiv>
-    </FlexDiv>
+    <form noValidate onSubmit={changeNumber} className="flex flex-col gap-5">
+      <TextField
+        label="새 전화번호"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="010-0000-0000"
+        value={phoneNumber}
+        error={error}
+        onChange={(event) => {
+          setPhoneNumber(addHyphens(event.target.value));
+          setError('');
+        }}
+      />
+      <Button type="submit" size="lg" loading={updateMutation.isPending}>
+        저장하기
+      </Button>
+    </form>
   );
 };
 
