@@ -15,16 +15,6 @@ export const tokenAccess = atom<string>({
   ],
 });
 
-export const userEmail = atom({
-  key: 'userEmail',
-  default: '',
-});
-
-export const userImage = atom({
-  key: 'userImage',
-  default: '',
-});
-
 // 이 화면에서 로그아웃 버튼을 눌렀는지. useMyRole()이 'logout'을 돌려주는 데 쓴다
 export const loggedOut = atom<boolean>({
   key: 'loggedOut',

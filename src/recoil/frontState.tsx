@@ -10,11 +10,6 @@ export const menuId = atom({
 });
 
 // login
-export const relogin = atom({
-  key: 'relogin',
-  default: false,
-});
-
 export const majorSelected = atom({
   key: 'majorSelected',
   default: { college: '', major: '' },

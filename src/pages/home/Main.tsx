@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useRecoilValue } from 'recoil';
 
 import HomeActivities from '@/components/home/HomeActivities';
@@ -18,7 +17,7 @@ import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { useRecruitment } from '@/hooks/useRecruitment';
 import { cn } from '@/lib/utils';
 import { tokenAccess } from '@/recoil/backState';
-import { failRefreshing, relogin } from '@/recoil/frontState';
+import { failRefreshing } from '@/recoil/frontState';
 
 // 후원 내용과 사용 내역은 장학회 소개 화면에서 이어진다
 const ABOUT_MENUS = [INTRODUCE_GROUP, SCHOLARSHIP_GROUP]
@@ -30,7 +29,6 @@ const MEMBER_MENUS = [ACTIVITY_GROUP, BUDGET_GROUP]
   .filter(({ path }) => path !== '/activity');
 
 const Main = () => {
-  const needsReload = useRecoilValue(relogin);
   const isNotLogin = useRecoilValue(failRefreshing);
   const access = useRecoilValue(tokenAccess);
   const { isAuthorizedOverDeactivate } = GetRoleAuthorization();
@@ -41,11 +39,6 @@ const Main = () => {
   const recruitment = useRecruitment();
   // 비로그인이거나 가입을 하다 만 사람에게만 지원 버튼을 보인다. 로그인을 되살리는 동안에도 잠깐 보였다 사라지지 않게 기다린다
   const canApply = recruitment !== null && (isNotLogin || access === 'signing');
-
-  // 가입을 마치면 권한이 바뀐 새 토큰을 받아야 한다
-  useEffect(() => {
-    if (needsReload) window.location.reload();
-  }, [needsReload]);
 
   return (
     <main className="tw-base">
