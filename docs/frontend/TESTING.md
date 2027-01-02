@@ -121,14 +121,14 @@ describe('useFetch', () => {
 **예시:**
 
 ```typescript
-// src/Components/Common/__tests__/Loading.test.tsx
+// src/components/ui/__tests__/spinner.test.tsx
 import { render, screen } from '@testing-library/react';
-import Loading from '../Loading';
+import { Spinner } from '../spinner';
 
-describe('Loading', () => {
-  it('로딩 스피너를 렌더링해야 함', () => {
-    render(<Loading />);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+describe('Spinner', () => {
+  it('무엇을 불러오는지 이름을 붙여 렌더링해야 함', () => {
+    render(<Spinner label="글을 불러오는 중" />);
+    expect(screen.getByRole('status', { name: '글을 불러오는 중' })).toBeInTheDocument();
   });
 });
 ```

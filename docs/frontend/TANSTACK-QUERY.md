@@ -32,7 +32,7 @@ src/
 | 변경                       | `useMutation(boardMutations.update())` → `mutate(vars, { onSuccess })`       |
 | 변경 뒤 목록 갱신          | 뮤테이션 팩토리의 `onSuccess`에서 `invalidateQueries`                        |
 | 에러 알림·이동·토큰 갱신   | 아무것도 하지 않는다. 공통 `handleQueryError`·`handleMutationError`가 맡는다 |
-| 첫 로딩 표시               | `if (!data) return <Loading />`                                              |
+| 첫 로딩 표시               | `if (!data) return <LoadStatus query={query} label="글을" />`                |
 | 뮤테이션 중 중복 클릭 막기 | 트리거를 `mutation.isPending` 동안 disable                                   |
 
 ---
@@ -334,7 +334,7 @@ const handleDelete = (id: number) => {
     };
   ```
 
-  게시판·정렬·필터·검색어가 바뀌면 pending이 되어 `<Loading />`이 보이고, 페이지만 넘기면 이전 목록과 이전 `totalPages`가 유지된다.
+  게시판·정렬·필터·검색어가 바뀌면 pending이 되어 `<LoadStatus />`가 보이고, 페이지만 넘기면 이전 목록과 이전 `totalPages`가 유지된다.
   - 왜: 공식 `keepPreviousData`를 쓰면 게시판을 바꿀 때 이전 게시판 목록이 잠깐 보인다. UX를 바꾸려면 이 한 줄만 교체하면 된다.
 
 - **1페이지 복귀는 부모가 명시적으로 `setPage(1)`을 부른다.** page가 아닌 파라미터(게시판·정렬·연도·상태)가 바뀔 때, 검색을 실행할 때, 목록을 바꾸는 뮤테이션의 `mutate(..., { onSuccess })`에서 부른다. `totalPage` 변화를 감시하는 effect는 두지 않는다.
@@ -344,27 +344,24 @@ const handleDelete = (id: number) => {
 
 ## 7. 로딩·에러 UI
 
-- **첫 조회는 `data`가 없으면 `<Loading />`을 그린다.** 판정은 `isPending`이 아니라 `!data`다.
+- **첫 조회는 `data`가 없으면 `<LoadStatus />`(`components/common/LoadStatus.tsx`)를 그린다.** 판정은 `isPending`이 아니라 `!data`다.
 
   ```tsx
-  const { data } = useQuery(boardQueries.detail({ board, id }));
-  if (!data) return <Loading />;
+  const query = useQuery(boardQueries.detail({ board, id }));
+  const { data } = query;
+  if (!data) return <LoadStatus query={query} label="글을" />;
   // 여기부터 data는 좁혀져 있으므로 옵셔널 체이닝이 필요 없다
   ```
 
-  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleQueryError`가 한다. **에러 화면은 따로 그리지 않는다.**
-  - 조회하는 화면은 스피너에 갇히지 않게 `isLoadFailure`로 걸러, 그 자리에 "불러오지 못했어요"와 다시 시도하는 버튼을 둔다(예: `components/common/LoadStatus.tsx`). 불러오는 동안에는 `components/ui/spinner.tsx`의 `Spinner`를 쓴다.
+  - 불러오는 동안에는 도는 아이콘을, 실패하면 "불러오지 못했어요"와 다시 불러오는 버튼을 보여 준다. 알림·이동은 `handleQueryError`가 한다.
+  - 내려받는 부품(편집기, 본문 보기)의 자리는 `LazyFallback`이 맡는다.
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.
-  - Tailwind로 옮긴 화면은 `<Loading />` 대신 `<Spinner label="…" />`(`components/ui/spinner.tsx`)를 그린다.
 
 - **뮤테이션 중에는 본문을 가리지 않는다.** 콘텐츠는 그대로 두고, 트리거한 요소만 `mutation.isPending` 동안 막는다. 재조회가 끝나면 데이터가 조용히 바뀐다.
-  - 새 화면의 `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다. 아래는 아직 옮기지 않은 화면의 규칙이다.
-  - `<button>`(옛 공통 `Button` 포함)은 `disabled={mutation.isPending}`. 옛 공통 `Button`에는 `&:disabled` 스타일(`cursor: not-allowed`, `opacity: 0.5`, hover 배경 없음)이 있다.
-  - `<button>`이 아닌 트리거는 핸들러 맨 앞에 `if (mutation.isPending) return;`를 두고, pending 동안 `$pointer`를 끈다. 마크업을 `<button>`으로 바꾸지는 않는다.
-  - 버튼 안 스피너나 "처리 중" 문구는 넣지 않는다.
-- **공통 로딩 컴포넌트나 헬퍼는 만들지 않는다.** 규칙이 한 줄이고, `<Loading />`을 감싸는 레이아웃이 화면마다 다르다.
+  - `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다.
+  - 버튼이 아니라 폼 제출이나 키로도 실행되면 핸들러 맨 앞에 `if (mutation.isPending) return;`를 둔다.
 - **Suspense·`useSuspenseQuery`·ErrorBoundary는 쓰지 않는다.** 에러를 throw해 에러 화면이 필요해지고, 여러 쿼리가 워터폴이 되며, `placeholderData`(`keepPreviousPage`)를 지원하지 않는다. 에러 UX 개선 때 함께 검토한다.
 
 ---
