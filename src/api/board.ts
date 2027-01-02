@@ -1,9 +1,5 @@
 import { request } from './client';
-import {
-  boardCountInterface,
-  boardDetailInterface,
-  boardListResponseInterface,
-} from '../types/TypeBoard';
+import { boardDetailInterface, boardListResponseInterface } from '../types/TypeBoard';
 
 // 게시판 종류(라우트 /board/<board>의 <board>)에서 API 기본 경로를 고르는 곳은 여기 하나다
 const getBoardBasePath = (board: string) => {
@@ -70,15 +66,3 @@ export const updateBoard = (board: string, id: string, body: saveBoardInterface)
 // 204
 export const deleteBoard = (board: string, id: string) =>
   request<null>(`${getBoardBasePath(board)}/${id}`, { method: 'DELETE', auth: true });
-
-// 게시판 사이드바의 게시판별 글 수. 게시판 종류에 따라 둘 중 하나를 부른다
-export type BoardCountGroup = 'board' | 'project';
-
-export const getBoardCountGroup = (board: string): BoardCountGroup => {
-  if (board === 'alpha' || board === 'beta') return 'project';
-  return 'board';
-};
-
-// 옛 화면 그대로 토큰과 함께 부른다
-export const getBoardCount = (group: BoardCountGroup) =>
-  request<boardCountInterface[]>(`/${group}/count`, { auth: true });

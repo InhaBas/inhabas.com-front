@@ -3,13 +3,11 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
-  BoardCountGroup,
   BoardDetailParams,
   BoardListParams,
   createBoard,
   deleteBoard,
   getBoard,
-  getBoardCount,
   getBoardList,
   saveBoardInterface,
   updateBoard,
@@ -33,16 +31,11 @@ export const boardQueries = {
       queryKey: [...boardQueries.details(), params],
       queryFn: () => getBoard(params),
     }),
-  count: ({ group }: { group: BoardCountGroup }) =>
-    queryOptions({
-      queryKey: [...boardQueries.all(), 'count', { group }],
-      queryFn: () => getBoardCount(group),
-    }),
 };
 
 /*
   작성·수정·삭제 뒤에는 그 게시판의 목록만 무효화한다. Promise는 반환하지 않는다.
-  성공하면 화면이 목록으로 이동하고 목록은 마운트할 때 새로 조회하므로, 지금은 대개 무효화할 활성 쿼리가 없다
+  글쓰기·수정은 목록으로 이동해 새로 조회하고, 삭제는 본문 옆에 떠 있는 목록이 다시 조회된다
 */
 const invalidateBoardLists = (board: string) => {
   queryClient.invalidateQueries({ queryKey: [...boardQueries.lists(), { board }] });

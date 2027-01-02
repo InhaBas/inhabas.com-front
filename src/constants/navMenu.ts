@@ -187,6 +187,13 @@ export const isCurrentGroup = (group: NavGroup, pathname: string) => {
   return current !== undefined && getItems(group).includes(current);
 };
 
+// 왼쪽 메뉴와 화면 제목이 함께 쓰는 메뉴 묶음
+export const findCurrentGroup = (pathname: string): NavGroup => {
+  const group = NAV_GROUPS.find((navGroup) => isCurrentGroup(navGroup, pathname));
+  if (!group) throw new Error(`${pathname}이 들어 있는 메뉴 묶음이 없습니다`);
+  return group;
+};
+
 // 로그인하지 않아도 볼 수 있는 주소. 앞의 두 마디만 비교한다
 const PUBLIC_PATHS = [
   'board/opensource',

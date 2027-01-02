@@ -218,7 +218,7 @@ const MobileNavTabs = styled.div`
 
 ## Step 4: 테이블 반응형
 
-`NavigateTable`과 각 도메인 테이블은 `widthList`로 컬럼 너비를 px 배열로 고정합니다.
+각 도메인 테이블은 `widthList`로 컬럼 너비를 px 배열로 고정합니다.
 
 ```typescript
 // 현재 — 총 합계가 700px+ 고정
@@ -384,9 +384,8 @@ const ModalInner = styled.div`
 
 ### Phase 3: 게시판 레이아웃 (3~5일)
 
-- [ ] 사이드 네비(`BoardNavigate`) 접기/펼치기 또는 탭 전환
-- [ ] `BoardList` 2열 → 1열 전환
-- [ ] `NavigateTable` 가로 스크롤 래퍼 추가 (전략 A 우선)
+- [x] `BoardPage` — 메뉴+목록+본문 3단 → 2단 → 1단 전환
+- [x] 왼쪽 메뉴(`SideMenu`) — 1279px 이하에서는 제목(`MenuTitle`)을 눌러 고르기
 
 ### Phase 4: 페이지별 수정 (5~7일)
 
