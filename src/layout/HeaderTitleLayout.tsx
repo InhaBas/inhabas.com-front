@@ -16,7 +16,7 @@ import { FlexDiv } from '../styles/assets/Div';
   제목 배너를 쓰지 않는 화면. 새 디자인으로 옮긴 화면의 주소를 여기 더한다(예: '/activity/*').
   '/activity/*'는 /activity와 그 아래 주소 전부, '/activity'는 그 주소 하나만 뜻한다
 */
-const PATHS_WITHOUT_BANNER: string[] = ['/board/*'];
+const PATHS_WITHOUT_BANNER: string[] = ['/board/*', '/bank/*'];
 
 const HeaderTitlePage = () => {
   const { pathname } = useLocation();

@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { Upload } from 'lucide-react';
+import { Camera, Upload } from 'lucide-react';
 import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
 
 import AttachmentRow, { type Attachment } from '@/components/common/AttachmentRow';
+import AttachmentTile from '@/components/common/AttachmentTile';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { fileMutations } from '@/queries/file';
@@ -24,10 +25,16 @@ interface DragNDropProps {
   onlyImg?: boolean;
   // 고르자마자 서버에 올리고, 받은 id를 fileIdList에 넣는다
   fileFetch?: boolean;
+  // 사진만 받는 좁은 자리에서 줄 목록 대신 정사각형 미리보기로 보여 준다
+  tiles?: boolean;
   // 쓰지 않는다. 올릴 메뉴는 주소로 정한다. 화면을 옮길 때 넘기는 쪽과 함께 지운다
   menuId?: number;
   // 마운트 시 목록에 보여줄 기존 파일
   initialFiles?: UploadedFile[];
+  // 사진 추가 버튼(tiles)을 설명하는 글의 id
+  describedBy?: string;
+  // 올리지 못한 파일이 목록에 남아 있는지가 바뀔 때 부른다
+  onFailedChange?: (hasFailed: boolean) => void;
 }
 
 const MAX_FILE_SIZE = 1024 * 1024 * 20;
@@ -78,7 +85,15 @@ const toAttachment = (file: UploadedFile): Attachment => ({
   status: 'ready',
 });
 
-const DragNDrop = ({ single, onlyImg, fileFetch, initialFiles }: DragNDropProps) => {
+const DragNDrop = ({
+  single,
+  onlyImg,
+  fileFetch,
+  tiles,
+  initialFiles,
+  describedBy,
+  onFailedChange,
+}: DragNDropProps) => {
   const [attachments, setAttachments] = useState(() => (initialFiles ?? []).map(toAttachment));
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +116,11 @@ const DragNDrop = ({ single, onlyImg, fileFetch, initialFiles }: DragNDropProps)
       setSelectedFiles([]);
     };
   }, [setSelectedFiles]);
+
+  const hasFailed = attachments.some(({ status }) => status === 'failed');
+  useEffect(() => {
+    onFailedChange?.(hasFailed);
+  }, [hasFailed, onFailedChange]);
 
   const updateAttachment = (key: string, changes: Partial<Attachment>) =>
     setAttachments((prev) =>
@@ -209,31 +229,60 @@ const DragNDrop = ({ single, onlyImg, fileFetch, initialFiles }: DragNDropProps)
           event.target.value = '';
         }}
       />
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className={cn(
-          'flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-border px-4 py-6 text-center hover:bg-accent',
-          isDragging && 'border-primary bg-secondary',
-        )}
-      >
-        <Upload aria-hidden strokeWidth={2.2} className="mb-1 size-6 text-muted-foreground" />
-        <span className="text-label">파일을 끌어다 놓거나 눌러서 골라 주세요</span>
-        <span className="text-caption text-muted-foreground">
-          {onlyImg ? 'JPG, PNG, GIF 사진 · 20MB까지' : '파일 하나에 20MB까지'}
-        </span>
-      </button>
-
-      {attachments.length > 0 && (
-        <ul aria-label="첨부한 파일" className="mt-2">
+      {tiles ? (
+        <ul aria-label="첨부한 사진" className="flex flex-wrap gap-3">
           {attachments.map((attachment) => (
-            <AttachmentRow
+            <AttachmentTile
               key={attachment.key}
               attachment={attachment}
               onRemove={() => removeAttachments([attachment])}
             />
           ))}
+          <li>
+            <button
+              type="button"
+              data-field-focus
+              aria-describedby={describedBy}
+              onClick={() => inputRef.current?.click()}
+              className={cn(
+                'flex size-22 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-transparent bg-secondary text-badge text-secondary-foreground',
+                isDragging && 'border-primary',
+              )}
+            >
+              <Camera aria-hidden strokeWidth={2.2} className="size-5.5" />
+              사진 추가
+            </button>
+          </li>
         </ul>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className={cn(
+              'flex w-full cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-border px-4 py-6 text-center hover:bg-accent',
+              isDragging && 'border-primary bg-secondary',
+            )}
+          >
+            <Upload aria-hidden strokeWidth={2.2} className="mb-1 size-6 text-muted-foreground" />
+            <span className="text-label">파일을 끌어다 놓거나 눌러서 골라 주세요</span>
+            <span className="text-caption text-muted-foreground">
+              {onlyImg ? 'JPG, PNG, GIF 사진 · 20MB까지' : '파일 하나에 20MB까지'}
+            </span>
+          </button>
+
+          {attachments.length > 0 && (
+            <ul aria-label="첨부한 파일" className="mt-2">
+              {attachments.map((attachment) => (
+                <AttachmentRow
+                  key={attachment.key}
+                  attachment={attachment}
+                  onRemove={() => removeAttachments([attachment])}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import {
   saveSupportInterface,
   supportDetailInterface,
   supportListInterface,
+  SupportStatus,
   supportStatusInterface,
 } from '../types/TypeBank';
 import { pagedResponseInterface } from '../types/TypeCommon';
@@ -10,7 +11,7 @@ import { pagedResponseInterface } from '../types/TypeCommon';
 // 예산 지원 신청(/budget/application*). 회계 내역(/budget/history*)은 다른 파일에 둔다
 
 // 빈 문자열이면 전체. 백엔드는 빈 status를 null(전체)로 받는다
-export type SupportStatusFilter = '' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
+export type SupportStatusFilter = '' | SupportStatus;
 
 export interface BankSupportListParams {
   status: SupportStatusFilter;

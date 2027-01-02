@@ -341,6 +341,7 @@ const handleDelete = (id: number) => {
   ```
 
   - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.**
+  - 새 화면(`tw-base`)은 예외다. 실패하면 그 자리에 "불러오지 못했어요"와 다시 불러오기 버튼을 둔다(예: `components/budget/LoadStatus.tsx`). 불러오는 동안에는 `components/ui/spinner.tsx`의 `Spinner`를 쓴다.
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.

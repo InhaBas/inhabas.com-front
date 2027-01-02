@@ -399,7 +399,7 @@ const ModalInner = styled.div`
 
 - [ ] 모달 컴포넌트 `max-height`, 모바일 바텀 시트 전환
 - [ ] 관리자 테이블(`MyUserTable` 등) 가로 스크롤 또는 카드뷰
-- [ ] 회계 테이블(`BankTable`, `BankSupportTable`) 조정
+- [x] 회계 화면: 표 대신 목록+본문으로 바꿈(`BudgetWorkspace`)
 - [ ] 폰트 크기 `rem`/`clamp` 전환 검토
 
 ---

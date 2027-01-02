@@ -7,7 +7,6 @@ import ActivityDetail from '../pages/activity/ActivityDetail';
 import Bank from '../pages/budget/Bank';
 import BankSupport from '../pages/budget/BankSupport';
 import BankSupportCreate from '../pages/budget/BankSupportCreate';
-import BankSupportDetail from '../pages/budget/BankSupportDetail';
 
 const MainRoute = () => {
   const { isAccessible } = GetRoleAuthorization();
@@ -22,8 +21,9 @@ const MainRoute = () => {
       {isAccessible('OverDeactivate') && (
         <>
           <Route path="bank" element={<Bank />} />
+          <Route path="bank/detail/:id" element={<Bank />} />
           <Route path="bank/support" element={<BankSupport />} />
-          <Route path="bank/support/detail/:id" element={<BankSupportDetail />} />
+          <Route path="bank/support/detail/:id" element={<BankSupport />} />
           <Route path="bank/support/create" element={<BankSupportCreate />} />
           <Route path="bank/support/update/:id" element={<BankSupportCreate />} />
         </>
