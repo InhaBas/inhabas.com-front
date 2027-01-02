@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import LoadStatus from '@/components/budget/LoadStatus';
 import Pagination from '@/components/common/Pagination';
+import ScrollFade from '@/components/common/ScrollFade';
 import type { pagedResponseInterface } from '@/types/TypeCommon';
 
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -36,11 +37,14 @@ const BudgetList = <T extends { id: number }>({
   return (
     <>
       {/* 쪽을 넘기면 목록을 맨 위부터 보여 준다 */}
-      <ul key={page.pageInfo.pageNumber} className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
-        {page.data.map((item) => (
-          <li key={item.id}>{renderRow(item)}</li>
-        ))}
-      </ul>
+      <div key={page.pageInfo.pageNumber} className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="px-2.5 py-2">
+          {page.data.map((item) => (
+            <li key={item.id}>{renderRow(item)}</li>
+          ))}
+        </ul>
+        <ScrollFade />
+      </div>
       <div className="md:border-t">
         <Pagination
           currentPage={currentPage}

@@ -7,6 +7,7 @@ import BoardSearch from '@/components/board/BoardSearch';
 import LoadError from '@/components/common/LoadError';
 import MenuTitle from '@/components/common/MenuTitle';
 import Pagination from '@/components/common/Pagination';
+import ScrollFade from '@/components/common/ScrollFade';
 import StateMessage from '@/components/common/StateMessage';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { type Board, getBoardMenu } from '@/constants/boards';
@@ -150,11 +151,7 @@ const BoardListPane = ({ board, group, list, selectedId, canWrite }: BoardListPa
             ))}
           </ul>
         )}
-        {/* 아래에 글이 더 있으면 마지막 줄이 흐려 보인다. 끝까지 내리면 빈 자리에 놓여 글을 가리지 않는다 */}
-        <div
-          aria-hidden
-          className="pointer-events-none sticky bottom-0 hidden h-12 shrink-0 bg-linear-to-t from-card to-transparent md:block"
-        />
+        <ScrollFade />
       </div>
 
       {data && !isEmpty && data.pageInfo.totalPages > 1 && (
