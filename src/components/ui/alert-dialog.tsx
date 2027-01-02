@@ -29,7 +29,7 @@ const AlertDialog = ({
   <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/50" />
-      <AlertDialogPrimitive.Popup className="tw-base fixed top-1/2 left-1/2 z-50 w-[calc(100%-3rem)] max-w-90 -translate-1/2 rounded-2xl bg-popover p-6 shadow-float outline-none">
+      <AlertDialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-3rem)] max-w-90 -translate-1/2 rounded-2xl bg-popover p-6 shadow-float outline-none">
         <AlertDialogPrimitive.Title className="text-heading">{title}</AlertDialogPrimitive.Title>
         {description && (
           <AlertDialogPrimitive.Description className="mt-2 text-body whitespace-pre-line text-foreground-sub">

@@ -54,7 +54,7 @@ const ActivityDetail = () => {
 
   if (!detail) {
     return (
-      <main className="tw-base w-full py-24">
+      <main className="w-full py-24">
         <LazyFallback label="글을" failed={isLoadFailure(error)} />
       </main>
     );
@@ -64,7 +64,7 @@ const ActivityDetail = () => {
   const isMine = writerId === userId;
 
   return (
-    <main className="tw-base mx-auto w-full max-w-3xl min-w-0 px-6 pt-2 pb-12 md:px-8 md:pt-8 md:pb-20">
+    <main className="mx-auto w-full max-w-3xl min-w-0 px-6 pt-2 pb-12 md:px-8 md:pt-8 md:pb-20">
       <Link
         to="/activity"
         className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-md pr-3 text-label text-muted-foreground hover:text-foreground"

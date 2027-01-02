@@ -16,7 +16,7 @@ interface BudgetWorkspaceProps {
   넓은 화면에서는 높이를 화면에 맞추고 목록과 본문이 따로 스크롤된다
 */
 const BudgetWorkspace = ({ list, detail, isDetailOpen }: BudgetWorkspaceProps) => (
-  <main className="tw-base w-full bg-background md:grid md:h-[calc(100dvh-4rem)] md:min-h-120 md:grid-cols-[350px_minmax(0,1fr)] md:gap-3 md:bg-muted md:p-3 xl:grid-cols-[216px_430px_minmax(0,1fr)] xl:gap-4 xl:p-4">
+  <main className="w-full bg-background md:grid md:h-[calc(100dvh-4rem)] md:min-h-120 md:grid-cols-[350px_minmax(0,1fr)] md:gap-3 md:bg-muted md:p-3 xl:grid-cols-[216px_430px_minmax(0,1fr)] xl:gap-4 xl:p-4">
     <SideMenu group={BUDGET_GROUP} />
     <section
       aria-label="목록"

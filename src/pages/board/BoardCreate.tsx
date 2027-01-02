@@ -88,7 +88,7 @@ const BoardCreate = ({ board }: { board: Board }) => {
   };
 
   return (
-    <main className="tw-base w-full bg-background md:min-h-[calc(100dvh-4rem)] md:bg-muted md:p-3 xl:p-4">
+    <main className="w-full bg-background md:min-h-[calc(100dvh-4rem)] md:bg-muted md:p-3 xl:p-4">
       <div className="mx-auto max-w-240 bg-card px-6 py-6 md:rounded-xl md:p-8">
         <h1 className="mb-6 text-title">{isEditing ? '글 수정' : `${name} 글쓰기`}</h1>
         {renderContent()}

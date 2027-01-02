@@ -31,7 +31,7 @@ const Dialog = ({ open, onClose, title, wide = false, children }: DialogProps) =
       >
         <DialogPrimitive.Popup
           className={cn(
-            'tw-base flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-card shadow-float outline-none',
+            'flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-card shadow-float outline-none',
             'transition duration-200 data-starting-style:translate-y-4 data-starting-style:opacity-0 motion-reduce:transition-none',
             wide ? 'max-md:h-full max-md:rounded-none md:max-w-150' : 'md:max-w-lg',
           )}

@@ -44,7 +44,7 @@ const BankSupportCreate = () => {
   };
 
   return (
-    <main className="tw-base w-full bg-background md:bg-muted md:p-3 xl:grid xl:grid-cols-[216px_minmax(0,1fr)] xl:gap-4 xl:p-4">
+    <main className="w-full bg-background md:bg-muted md:p-3 xl:grid xl:grid-cols-[216px_minmax(0,1fr)] xl:gap-4 xl:p-4">
       <SideMenu group={BUDGET_GROUP} />
       <section className="bg-card px-6 pt-1 pb-10 md:rounded-xl md:pt-6">
         <div className="mx-auto max-w-160">

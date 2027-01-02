@@ -53,7 +53,7 @@ const Toaster = () => (
       {/* 열려 있는 대화상자보다 위에 보이고, 바텀시트의 버튼을 가리지 않게 화면 위쪽에 둔다 */}
       <Toast.Viewport
         aria-label="알림"
-        className="tw-base pointer-events-none fixed inset-x-4 top-4 z-60 mx-auto flex max-w-md flex-col gap-2"
+        className="pointer-events-none fixed inset-x-4 top-4 z-60 mx-auto flex max-w-md flex-col gap-2"
       >
         <ToastList />
       </Toast.Viewport>

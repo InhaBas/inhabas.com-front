@@ -17,7 +17,7 @@ const Activity = () => {
   const { isAuthorizedOverSecretary } = GetRoleAuthorization();
 
   return (
-    <main className="tw-base mx-auto w-full max-w-282 min-w-0 px-6 pt-4 pb-10 md:px-8 md:py-12 xl:px-6">
+    <main className="mx-auto w-full max-w-282 min-w-0 px-6 pt-4 pb-10 md:px-8 md:py-12 xl:px-6">
       <div className="flex min-h-11 items-center justify-between gap-4">
         <h1 className="text-title">동아리 활동</h1>
         {isAuthorizedOverSecretary && (

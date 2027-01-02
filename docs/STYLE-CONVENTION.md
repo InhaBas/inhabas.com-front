@@ -85,19 +85,16 @@ const BoardCard = ({ title, createdAt, isAuthor }: BoardCardProps) => {
 
 ## 스타일
 
-styled-components에서 Tailwind CSS v4로 옮기는 중입니다. 결정 이유는
-[ADR 0001](./adr/0001-tailwind-and-shadcn.md)에 있습니다.
+Tailwind CSS v4로 씁니다. 결정 이유는 [ADR 0001](./adr/0001-tailwind-and-shadcn.md)에 있습니다.
 
-- **새 화면과 개편하는 화면은 Tailwind로** 씁니다. 아직 옮기지 않은 화면을 작게 고칠 때는 styled-components를 그대로 씁니다.
-- **한 컴포넌트에 둘을 섞지 않습니다.** 같은 요소에 섞으면 styled-components가 항상 이겨 Tailwind 클래스가 먹지 않습니다.
-- 새 화면은 **가장 바깥 요소에 `tw-base`**를 답니다. 여백·목록 점·버튼 테두리 같은 브라우저 기본 모양을 그 안쪽에서만 지웁니다. 대화상자처럼 `body` 아래에 따로 그려지는 부품에도 답니다.
+- 여백·목록 점·버튼 테두리 같은 브라우저 기본 모양은 Preflight가 모두 지웁니다. 필요한 모양은 클래스로 적습니다.
 - 색·글자·모서리·그림자는 **`src/styles/tailwind.css`의 토큰만** 씁니다. Tailwind 기본 색(`bg-blue-500`)과 글자 크기(`text-sm`)는 지워 두어 동작하지 않습니다.
 - 글자 크기 토큰은 줄 높이와 굵기까지 함께 정합니다. `text-title` 하나면 됩니다.
 - 다크 모드는 지원하지 않습니다. `dark:` 클래스를 넣지 않습니다.
 
 ```tsx
 // ✅ 좋은 예
-<section className="tw-base rounded-xl bg-card p-6">
+<section className="rounded-xl bg-card p-6">
   <h2 className="text-heading">공지사항</h2>
   <p className="text-body text-foreground-sub">본문</p>
 </section>

@@ -10,7 +10,7 @@ interface LazyFallbackProps {
 
 // 내려받는 부품이나 조회하는 내용의 자리. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
 const LazyFallback = ({ label, failed = false }: LazyFallbackProps) => (
-  <div className="tw-base grid min-h-40 place-items-center text-center">
+  <div className="grid min-h-40 place-items-center text-center">
     {failed ? (
       <div className="flex flex-col items-center gap-3">
         <p className="text-body text-foreground-sub">{label} 불러오지 못했어요</p>

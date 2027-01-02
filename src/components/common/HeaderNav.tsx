@@ -106,7 +106,7 @@ const HeaderNav = () => {
 
   return (
     <>
-      <header className="tw-base sticky top-0 z-5 flex h-13 items-center justify-between bg-background px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr]">
+      <header className="sticky top-0 z-5 flex h-13 items-center justify-between bg-background px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr]">
         <Link to="/" className="justify-self-start rounded-md">
           <Logo />
         </Link>

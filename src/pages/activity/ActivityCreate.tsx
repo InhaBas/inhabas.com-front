@@ -98,14 +98,14 @@ const ActivityCreate = () => {
 
   if (isUpdate && !detail) {
     return (
-      <main className="tw-base w-full py-24">
+      <main className="w-full py-24">
         <LazyFallback label="글을" failed={isLoadFailure(error)} />
       </main>
     );
   }
 
   return (
-    <main className="tw-base mx-auto w-full max-w-4xl min-w-0 px-6 pt-4 pb-12 md:px-8 md:py-12">
+    <main className="mx-auto w-full max-w-4xl min-w-0 px-6 pt-4 pb-12 md:px-8 md:py-12">
       <h1 className="text-title">{isUpdate ? '활동 글 수정' : '활동 글 쓰기'}</h1>
       {/* form으로 감싸지 않는다. 편집기의 링크 입력칸에서 Enter를 누르면 글이 올라간다 */}
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">

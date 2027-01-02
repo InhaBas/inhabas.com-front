@@ -15,7 +15,7 @@ const Bottom = () => {
   const { data: chief } = useQuery(memberQueries.chief());
 
   return (
-    <footer className="tw-base bg-muted text-caption text-muted-foreground">
+    <footer className="bg-muted text-caption text-muted-foreground">
       <div className="mx-auto max-w-282 px-6 py-12">
         <div className="grid gap-8 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>

@@ -28,7 +28,7 @@ const CommentInput = ({ boardId, menuId, parentId }: commentPropsInterface) => {
   };
 
   return (
-    <div className="tw-base flex w-full flex-col items-end gap-2">
+    <div className="flex w-full flex-col items-end gap-2">
       <Textarea
         aria-label={`${noun} 내용`}
         placeholder={`${noun}을 남겨 보세요`}

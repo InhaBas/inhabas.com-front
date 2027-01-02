@@ -42,7 +42,7 @@ const AllMenu = () => {
   };
 
   return (
-    <main className="tw-base mx-auto max-w-xl pb-4">
+    <main className="mx-auto max-w-xl pb-4">
       <h1 className="px-6 pt-4 pb-2 text-title">전체</h1>
 
       <div className="min-h-23 border-b-12 border-muted px-3 pb-3">

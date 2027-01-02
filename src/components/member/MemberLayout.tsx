@@ -15,7 +15,7 @@ interface MemberLayoutProps {
 
 // 상단 메뉴가 없는 화면(로그인·가입·약관·404)의 틀. 로고를 누르면 홈으로 간다
 const MemberLayout = ({ wide = false, centered = false, children }: MemberLayoutProps) => (
-  <div className="tw-base flex min-h-dvh flex-col bg-background">
+  <div className="flex min-h-dvh flex-col bg-background">
     <header className="flex h-13 shrink-0 items-center px-6 md:h-16">
       <Link to="/" aria-label="IBAS 홈" className="rounded-md">
         <Logo />

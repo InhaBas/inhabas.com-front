@@ -12,7 +12,7 @@
   letter-spacing: normal !important;
 }
 
-/* tw-base가 지운 목록·링크 모양을 되살린다 */
+/* Preflight가 지운 목록·링크 모양을 되살린다 */
 .policy-content ol {
   padding-left: 1.5em;
   list-style: decimal;

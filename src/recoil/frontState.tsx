@@ -3,12 +3,6 @@ import { atom } from 'recoil';
 import { getFailRefreshing, setFailRefreshing, subscribeFailRefreshing } from '../api/token';
 import { modalInterface } from '../types/TypeCommon';
 
-// common
-export const menuId = atom({
-  key: 'menuId',
-  default: 0,
-});
-
 // login
 export const majorSelected = atom({
   key: 'majorSelected',

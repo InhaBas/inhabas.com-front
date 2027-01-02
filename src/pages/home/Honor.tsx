@@ -9,7 +9,7 @@ const Honor = () => {
   const { data: honors, error } = useQuery(memberQueries.hallOfFameList());
 
   return (
-    <main className="tw-base bg-muted py-10 md:py-16">
+    <main className="bg-muted py-10 md:py-16">
       <div className="mx-auto max-w-282">
         <div className="px-6 pb-6 md:px-8 md:pb-8 xl:px-6">
           <h1 className="text-title">명예의 전당</h1>

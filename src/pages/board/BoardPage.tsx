@@ -24,7 +24,7 @@ const BoardPage = ({ board }: { board: Board }) => {
   const list = useBoardList({ board, selectedId: id, enabled: canRead });
 
   return (
-    <main className="tw-base grid w-full bg-background md:h-[calc(100dvh-4rem)] md:min-h-120 md:grid-cols-[350px_minmax(0,1fr)] md:gap-3 md:bg-muted md:p-3 xl:grid-cols-[216px_430px_minmax(0,1fr)] xl:gap-4 xl:p-4">
+    <main className="grid w-full bg-background md:h-[calc(100dvh-4rem)] md:min-h-120 md:grid-cols-[350px_minmax(0,1fr)] md:gap-3 md:bg-muted md:p-3 xl:grid-cols-[216px_430px_minmax(0,1fr)] xl:gap-4 xl:p-4">
       <SideMenu group={group} />
       {!isChecking && !canRead ? (
         <section className="flex bg-card md:col-span-2 md:rounded-xl">

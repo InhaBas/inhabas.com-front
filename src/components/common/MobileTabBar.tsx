@@ -44,7 +44,7 @@ const MobileTabBar = () => {
   ];
 
   return (
-    <div className="tw-base h-16 md:hidden">
+    <div className="h-16 md:hidden">
       <nav
         aria-label="하단 메뉴"
         className="fixed inset-x-0 bottom-0 z-5 flex h-16 border-t bg-background px-2 pt-1"

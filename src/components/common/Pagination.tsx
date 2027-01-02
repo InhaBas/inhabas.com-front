@@ -49,7 +49,7 @@ const Pagination = ({ currentPage, totalPage, onPageChange }: paginationPropsInt
   return (
     <nav
       aria-label="페이지 이동"
-      className="tw-base @container flex w-full items-center justify-center py-5 md:gap-1"
+      className="@container flex w-full items-center justify-center py-5 md:gap-1"
     >
       {renderArrows(arrows.before)}
       {pages.map((page) => (

@@ -47,7 +47,7 @@ const Introduce = () => {
   };
 
   return (
-    <main className="tw-base bg-background">
+    <main className="bg-background">
       <section className="mx-auto grid max-w-282 gap-4 px-6 pt-3 pb-6 md:gap-6 md:pt-14 md:pb-10 xl:grid-cols-[1.1fr_1fr] xl:items-end xl:gap-16 xl:pt-18 xl:pb-14">
         <h1 className="text-display-sm">빅데이터를 함께 배우고 써 보는 동아리예요</h1>
         <p className="text-body text-foreground-sub">

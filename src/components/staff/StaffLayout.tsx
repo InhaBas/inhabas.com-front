@@ -12,7 +12,7 @@ const StaffLayout = ({ children }: StaffLayoutProps) => {
   const group = useVisibleMyGroup();
 
   return (
-    <div className="tw-base w-full bg-background md:bg-muted md:p-4 xl:grid xl:grid-cols-[216px_minmax(0,1fr)] xl:items-start xl:gap-4">
+    <div className="w-full bg-background md:bg-muted md:p-4 xl:grid xl:grid-cols-[216px_minmax(0,1fr)] xl:items-start xl:gap-4">
       <SideMenu group={group} />
       <main className="min-w-0">{children}</main>
     </div>

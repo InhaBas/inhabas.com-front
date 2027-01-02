@@ -152,8 +152,8 @@ Tailwind CSS v4와 shadcn(Base UI)으로 정했다. 이유와 검토한 다른 �
 디자인 개편과 함께 화면별 PR로 옮긴다.
 
 - [x] Tailwind, 디자인 토큰, shadcn 설정
-- [ ] 화면별 전환
-- [ ] styled-components 제거, Preflight 켜기, `tw-base` 제거
+- [x] 화면별 전환
+- [x] styled-components 제거, Preflight 켜기, `tw-base` 제거
 
 ---
 
@@ -198,7 +198,7 @@ Tailwind CSS v4와 shadcn(Base UI)으로 정했다. 이유와 검토한 다른 �
 | 🟡 중간  | 상대 경로 → `@/` 변환 (설정은 완료)    | 낮음      | 개편과 함께 |
 | ✅ 완료  | useFetch → TanStack Query (#661–#674)  | -         | -           |
 | 🟢 장기  | Recoil → Jotai                         | 중간      | 2~4주       |
-| 🔴 진행  | styled-components → Tailwind CSS v4    | 중간~높음 | 개편과 함께 |
+| ✅ 완료  | styled-components → Tailwind CSS v4    | -         | -           |
 | 🟢 장기  | TypeScript strict 강화                 | 중간      | 4~6주       |
 
 ---

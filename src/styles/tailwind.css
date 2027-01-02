@@ -2,11 +2,11 @@
   디자인 토큰과 Tailwind 설정. 색·글자·모서리·그림자 값은 이 파일에만 둔다.
   결정 이유는 docs/adr/0001-tailwind-and-shadcn.md, 쓰는 법은 docs/STYLE-CONVENTION.md를 본다.
 
-  Preflight(전역 초기화)는 넣지 않는다. 아직 styled-components로 그리는 화면의 모양이 바뀐다.
-  새 화면은 가장 바깥 요소에 tw-base 클래스를 달아 그 안쪽만 초기화한다.
+  여백·목록 점·버튼 테두리 같은 브라우저 기본 모양은 Preflight가 모든 화면에서 지운다.
 */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '../';
 
@@ -144,86 +144,28 @@
 @custom-variant data-horizontal (&:where([data-orientation='horizontal']));
 @custom-variant data-vertical (&:where([data-orientation='vertical']));
 
-/*
-  새 화면용 초기화. Tailwind 4.3.5 Preflight에서 이 프로젝트에 필요한 규칙만 tw-base 안쪽으로 좁혔다.
-  대화상자처럼 body 아래에 따로 그려지는 부품은 그 부품에도 tw-base를 단다.
-  styled-components를 모두 걷어내면 이 블록을 지우고 Preflight를 켠다.
-*/
+/* Preflight 위에 더하는 이 프로젝트의 기본 모양 */
 @layer base {
-  .tw-base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-sans);
-    line-height: 1.5;
-    /* 아직 옮기지 않은 화면의 Div가 물려주는 nowrap을 푼다 */
-    white-space: normal;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
 
-  .tw-base * {
-    font-family: inherit;
-  }
-
-  .tw-base code,
-  .tw-base pre {
-    font-family: var(--font-mono);
-  }
-
-  :where(.tw-base, .tw-base *),
-  :where(.tw-base, .tw-base *)::before,
-  :where(.tw-base, .tw-base *)::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border: 0 solid var(--color-border);
-  }
-
-  :where(.tw-base) :where(h1, h2, h3, h4, h5, h6) {
-    font-size: inherit;
-    font-weight: inherit;
-  }
-
-  :where(.tw-base) :where(a) {
-    color: inherit;
-    text-decoration: inherit;
-  }
-
-  :where(.tw-base) :where(ol, ul, menu) {
-    list-style: none;
-  }
-
-  :where(.tw-base) :where(img, svg, video) {
-    display: block;
-    vertical-align: middle;
-  }
-
-  :where(.tw-base) :where(img, video) {
-    max-width: 100%;
-    height: auto;
-  }
-
-  :where(.tw-base) :where(table) {
-    border-collapse: collapse;
-  }
-
-  :where(.tw-base) :where(button, input, select, textarea) {
-    border-radius: 0;
-    background-color: transparent;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-  }
-
-  :where(.tw-base) :where(textarea) {
-    resize: vertical;
-  }
-
-  :where(.tw-base) :where(input, textarea)::placeholder {
+  ::placeholder {
     color: var(--color-muted-foreground);
-    opacity: 1;
   }
 
-  :where(.tw-base, .tw-base *):focus-visible {
+  :focus-visible {
     outline: 3px solid var(--color-ring);
     outline-offset: 2px;
   }

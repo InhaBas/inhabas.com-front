@@ -112,7 +112,7 @@ const Scholarship = () => {
   };
 
   return (
-    <main className="tw-base bg-background">
+    <main className="bg-background">
       <section className="mx-auto grid max-w-282 gap-6 px-6 pt-3 pb-10 md:gap-10 md:pt-14 md:pb-24 xl:grid-cols-[1.1fr_1fr] xl:gap-16 xl:pt-18">
         <h1 className="text-display-sm">최태성 장학회가 IBAS의 배움을 도와요</h1>
         <div className="flex flex-col gap-4 text-body text-foreground-sub xl:pt-3">

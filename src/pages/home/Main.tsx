@@ -30,7 +30,7 @@ const Main = () => {
   const canApply = recruitment !== null && (isNotLogin || access === 'signing');
 
   return (
-    <main className="tw-base">
+    <main>
       <HomeHero canApply={canApply} />
       <HomeActivities />
       <div className="md:bg-muted md:py-16 xl:py-24">

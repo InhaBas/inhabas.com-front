@@ -215,7 +215,7 @@ const DragNDrop = ({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
       }}
       onDrop={handleDrop}
-      className="tw-base w-full min-w-0"
+      className="w-full min-w-0"
     >
       <input
         ref={inputRef}

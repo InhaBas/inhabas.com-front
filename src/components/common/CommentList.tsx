@@ -33,7 +33,7 @@ const CommentList = ({ boardId, menuId, token, canReply = true }: CommentListPro
   if (!comments) return null;
 
   return (
-    <section aria-label="댓글" className="tw-base mb-4 w-full min-w-0">
+    <section aria-label="댓글" className="mb-4 w-full min-w-0">
       <h2 className="border-t border-border pt-6 pb-2 text-heading">
         댓글 {countComments(comments)}개
       </h2>

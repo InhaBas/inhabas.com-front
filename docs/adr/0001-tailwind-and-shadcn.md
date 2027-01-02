@@ -24,8 +24,7 @@
 
 - **용량**: 8개 부품을 모두 쓴 실험에서 Base UI가 Radix 조합보다 gzip 기준 약 42KB 컸다. 대화상자만 쓰면 차이는 약 2KB다. 필요한 부품만 가져온다.
 - **지원 브라우저**: Safari 16.4, Chrome 111, Samsung Internet 22, Firefox 128 이상만 지원한다. 그보다 오래된 브라우저에서는 화면이 깨질 수 있다.
-- **두 방식의 공존**: 옮기는 동안 styled-components와 Tailwind가 함께 있다. 같은 요소에 섞으면 styled-components가 이긴다. 한 컴포넌트에는 한 가지만 쓴다.
-- **Preflight를 아직 켜지 않는다**: 켜면 옮기지 않은 화면의 모양이 바뀐다. 그동안 새 화면은 `tw-base` 클래스로 그 안쪽만 초기화한다. styled-components를 제거할 때 Preflight를 켜고 `tw-base`를 지운다.
+- **두 방식의 공존**: 옮기는 동안 styled-components와 Tailwind가 함께 있었고, Preflight를 끈 채 새 화면만 `tw-base` 클래스로 초기화했다. 2027-01-02에 styled-components를 제거하면서 Preflight를 켜고 `tw-base`를 지웠다.
 
 ## 검토한 다른 방법
 

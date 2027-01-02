@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useRecoilValue } from 'recoil';
-import { ThemeProvider } from 'styled-components';
 
 import Bottom from './components/common/Bottom';
 import MobileTabBar from './components/common/MobileTabBar';
@@ -16,9 +15,6 @@ import Signup from './pages/member/Signup';
 import SignupQuestion from './pages/member/SignupQuestion';
 import NotFound from './pages/NotFound';
 import { failRefreshing } from './recoil/frontState';
-import { Div } from './styles/assets/Div';
-import GlobalStyle from './styles/Globalstyles';
-import { theme } from './styles/theme';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/toaster';
 import { notify } from '@/lib/notify';
@@ -37,12 +33,11 @@ const App = () => {
   }, [location, isNotLogin]);
 
   return (
-    <ThemeProvider theme={theme}>
-      <GlobalStyle />
+    <>
       <Modal />
       <ConfirmDialog />
       <Toaster />
-      <Div width="100%" $minHeight="100vh">
+      <div className="min-h-screen">
         <ScrollToTop />
         <Routes>
           {/* HeaderNav가 필요 없는 page 일 경우 여기에 Route 정의  */}
@@ -56,8 +51,8 @@ const App = () => {
         </Routes>
         <Bottom />
         <MobileTabBar />
-      </Div>
-    </ThemeProvider>
+      </div>
+    </>
   );
 };
 

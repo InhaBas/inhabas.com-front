@@ -22,7 +22,7 @@ const MyInfo = () => {
   const visibleMyGroup = useVisibleMyGroup();
 
   return (
-    <main className="tw-base md:min-h-[calc(100dvh-4rem)] md:bg-muted md:p-4 xl:grid xl:grid-cols-[216px_1fr] xl:gap-4">
+    <main className="md:min-h-[calc(100dvh-4rem)] md:bg-muted md:p-4 xl:grid xl:grid-cols-[216px_1fr] xl:gap-4">
       <SideMenu group={visibleMyGroup} />
 
       <div className="min-w-0 bg-card md:rounded-xl">

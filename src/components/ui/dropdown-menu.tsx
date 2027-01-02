@@ -28,7 +28,7 @@ const DropdownMenuContent = ({
     <MenuPrimitive.Positioner className="z-20" align={align} sideOffset={8} collisionPadding={12}>
       <MenuPrimitive.Popup
         className={cn(
-          'tw-base max-h-(--available-height) w-66 overflow-y-auto rounded-xl border bg-popover p-2.5 shadow-float outline-none',
+          'max-h-(--available-height) w-66 overflow-y-auto rounded-xl border bg-popover p-2.5 shadow-float outline-none',
           className,
         )}
         {...props}
