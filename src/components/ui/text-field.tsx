@@ -43,15 +43,7 @@ interface FieldFrameProps extends FieldProps {
   children: ReactNode;
 }
 
-const FieldFrame = ({
-  id,
-  label,
-  optional,
-  help,
-  error,
-  className,
-  children,
-}: FieldFrameProps) => (
+const FieldFrame = ({ id, label, optional, help, error, className, children }: FieldFrameProps) => (
   <div data-field className={className}>
     <label htmlFor={id} className="mb-2 block text-label">
       {label}

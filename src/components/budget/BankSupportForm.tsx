@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import AmountField from '@/components/budget/AmountField';
 import ReceiptField from '@/components/budget/ReceiptField';
 import { Button } from '@/components/ui/button';
 import { TextareaField, TextField } from '@/components/ui/text-field';
@@ -10,7 +11,7 @@ import {
   toBankSupportPayload,
   validateBankSupport,
 } from '@/functions/bankSupportFunctions';
-import { getTodayKST, MAX_LENGTH, toAmountInput, toDateOnly } from '@/functions/budgetValidation';
+import { getTodayKST, MAX_LENGTH, toDateOnly } from '@/functions/budgetValidation';
 import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useReceiptUpload } from '@/hooks/useReceiptUpload';
 import { notify } from '@/lib/notify';
@@ -88,14 +89,11 @@ const BankSupportForm = ({ application }: BankSupportFormProps) => {
           value={values.dateUsed}
           onChange={(event) => change({ dateUsed: event.target.value })}
         />
-        <TextField
+        <AmountField
           label="지출액"
-          inputMode="numeric"
-          placeholder="0"
-          suffix="원"
           error={errors.amount}
           value={values.amount}
-          onChange={(event) => change({ amount: toAmountInput(event.target.value) })}
+          onChange={(amount) => change({ amount })}
         />
       </div>
       <TextareaField

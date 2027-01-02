@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 
+import AmountField from '@/components/budget/AmountField';
 import MemberPicker from '@/components/budget/MemberPicker';
 import ReceiptField from '@/components/budget/ReceiptField';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import {
   toBankHistoryPayload,
   validateBankHistory,
 } from '@/functions/bankHistoryFunctions';
-import { getTodayKST, MAX_LENGTH, toAmountInput, toDateOnly } from '@/functions/budgetValidation';
+import { getTodayKST, MAX_LENGTH, toDateOnly } from '@/functions/budgetValidation';
 import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useReceiptUpload } from '@/hooks/useReceiptUpload';
 import { notify } from '@/lib/notify';
@@ -70,7 +71,7 @@ const BankHistoryForm = ({ history, onClose }: BankHistoryFormProps) => {
     if (isSaving || !check()) return;
 
     const body = toBankHistoryPayload(values, receipts.fileIds);
-    // 실패 알림은 공통 handleApiError가 띄우고, 폼은 열어 둔다
+    // 실패 알림은 공통 handleMutationError가 띄우고, 폼은 열어 둔다
     if (history) {
       updateMutation.mutate(
         { id: String(history.id), body },
@@ -138,14 +139,11 @@ const BankHistoryForm = ({ history, onClose }: BankHistoryFormProps) => {
             value={values.dateUsed}
             onChange={(event) => change({ dateUsed: event.target.value })}
           />
-          <TextField
+          <AmountField
             label={values.type === 'income' ? '수입액' : '지출액'}
-            inputMode="numeric"
-            placeholder="0"
-            suffix="원"
             error={errors.amount}
             value={values.amount}
-            onChange={(event) => change({ amount: toAmountInput(event.target.value) })}
+            onChange={(amount) => change({ amount })}
           />
         </div>
 

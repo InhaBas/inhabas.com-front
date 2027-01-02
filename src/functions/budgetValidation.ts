@@ -13,8 +13,15 @@ export const getTodayKST = (now: Date = new Date()): string =>
 export const toDateOnly = (date: string) => date.split('T')[0];
 export const toServerDate = (date: string) => `${toDateOnly(date)}T00:00:00`;
 
-// 금액 칸에 숫자만 남긴다. 12,300처럼 붙여 넣어도 된다. 백엔드 Integer 범위를 넘지 않게 9자리까지 받는다
-export const toAmountInput = (value: string) => value.replace(/\D/g, '').slice(0, 9);
+// 백엔드 Integer 범위를 넘지 않게 9자리까지 받는다
+const MAX_AMOUNT = 999_999_999;
+
+// 12,300원처럼 붙여 넣어도 되게 쉼표·빈칸·원만 뺀다. 소수점이나 빼기를 함께 빼면 다른 금액이 되므로 남겨서 오류로 알린다
+export const toAmountInput = (value: string) => value.replace(/[,\s]|원$/g, '');
+
+// 숫자만 있으면 쉼표를 넣는다
+export const formatAmountInput = (amount: string) =>
+  /^\d+$/.test(amount) ? amount.replace(/\B(?=(\d{3})+$)/g, ',') : amount;
 
 export const validateDate = (label: string, date: string, today: string = getTodayKST()) => {
   if (date === '') return `${label}을 골라 주세요.`;
@@ -23,8 +30,13 @@ export const validateDate = (label: string, date: string, today: string = getTod
   return undefined;
 };
 
-export const validateAmount = (amount: string) =>
-  Number(amount) >= 1 ? undefined : '1원 이상 적어 주세요.';
+export const validateAmount = (amount: string) => {
+  if (amount === '') return '금액을 적어 주세요.';
+  if (!/^\d+$/.test(amount)) return '소수점이나 기호 없이 숫자만 적어 주세요.';
+  if (Number(amount) < 1) return '1원 이상 적어 주세요.';
+  if (Number(amount) > MAX_AMOUNT) return `${MAX_AMOUNT.toLocaleString()}원까지 적을 수 있어요.`;
+  return undefined;
+};
 
 export const validateRequired = (value: string, message: string) =>
   value.trim() === '' ? message : undefined;
