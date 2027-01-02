@@ -12,6 +12,8 @@ const DropdownMenu = (props: MenuPrimitive.Root.Props) => (
   <MenuPrimitive.Root modal={false} {...props} />
 );
 
+type DropdownMenuActions = MenuPrimitive.Root.Actions;
+
 const DropdownMenuTrigger = MenuPrimitive.Trigger;
 
 interface DropdownMenuContentProps extends Omit<MenuPrimitive.Popup.Props, 'className'> {
@@ -60,6 +62,7 @@ const DropdownMenuLinkItem = (props: Omit<MenuPrimitive.LinkItem.Props, 'classNa
 
 export {
   DropdownMenu,
+  type DropdownMenuActions,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,

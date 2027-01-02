@@ -1,8 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
-import { type MouseEvent, useEffect, useState } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
+import { useRecoilState, useRecoilValue } from 'recoil';
 
 import Logo from '@/components/common/Logo';
 import NavItemIcon from '@/components/common/NavItemIcon';
@@ -10,6 +17,7 @@ import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
+  type DropdownMenuActions,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -31,8 +39,29 @@ import { cn } from '@/lib/utils';
 import { myInfoQueries, useEndSession } from '@/queries/myInfo';
 import { signUpQueries } from '@/queries/signUp';
 import { tokenAccess } from '@/recoil/backState';
-import { failRefreshing, menuId } from '@/recoil/frontState';
+import { failRefreshing } from '@/recoil/frontState';
 import type { NavGroup } from '@/types/TypeCommon';
+
+type MenuActionsRef = RefObject<DropdownMenuActions>;
+
+interface HeaderMenuProps {
+  onOpen: (actionsRef: MenuActionsRef) => void;
+  children: ReactNode;
+}
+
+/*
+  상단 메뉴 하나. 밖에서는 actionsRef의 close()로 닫는다.
+  open 값을 바꿔 닫으면 Base UI가 눌러서 열었던 것을 잊지 않아 그 뒤로 마우스를 올려도 열리지 않는다
+*/
+const HeaderMenu = ({ onOpen, children }: HeaderMenuProps) => {
+  const actionsRef = useRef<DropdownMenuActions>(null);
+
+  return (
+    <DropdownMenu actionsRef={actionsRef} onOpenChange={(open) => open && onOpen(actionsRef)}>
+      {children}
+    </DropdownMenu>
+  );
+};
 
 const HeaderNav = () => {
   const navigate = useNavigate();
@@ -40,8 +69,8 @@ const HeaderNav = () => {
   const endSession = useEndSession();
   const [access, setAccess] = useRecoilState(tokenAccess);
   const isNotLogin = useRecoilValue(failRefreshing);
-  const setCurrentMenuId = useSetRecoilState(menuId);
   const [dialog, setDialog] = useState<'login' | 'logout' | null>(null);
+  const openedMenu = useRef<MenuActionsRef | null>(null);
 
   /*
     로그인 상태와 내 정보 조회의 주인이다. 다른 화면은 useMyInfo()·useMyRole()로 이 결과를 구독만 한다.
@@ -55,11 +84,6 @@ const HeaderNav = () => {
   });
   const isSignedUp = signUpCheckData?.check;
   useQuery({ ...myInfoQueries.detail(), enabled: isSignedUp === true });
-
-  useEffect(() => {
-    setCurrentMenuId(findCurrentItem(pathname)?.menuId ?? 0);
-    // 처음 열 때만 정한다
-  }, []);
 
   useEffect(() => {
     // check 가 false라면 회원가입 진행중인 사람이라는 의미. 'signing'이 되면 /signUp/check를 더 요청하지 않는다
@@ -84,6 +108,12 @@ const HeaderNav = () => {
     setDialog(null);
     endSession();
     navigate('/');
+  };
+
+  // 메뉴는 한 번에 하나만 연다. 눌러서 연 메뉴는 마우스가 벗어나도 열려 있어 다른 메뉴와 겹친다
+  const closePreviousMenu = (opened: MenuActionsRef) => {
+    if (openedMenu.current !== opened) openedMenu.current?.current?.close();
+    openedMenu.current = opened;
   };
 
   const renderSections = (group: NavGroup) =>
@@ -113,7 +143,7 @@ const HeaderNav = () => {
 
         <nav aria-label="주 메뉴" className="hidden md:flex">
           {NAV_GROUPS.map((group) => (
-            <DropdownMenu key={group.name}>
+            <HeaderMenu key={group.name} onOpen={closePreviousMenu}>
               {/* 스치기만 해서는 열리지 않고, 메뉴로 내려가는 동안 닫히지 않게 조금 늦춘다. 클릭과 터치로도 열린다 */}
               <DropdownMenuTrigger
                 openOnHover
@@ -127,7 +157,7 @@ const HeaderNav = () => {
                 {group.name}
               </DropdownMenuTrigger>
               <DropdownMenuContent>{renderSections(group)}</DropdownMenuContent>
-            </DropdownMenu>
+            </HeaderMenu>
           ))}
         </nav>
 
@@ -139,7 +169,7 @@ const HeaderNav = () => {
           )}
         >
           {isLoggedIn ? (
-            <DropdownMenu>
+            <HeaderMenu onOpen={closePreviousMenu}>
               <DropdownMenuTrigger render={<Button variant="muted" />}>
                 {MY_GROUP.name}
               </DropdownMenuTrigger>
@@ -150,7 +180,7 @@ const HeaderNav = () => {
                   로그아웃
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+            </HeaderMenu>
           ) : (
             <Link to="/login" className={buttonVariants({ variant: 'muted' })}>
               로그인
