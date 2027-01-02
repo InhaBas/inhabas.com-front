@@ -72,7 +72,9 @@ export const myInfoQueries = {
   'default' 토큰으로 /myInfo가 한 번 더 나간다. 그래서 enabled: false로 두고, 재조회(무효화·refresh 뒤)는
   HeaderNav의 활성 쿼리가 맡는다. 이 값을 읽는 화면은 모두 HeaderNav가 함께 마운트된 HeaderNavLayout 아래에 있다
 */
-export const useMyInfo = () => useQuery({ ...myInfoQueries.detail(), enabled: false }).data;
+export const useMyInfoQuery = () => useQuery({ ...myInfoQueries.detail(), enabled: false });
+
+export const useMyInfo = () => useMyInfoQuery().data;
 
 /*
   옛 userRole atom의 값을 그대로 돌려준다

@@ -21,6 +21,7 @@ const MyBankSupportContainer = () => {
   return (
     <MyRecordList
       title="예산지원신청"
+      label="예산지원신청을"
       emptyText="아직 신청한 내역이 없어요"
       query={query}
       toRecord={({ id, title, status, dateCreated, dateChecked, dateDeposited }) => ({

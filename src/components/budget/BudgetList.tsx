@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import LoadStatus from '@/components/budget/LoadStatus';
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
 import ScrollFade from '@/components/common/ScrollFade';
 import type { pagedResponseInterface } from '@/types/TypeCommon';
@@ -29,7 +29,7 @@ const BudgetList = <T extends { id: number }>({
   onPageChange,
   renderRow,
 }: BudgetListProps<T>) => {
-  if (!page) return <LoadStatus {...query} label={label} />;
+  if (!page) return <LoadStatus query={query} label={label} />;
   if (page.data.length === 0) {
     return <p className="px-6 py-16 text-center text-body text-foreground-sub">{emptyText}</p>;
   }

@@ -66,17 +66,24 @@ type TextFieldProps = FieldProps &
   Omit<ComponentPropsWithoutRef<'input'>, 'id'> & {
     // '원'처럼 칸 안 오른쪽에 붙는 단위
     suffix?: string;
+    // 가입 화면처럼 칸을 크게 그릴 때
+    large?: boolean;
   };
 
 // 이름표와 도움말, 오류 안내가 붙은 한 줄 입력칸. className은 가장 바깥 요소에 붙는다
 const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
-  ({ label, optional, help, error, suffix, className, ...props }, ref) => {
+  ({ label, optional, help, error, suffix, large = false, className, ...props }, ref) => {
     const id = useId();
     const field = { label, optional, help, error };
 
     return (
       <FieldFrame id={id} className={className} {...field}>
-        <div className="flex min-h-13 items-center gap-3 rounded-lg border-2 border-transparent bg-muted px-4 focus-within:border-primary has-aria-invalid:border-destructive">
+        <div
+          className={cn(
+            'flex items-center gap-3 rounded-lg border-2 border-transparent bg-muted px-4 focus-within:border-primary has-aria-invalid:border-destructive',
+            large ? 'min-h-14' : 'min-h-13',
+          )}
+        >
           <input
             ref={ref}
             className="min-h-12 w-full min-w-0 flex-1 text-body text-foreground outline-none"

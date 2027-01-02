@@ -14,6 +14,7 @@ const MyCommentContainer = () => {
   return (
     <MyRecordList
       title="작성 댓글"
+      label="작성 댓글을"
       emptyText="아직 쓴 댓글이 없어요"
       query={query}
       // id는 댓글이 아니라 댓글을 단 글의 번호다

@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 
-import LazyFallback from '@/components/common/LazyFallback';
-import FieldError from '@/components/member/FieldError';
+import LoadStatus from '@/components/common/LoadStatus';
 import MemberLayout from '@/components/member/MemberLayout';
 import SignupClosed from '@/components/member/SignupClosed';
 import SignupComplete from '@/components/member/SignupComplete';
 import { Button } from '@/components/ui/button';
+import { FieldMessage } from '@/components/ui/text-field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   MAX_ANSWER_LENGTH,
@@ -14,11 +14,11 @@ import {
   toSignUpAnswersForm,
   validateSignUpAnswers,
 } from '@/functions/signUpFunctions';
-import { useFocusFirstError } from '@/hooks/useFocusFirstError';
+import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
-import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
+import { isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
 import type { answersInterface, questionnariesInterface } from '@/types/ibas/TypeMember';
 
@@ -32,8 +32,7 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
   // 서버에 저장돼 있는 답변. 임시저장하면 그때 보낸 답변으로 바뀐다
   const [savedForm, setSavedForm] = useState(form);
   // 마지막으로 누른 버튼. 임시저장은 빈 답을 오류로 보지 않는다
-  const [lastAction, setLastAction] = useState<'save' | 'submit' | null>(null);
-  const { formRef, focusFirstError } = useFocusFirstError();
+  const [lastAction, setLastAction] = useState<'save' | 'submit'>('submit');
   const saveMutation = useMutation(signUpMutations.saveAnswers());
   const completeMutation = useMutation(signUpMutations.complete());
   const isPending = saveMutation.isPending || completeMutation.isPending;
@@ -46,18 +45,15 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
 
   const validate = (action: 'save' | 'submit') =>
     validateSignUpAnswers(questions, form, { requireAll: action === 'submit' });
-  const errors = lastAction ? validate(lastAction) : {};
+  const { formRef, check, errors } = useFieldErrors(validate(lastAction));
 
-  // 잘못된 답이 있으면 알려 주고 false를 돌려준다
-  const check = (action: 'save' | 'submit') => {
+  const checkFor = (action: 'save' | 'submit') => {
     setLastAction(action);
-    if (Object.keys(validate(action)).length === 0) return true;
-    focusFirstError();
-    return false;
+    return check(validate(action));
   };
 
   const save = () => {
-    if (isPending || !check('save')) return;
+    if (isPending || !checkFor('save')) return;
     saveMutation.mutate(toSignUpAnswers(questions, form), {
       onSuccess: () => {
         setSavedForm(form);
@@ -68,7 +64,7 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (isPending || !check('submit')) return;
+    if (isPending || !checkFor('submit')) return;
     completeMutation.mutate(toSignUpAnswers(questions, form));
   };
 
@@ -88,7 +84,7 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
           const answer = form[id] ?? '';
 
           return (
-            <div key={id} data-invalid={errors[id] ? '' : undefined}>
+            <div key={id} data-field>
               <label htmlFor={fieldId} className="mb-2 block text-label whitespace-pre-line">
                 {question}
               </label>
@@ -101,10 +97,10 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
                 className="min-h-36"
               />
               <div className="flex items-start justify-between gap-4">
-                <FieldError id={`${fieldId}-error`}>{errors[id]}</FieldError>
+                <FieldMessage id={`${fieldId}-error`} error={errors[id]} />
                 <p
                   id={`${fieldId}-count`}
-                  className="mt-2 ml-auto shrink-0 text-caption text-muted-foreground"
+                  className="mt-1.5 ml-auto shrink-0 text-caption text-muted-foreground"
                 >
                   {answer.length} / {MAX_ANSWER_LENGTH}자
                 </p>
@@ -139,9 +135,9 @@ const SignupQuestion = () => {
   if (!questionsQuery.data || !savedAnswers) {
     return (
       <MemberLayout centered>
-        <LazyFallback
+        <LoadStatus
+          query={questionsQuery.data ? answersQuery : questionsQuery}
           label="지원 질문을"
-          failed={isLoadFailure(questionsQuery.error) || isLoadFailure(answersQuery.error)}
         />
       </MemberLayout>
     );

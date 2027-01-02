@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
 import ActivityCard from '@/components/activity/ActivityCard';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import { buttonVariants } from '@/components/ui/button';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { clubQueries } from '@/queries/club';
 
 // 메인의 최근 활동 네 개. 767px 이하에서는 옆으로 넘겨 본다
 const HomeActivities = () => {
-  const { data, error } = useQuery(clubQueries.activityList({ page: 1, size: 4 }));
+  const query = useQuery(clubQueries.activityList({ page: 1, size: 4 }));
+  const { data } = query;
 
   return (
     <section className="border-t-12 border-muted pb-7 md:mx-auto md:max-w-282 md:border-0 md:px-8 md:pt-8 md:pb-16 xl:px-6 xl:pb-24">
@@ -20,7 +20,7 @@ const HomeActivities = () => {
         </Link>
       </div>
       {!data ? (
-        <LazyFallback label="활동을" failed={isLoadFailure(error)} />
+        <LoadStatus query={query} label="활동을" />
       ) : data.data.length === 0 ? (
         <p className="px-6 py-8 text-body text-muted-foreground md:px-0">
           아직 올라온 활동이 없어요

@@ -14,6 +14,7 @@ const MyBoardContainer = () => {
   return (
     <MyRecordList
       title="작성 글"
+      label="작성 글을"
       emptyText="아직 쓴 글이 없어요"
       query={query}
       toRecord={({ id, menuType, menuName, title, dateCreated }) => ({

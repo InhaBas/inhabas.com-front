@@ -82,7 +82,7 @@ const Scholarship = () => {
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
 
-  const { data: histories, isError } = useQuery({
+  const historyQuery = useQuery({
     ...scholarshipQueries.historyList(),
     select: toHistoryItems,
   });
@@ -123,8 +123,7 @@ const Scholarship = () => {
       </section>
 
       <HistoryTimeline
-        histories={histories}
-        isError={isError}
+        query={historyQuery}
         onAdd={isAuthorizedOverSecretary ? () => openModal('scholarshipPost') : undefined}
         onEdit={isAuthorizedOverVice ? (id) => openModal('scholarshipUpdate', id) : undefined}
         onDelete={isAuthorizedOverVice ? deleteHistory : undefined}

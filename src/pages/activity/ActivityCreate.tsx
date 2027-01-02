@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useRecoilState } from 'recoil';
 
 import DragNDrop from '@/components/common/DragNDrop';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import TextEditor from '@/components/common/TextEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,6 @@ import { isEditorChanged, isFileListChanged } from '@/functions/unsavedChanges';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { clubActivityMutations, clubQueries } from '@/queries/club';
 import { fileIdList } from '@/recoil/backState';
 import { selectedFile } from '@/recoil/frontState';
@@ -28,16 +27,12 @@ const ActivityCreate = () => {
   const [files, setFiles] = useRecoilState(selectedFile);
   const [fileIds, setFileIds] = useRecoilState(fileIdList);
 
-  const {
-    data: detailData,
-    error,
-    isFetchedAfterMount,
-  } = useQuery({
+  const query = useQuery({
     ...clubQueries.activityDetail({ id: id ?? '', auth: true }),
     enabled: isUpdate,
   });
   // 이 화면에서 새로 받은 응답으로 폼을 채운다. 그 뒤에 다시 받은 응답으로는 편집 중인 폼을 덮어쓰지 않는다
-  const detail = useFormSnapshot(isFetchedAfterMount ? detailData : undefined);
+  const detail = useFormSnapshot(query.isFetchedAfterMount ? query.data : undefined);
   const createMutation = useMutation(clubActivityMutations.create());
   const updateMutation = useMutation(clubActivityMutations.update());
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
@@ -99,7 +94,7 @@ const ActivityCreate = () => {
   if (isUpdate && !detail) {
     return (
       <main className="w-full py-24">
-        <LazyFallback label="글을" failed={isLoadFailure(error)} />
+        <LoadStatus query={query} label="글을" />
       </main>
     );
   }

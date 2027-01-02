@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import BudgetDetail from '@/components/budget/BudgetDetail';
-import LoadStatus from '@/components/budget/LoadStatus';
 import Person from '@/components/budget/Person';
 import RejectForm from '@/components/budget/RejectForm';
+import LoadStatus from '@/components/common/LoadStatus';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -57,7 +57,7 @@ const BankSupportDetail = ({ id, onChanged }: BankSupportDetailProps) => {
 
   const application = query.data;
   if (!application) {
-    return <LoadStatus {...query} label="신청 내용을" />;
+    return <LoadStatus query={query} label="신청 내용을" />;
   }
 
   const isPending = application.status === 'PENDING';

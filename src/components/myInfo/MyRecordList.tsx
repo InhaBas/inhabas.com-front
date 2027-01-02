@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
-import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import type { pagedResponseInterface } from '@/types/TypeCommon';
 
@@ -19,6 +19,8 @@ export interface MyRecord {
 
 interface MyRecordListProps<T> {
   title: string;
+  // '작성 글을'처럼 조사까지 넣은 이름
+  label: string;
   emptyText: string;
   query: UseQueryResult<pagedResponseInterface<T>>;
   toRecord: (item: T) => MyRecord;
@@ -29,12 +31,15 @@ interface MyRecordListProps<T> {
 // 작성 글, 작성 댓글, 예산지원신청이 함께 쓰는 목록
 const MyRecordList = <T,>({
   title,
+  label,
   emptyText,
-  query: { data },
+  query,
   toRecord,
   page,
   onPageChange,
 }: MyRecordListProps<T>) => {
+  const { data } = query;
+
   const renderContent = ({ title, details, badge, path }: MyRecord) => (
     <>
       <span className="min-w-0 flex-1">
@@ -57,7 +62,7 @@ const MyRecordList = <T,>({
   );
 
   const renderList = () => {
-    if (!data) return <Spinner label={`${title} 불러오는 중`} />;
+    if (!data) return <LoadStatus query={query} label={label} />;
     if (data.data.length === 0) {
       return (
         <p className="grid min-h-60 place-items-center text-body text-foreground-sub">

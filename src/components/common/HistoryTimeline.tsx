@@ -1,18 +1,19 @@
 import { ChevronDown, SquarePen, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import { Button } from '@/components/ui/button';
 import { askConfirm } from '@/lib/confirm';
 import type { historyInterface } from '@/types/ibas/TypeIBAS';
+
+import type { UseQueryResult } from '@tanstack/react-query';
 
 // 처음에 펼쳐 두는 연도 수
 const INITIAL_YEAR_COUNT = 2;
 
 interface HistoryTimelineProps {
-  // 불러오는 중이면 undefined. 순서는 상관없다
-  histories?: historyInterface[];
-  isError: boolean;
+  // 순서는 상관없다
+  query: Pick<UseQueryResult<historyInterface[]>, 'data' | 'error' | 'refetch'>;
   // 권한이 있을 때만 넘긴다. 없으면 버튼을 보여 주지 않는다
   onAdd?: () => void;
   onEdit?: (id: number) => void;
@@ -39,7 +40,7 @@ const formatMonthDay = (dateHistory: string) =>
   `${Number(dateHistory.slice(5, 7))}월 ${Number(dateHistory.slice(8, 10))}일`;
 
 // 동아리 소개와 장학회 소개가 함께 쓰는 연혁 구역. 최근 연도부터 보여 주고 나머지는 눌러서 연다
-const HistoryTimeline = ({ histories, isError, onAdd, onEdit, onDelete }: HistoryTimelineProps) => {
+const HistoryTimeline = ({ query, onAdd, onEdit, onDelete }: HistoryTimelineProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const firstRevealedRef = useRef<HTMLHeadingElement>(null);
 
@@ -58,7 +59,7 @@ const HistoryTimeline = ({ histories, isError, onAdd, onEdit, onDelete }: Histor
     if (confirmed) onDelete?.(id);
   };
 
-  const groups = histories && groupByYear(histories);
+  const groups = query.data && groupByYear(query.data);
   const hiddenGroups = isExpanded ? [] : (groups?.slice(INITIAL_YEAR_COUNT) ?? []);
   const visibleGroups = isExpanded ? groups : groups?.slice(0, INITIAL_YEAR_COUNT);
   const hiddenCount = hiddenGroups.reduce((count, { items }) => count + items.length, 0);
@@ -76,7 +77,7 @@ const HistoryTimeline = ({ histories, isError, onAdd, onEdit, onDelete }: Histor
         </div>
 
         <div className="md:rounded-xl md:bg-card md:px-8 md:pt-3 md:pb-5">
-          {!visibleGroups && <LazyFallback label="연혁을" failed={isError} />}
+          {!visibleGroups && <LoadStatus query={query} label="연혁을" />}
           {visibleGroups?.length === 0 && (
             <p className="py-10 text-center text-body text-foreground-sub">아직 연혁이 없어요</p>
           )}

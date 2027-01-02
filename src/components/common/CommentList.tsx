@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import CommentItem from '@/components/common/CommentItem';
+import LoadError from '@/components/common/LoadError';
 import { useMemberId } from '@/hooks/useMemberId';
+import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { commentQueries } from '@/queries/comment';
 import type { commentListInterface, commentPropsInterface } from '@/types/TypeCommon';
 
@@ -21,16 +23,20 @@ interface CommentListProps extends commentPropsInterface {
 
 const CommentList = ({ boardId, menuId, token, canReply = true }: CommentListProps) => {
   // 공개 게시판(token === false)은 토큰 없이 조회한다
-  const { data: comments } = useQuery(
-    commentQueries.list({ menuId, boardId, auth: token !== false }),
-  );
+  const {
+    data: comments,
+    error,
+    refetch,
+  } = useQuery(commentQueries.list({ menuId, boardId, auth: token !== false }));
   const userId = useMemberId();
   // 답글 입력칸과 수정 입력칸은 목록 전체에서 하나씩만 연다
   const [replyingId, setReplyingId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  // 첫 조회 중에는 아무것도 그리지 않는다
-  if (!comments) return null;
+  // 첫 조회 중에는 아무것도 그리지 않는다. 실패했을 때도 그리지 않으면 댓글이 없는 글로 보인다
+  if (!comments) {
+    return isLoadFailure(error) ? <LoadError label="댓글을" onRetry={() => refetch()} /> : null;
+  }
 
   return (
     <section aria-label="댓글" className="mb-4 w-full min-w-0">

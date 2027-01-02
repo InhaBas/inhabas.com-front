@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,8 @@ const PAGE_SIZE = 10;
 const NameRequestTab = () => {
   const { convertStatusLabel } = ConvertLabel();
   const [page, setPage] = useState(1);
-  const { data } = useQuery(myInfoQueries.nameRequestList({ page, size: PAGE_SIZE }));
+  const query = useQuery(myInfoQueries.nameRequestList({ page, size: PAGE_SIZE }));
+  const { data } = query;
   const handleMutation = useMutation(myInfoMutations.handleNameRequest());
 
   const handle = async (
@@ -55,7 +56,7 @@ const NameRequestTab = () => {
     );
   };
 
-  if (!data) return <LazyFallback label="이름 변경 요청을" />;
+  if (!data) return <LoadStatus query={query} label="이름 변경 요청을" />;
   if (data.data.length === 0) {
     return (
       <p className="px-5 py-12 text-center text-body text-muted-foreground">

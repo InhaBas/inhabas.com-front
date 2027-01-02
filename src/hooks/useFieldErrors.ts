@@ -22,10 +22,10 @@ export const useFieldErrors = <E extends Partial<Record<string, string>>>(errors
     field?.scrollIntoView({ block: 'center' });
   }, [attempt]);
 
-  // 제출할 때 부른다. 잘못된 칸이 없으면 true
-  const check = () => {
+  // 제출할 때 부른다. 잘못된 칸이 없으면 true. 누른 버튼마다 검사가 다르면 그 버튼의 오류를 넘긴다
+  const check = (currentErrors: E = errors) => {
     setAttempt((prev) => prev + 1);
-    return Object.values(errors).every((error) => error === undefined);
+    return Object.values(currentErrors).every((error) => error === undefined);
   };
 
   return { formRef, check, errors: attempt > 0 ? errors : ({} as E) };

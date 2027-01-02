@@ -33,7 +33,7 @@ const Introduce = () => {
   const { isAuthorizedOverExecutives } = GetRoleAuthorization();
   const setOpen = useSetRecoilState(modalOpen);
   const setModalInfo = useSetRecoilState(modalInfo);
-  const { data: histories, isError } = useQuery(clubQueries.historyList());
+  const historyQuery = useQuery(clubQueries.historyList());
   const deleteMutation = useMutation(clubMutations.deleteHistory());
 
   const openModal = (type: 'historyPost' | 'historyPut', id?: number) => {
@@ -96,8 +96,7 @@ const Introduce = () => {
       </section>
 
       <HistoryTimeline
-        histories={histories}
-        isError={isError}
+        query={historyQuery}
         onAdd={isAuthorizedOverExecutives ? () => openModal('historyPost') : undefined}
         onEdit={isAuthorizedOverExecutives ? (id) => openModal('historyPut', id) : undefined}
         onDelete={isAuthorizedOverExecutives ? deleteHistory : undefined}

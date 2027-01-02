@@ -1,5 +1,6 @@
-import { ChevronRight } from 'lucide-react';
 import type { MouseEvent } from 'react';
+
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { cn } from '@/lib/utils';

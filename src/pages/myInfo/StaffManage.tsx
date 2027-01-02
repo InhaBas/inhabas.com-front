@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import PolicyForm from '@/components/staff/PolicyForm';
 import ScheduleForm from '@/components/staff/ScheduleForm';
 import StaffLayout from '@/components/staff/StaffLayout';
@@ -13,7 +13,7 @@ const CARD = 'bg-card px-6 py-8 md:rounded-xl md:p-8';
 
 // 운영진 관리. 회장단이 모집 일정과 약관을 고친다
 const StaffManage = () => {
-  const { data: schedule } = useQuery(signUpQueries.schedule());
+  const scheduleQuery = useQuery(signUpQueries.schedule());
 
   return (
     <StaffLayout>
@@ -21,7 +21,11 @@ const StaffManage = () => {
         <section className={CARD}>
           <h1 className="text-title">운영진 관리</h1>
           <h2 className="mt-6 mb-5 text-heading">모집 일정</h2>
-          {schedule ? <ScheduleForm schedule={schedule} /> : <LazyFallback label="모집 일정을" />}
+          {scheduleQuery.data ? (
+            <ScheduleForm schedule={scheduleQuery.data} />
+          ) : (
+            <LoadStatus query={scheduleQuery} label="모집 일정을" />
+          )}
         </section>
         {POLICY_IDS.map((id) => (
           <section key={id} className={CARD}>

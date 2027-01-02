@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
 
 import HistoryForm, { type HistoryFormValues } from '@/components/common/HistoryForm';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import { notify } from '@/lib/notify';
 import { clubMutations, clubQueries } from '@/queries/club';
 import { modalInfo, modalOpen } from '@/recoil/frontState';
@@ -20,14 +20,11 @@ const ModalHistory = () => {
   const { type, content: modalContent } = useRecoilValue(modalInfo);
   const isPut = type === 'historyPut';
   const historyId = Number(modalContent);
-  const {
-    data: history,
-    isError,
-    isFetchedAfterMount,
-  } = useQuery({
+  const query = useQuery({
     ...clubQueries.historyDetail({ id: historyId }),
     enabled: isPut,
   });
+  const history = query.data;
   const createMutation = useMutation(clubMutations.createHistory());
   const updateMutation = useMutation(clubMutations.updateHistory());
 
@@ -44,8 +41,8 @@ const ModalHistory = () => {
   };
 
   // 캐시에 남은 내용으로 열면 그사이 다른 사람이 고친 것을 덮어쓸 수 있어, 새로 받은 뒤에 폼을 그린다
-  if (isPut && (!history || !isFetchedAfterMount || isError)) {
-    return <LazyFallback label="연혁을" failed={isError} />;
+  if (isPut && (!history || !query.isFetchedAfterMount || query.isError)) {
+    return <LoadStatus query={query} label="연혁을" />;
   }
 
   return (

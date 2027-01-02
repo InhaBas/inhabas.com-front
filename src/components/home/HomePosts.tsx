@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
 import IconLinkRow from '@/components/common/IconLinkRow';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import { formatDotDate } from '@/functions/dateFunction';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { boardQueries } from '@/queries/board';
 import type { boardListInterface } from '@/types/TypeBoard';
 import type { NavItem } from '@/types/TypeCommon';
@@ -20,9 +19,8 @@ const pickPosts = (pinned: boardListInterface[], posts: boardListInterface[]) =>
 // 메인의 게시판 최근 글. menu는 주소가 /board/<종류>인 메뉴다
 const HomePosts = ({ menu: { name, path, icon, tone } }: { menu: NavItem }) => {
   const board = path.replace('/board/', '');
-  const { data, error } = useQuery(
-    boardQueries.list({ board, page: 1, size: POST_COUNT, search: '' }),
-  );
+  const query = useQuery(boardQueries.list({ board, page: 1, size: POST_COUNT, search: '' }));
+  const { data } = query;
   const posts = data && pickPosts(data.pinnedData ?? [], data.data);
 
   return (
@@ -38,7 +36,7 @@ const HomePosts = ({ menu: { name, path, icon, tone } }: { menu: NavItem }) => {
         </Link>
       </div>
       {!posts ? (
-        <LazyFallback label="글을" failed={isLoadFailure(error)} />
+        <LoadStatus query={query} label="글을" />
       ) : posts.length === 0 ? (
         <p className="px-6 py-8 text-body text-muted-foreground">아직 올라온 글이 없어요</p>
       ) : (

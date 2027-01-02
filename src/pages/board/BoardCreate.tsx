@@ -3,15 +3,13 @@ import { Lock } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
 import BoardForm from '@/components/board/BoardForm';
-import LazyFallback from '@/components/common/LazyFallback';
-import LoadError from '@/components/common/LoadError';
+import LoadStatus from '@/components/common/LoadStatus';
 import StateMessage from '@/components/common/StateMessage';
 import { buttonVariants } from '@/components/ui/button';
 import { type Board, getBoardMenu } from '@/constants/boards';
 import { useBoardAccess } from '@/hooks/useBoardAccess';
 import { useMemberId } from '@/hooks/useMemberId';
 import { boardQueries } from '@/queries/board';
-import { getLoadState } from '@/queries/loadState';
 
 // 글쓰기(/create)와 글 수정(/update/:id) 화면
 const BoardCreate = ({ board }: { board: Board }) => {
@@ -75,16 +73,7 @@ const BoardCreate = ({ board }: { board: Board }) => {
       );
     }
     if (post) return <BoardForm key={id} board={board} post={post} />;
-    if (getLoadState(detailQuery) === 'error') {
-      return (
-        <LoadError
-          label="글을"
-          isRetrying={detailQuery.isFetching}
-          onRetry={() => detailQuery.refetch()}
-        />
-      );
-    }
-    return <LazyFallback label="글을" failed={false} />;
+    return <LoadStatus query={detailQuery} label="글을" />;
   };
 
   return (

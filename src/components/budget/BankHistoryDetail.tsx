@@ -2,8 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import BudgetDetail from '@/components/budget/BudgetDetail';
-import LoadStatus from '@/components/budget/LoadStatus';
 import Person from '@/components/budget/Person';
+import LoadStatus from '@/components/common/LoadStatus';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
@@ -28,7 +28,7 @@ const BankHistoryDetail = ({ id, onEdit }: BankHistoryDetailProps) => {
 
   const history = query.data;
   if (!history) {
-    return <LoadStatus {...query} label="회계내역을" />;
+    return <LoadStatus query={query} label="회계내역을" />;
   }
 
   const isIncome = history.income > 0;

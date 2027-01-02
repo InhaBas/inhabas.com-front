@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
 
@@ -8,6 +8,7 @@ import DragNDrop from '@/components/common/DragNDrop';
 import TextEditor, { type TextEditorHandle } from '@/components/common/TextEditor';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FieldMessage } from '@/components/ui/text-field';
 import { type Board, DATE_LABELS } from '@/constants/boards';
 import { DateFunction } from '@/functions/dateFunction';
 import { isEditorChanged, isFileListChanged } from '@/functions/unsavedChanges';
@@ -36,18 +37,6 @@ const getPinOption = (post?: boardDetailInterface) => {
   if (expiration < new Date()) return '0';
   return expiration.getFullYear() >= 2200 ? '2' : '1';
 };
-
-interface FieldErrorProps {
-  id: string;
-  children?: ReactNode;
-}
-
-const FieldError = ({ id, children }: FieldErrorProps) =>
-  children && (
-    <p id={id} role="alert" className="mt-2 text-caption text-destructive">
-      {children}
-    </p>
-  );
 
 interface BoardFormProps {
   board: Board;
@@ -169,7 +158,7 @@ const BoardForm = ({ board, post }: BoardFormProps) => {
           aria-invalid={errors.title !== undefined}
           aria-describedby="board-title-error"
         />
-        <FieldError id="board-title-error">{errors.title}</FieldError>
+        <FieldMessage id="board-title-error" error={errors.title} />
       </div>
 
       {dateLabel && (
@@ -191,7 +180,7 @@ const BoardForm = ({ board, post }: BoardFormProps) => {
             aria-describedby="board-date-error"
             className="md:max-w-60"
           />
-          <FieldError id="board-date-error">{errors.date}</FieldError>
+          <FieldMessage id="board-date-error" error={errors.date} />
         </div>
       )}
 
@@ -232,7 +221,7 @@ const BoardForm = ({ board, post }: BoardFormProps) => {
       <div>
         <p className="mb-2 text-label">내용</p>
         <TextEditor ref={editorRef} initialContent={post?.content} />
-        <FieldError id="board-content-error">{errors.content}</FieldError>
+        <FieldMessage id="board-content-error" error={errors.content} />
       </div>
 
       <div>

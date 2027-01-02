@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import FieldError from '@/components/member/FieldError';
+import { FieldMessage } from '@/components/ui/text-field';
 import { cn } from '@/lib/utils';
 
 interface ChoiceFieldProps<T extends string> {
@@ -23,11 +23,7 @@ const ChoiceField = <T extends string>({
   const errorId = `${id}-error`;
 
   return (
-    <fieldset
-      data-invalid={error ? '' : undefined}
-      aria-describedby={error ? errorId : undefined}
-      className="min-w-0"
-    >
+    <fieldset data-field aria-describedby={error ? errorId : undefined} className="min-w-0">
       <legend className="mb-2 text-label">{label}</legend>
       <div className="flex gap-2">
         {options.map((option) => (
@@ -52,7 +48,7 @@ const ChoiceField = <T extends string>({
           </label>
         ))}
       </div>
-      <FieldError id={errorId}>{error}</FieldError>
+      <FieldMessage id={errorId} error={error} />
     </fieldset>
   );
 };

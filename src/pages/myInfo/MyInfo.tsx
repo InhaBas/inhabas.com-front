@@ -1,14 +1,14 @@
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 
+import LoadStatus from '@/components/common/LoadStatus';
 import SideMenu from '@/components/common/SideMenu';
 import MyProfile from '@/components/myInfo/MyProfile';
-import { Spinner } from '@/components/ui/spinner';
 import MyBankSupportContainer from '@/containers/myInfo/MyBankSupportContainer';
 import MyBoardContainer from '@/containers/myInfo/MyBoardContainer';
 import MyCommentContainer from '@/containers/myInfo/MyCommentContainer';
 import MyInfoContainer from '@/containers/myInfo/MyInfoContainer';
 import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
-import { useMyInfo } from '@/queries/myInfo';
+import { useMyInfoQuery } from '@/queries/myInfo';
 
 const TABS = [
   { name: '내 정보', path: '/myInfo' },
@@ -18,7 +18,8 @@ const TABS = [
 ];
 
 const MyInfo = () => {
-  const info = useMyInfo();
+  const query = useMyInfoQuery();
+  const info = query.data;
   const visibleMyGroup = useVisibleMyGroup();
 
   return (
@@ -29,7 +30,7 @@ const MyInfo = () => {
         <div className="mx-auto max-w-3xl px-5 py-6 md:px-8 md:py-10">
           <h1 className="text-title">내 정보</h1>
           {!info ? (
-            <Spinner label="내 정보 불러오는 중" />
+            <LoadStatus query={query} label="내 정보를" />
           ) : (
             <>
               <div className="mt-5">

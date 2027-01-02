@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
 import BankSupportForm from '@/components/budget/BankSupportForm';
-import LoadStatus from '@/components/budget/LoadStatus';
+import LoadStatus from '@/components/common/LoadStatus';
 import SideMenu from '@/components/common/SideMenu';
 import { buttonVariants } from '@/components/ui/button';
 import { BUDGET_GROUP } from '@/constants/navMenu';
@@ -31,7 +31,7 @@ const BankSupportCreate = () => {
   const renderForm = () => {
     if (id === undefined) return <BankSupportForm />;
     if (!application || !myInfo) {
-      return <LoadStatus {...query} label="신청 내용을" />;
+      return <LoadStatus query={query} label="신청 내용을" />;
     }
     if (application.status !== 'PENDING' || !isMyApplication(application, myInfo)) {
       return (

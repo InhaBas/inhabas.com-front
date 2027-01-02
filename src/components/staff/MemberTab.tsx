@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
 import SearchField from '@/components/common/SearchField';
 import ChangeMembersDialog from '@/components/staff/ChangeMembersDialog';
@@ -50,7 +50,7 @@ const MemberTab = ({ list }: MemberTabProps) => {
     useMemberListState();
   const [dialog, setDialog] = useState<'role' | 'type' | null>(null);
 
-  const { data } = useQuery(
+  const query = useQuery(
     list === 'graduated'
       ? memberQueries.graduatedList(params)
       : memberQueries.notGraduatedList(params),
@@ -58,6 +58,7 @@ const MemberTab = ({ list }: MemberTabProps) => {
   const roleMutation = useMutation(memberMutations.updateRole(list));
   const typeMutation = useMutation(memberMutations.updateType(list));
 
+  const { data } = query;
   const members = data?.data ?? [];
   const canSelect = (role: string) => !isSecretary || ROLES_FOR_SECRETARY.includes(role);
   const selectable = members.filter(({ role }) => canSelect(role));
@@ -125,7 +126,7 @@ const MemberTab = ({ list }: MemberTabProps) => {
 
       <div className="flex-1">
         {!data ? (
-          <LazyFallback label="회원 목록을" />
+          <LoadStatus query={query} label="회원 목록을" />
         ) : members.length === 0 ? (
           <p className="px-5 py-12 text-center text-body text-muted-foreground">
             {params.search ? '찾는 사람이 없어요' : '아직 아무도 없어요'}

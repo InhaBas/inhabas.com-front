@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import ActivityCard from '@/components/activity/ActivityCard';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
 import { buttonVariants } from '@/components/ui/button';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { clubQueries } from '@/queries/club';
 
 const Activity = () => {
   const [page, setPage] = useState(1);
-  const { data, error } = useQuery(clubQueries.activityList({ page, size: 6 }));
+  const activityQuery = useQuery(clubQueries.activityList({ page, size: 6 }));
+  const { data } = activityQuery;
   const { isAuthorizedOverSecretary } = GetRoleAuthorization();
 
   return (
@@ -28,7 +28,7 @@ const Activity = () => {
         )}
       </div>
       {!data ? (
-        <LazyFallback label="활동을" failed={isLoadFailure(error)} />
+        <LoadStatus query={activityQuery} label="활동을" />
       ) : data.data.length === 0 ? (
         <p className="py-16 text-center text-body text-muted-foreground">
           아직 올라온 활동이 없어요

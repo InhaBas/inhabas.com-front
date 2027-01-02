@@ -4,25 +4,24 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecoilState, useSetRecoilState } from 'recoil';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import ChoiceField from '@/components/member/ChoiceField';
-import FieldError from '@/components/member/FieldError';
 import MemberLayout from '@/components/member/MemberLayout';
 import SignupClosed from '@/components/member/SignupClosed';
 import SignupComplete from '@/components/member/SignupComplete';
-import TextField from '@/components/member/TextField';
 import { Button } from '@/components/ui/button';
+import { FieldMessage, TextField } from '@/components/ui/text-field';
 import {
   formatPhoneNumber,
   toSignUpProfile,
   toSignUpProfileForm,
   validateSignUpProfile,
 } from '@/functions/signUpFunctions';
-import { useFocusFirstError } from '@/hooks/useFocusFirstError';
+import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { cn } from '@/lib/utils';
-import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
+import { isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
 import { majorSelected, modalInfo, modalOpen } from '@/recoil/frontState';
 import type { signUpInterface, SignUpMemberType, SignUpProfileForm } from '@/types/ibas/TypeMember';
@@ -47,8 +46,6 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
   // 전공은 검색 대화상자(ModalMajor)와 함께 쓴다
   const [selectedMajor, setSelectedMajor] = useRecoilState(majorSelected);
   const [form, setForm] = useState(() => toSignUpProfileForm(profile));
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const { formRef, focusFirstError } = useFocusFirstError();
   const createMutation = useMutation(signUpMutations.createProfile());
 
   useEffect(() => {
@@ -57,7 +54,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
 
   const isStudent = form.memberType === 'UNDERGRADUATE';
   const currentForm = { ...form, major: selectedMajor.major };
-  const errors = hasSubmitted ? validateSignUpProfile(currentForm) : {};
+  const { formRef, check, errors } = useFieldErrors(validateSignUpProfile(currentForm));
 
   useUnsavedChanges(
     () =>
@@ -74,12 +71,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (createMutation.isPending) return;
-    setHasSubmitted(true);
-    if (Object.keys(validateSignUpProfile(currentForm)).length > 0) {
-      focusFirstError();
-      return;
-    }
+    if (createMutation.isPending || !check()) return;
     createMutation.mutate(toSignUpProfile(currentForm), {
       // 응답을 기다리는 동안 신분을 바꿨을 수 있어 보낸 값으로 정한다. 교수님은 아래에서 완료 화면을 그린다
       onSuccess: (_, { memberType }) => {
@@ -106,6 +98,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
           onChange={(memberType) => change({ memberType })}
         />
         <TextField
+          large
           label="이름"
           autoComplete="name"
           value={form.name}
@@ -113,6 +106,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
           error={errors.name}
         />
         <TextField
+          large
           label="휴대폰 번호"
           type="tel"
           autoComplete="tel-national"
@@ -131,6 +125,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
           />
         )}
         <TextField
+          large
           label={isStudent ? '학번' : '교수번호'}
           inputMode="numeric"
           placeholder={isStudent ? '12240000' : undefined}
@@ -139,7 +134,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
           error={errors.studentId}
         />
 
-        <div data-invalid={errors.major ? '' : undefined}>
+        <div data-field>
           <p id="signup-major-label" className="mb-2 text-label">
             전공
           </p>
@@ -166,10 +161,10 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
               className="size-5 shrink-0 text-muted-foreground"
             />
           </button>
-          <FieldError id="signup-major-error">{errors.major}</FieldError>
+          <FieldMessage id="signup-major-error" error={errors.major} />
         </div>
 
-        <div data-invalid={errors.agreed ? '' : undefined}>
+        <div data-field>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label">
             <input
               type="checkbox"
@@ -200,7 +195,7 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
               </li>
             ))}
           </ul>
-          <FieldError id="signup-terms-error">{errors.agreed}</FieldError>
+          <FieldMessage id="signup-terms-error" error={errors.agreed} />
         </div>
 
         <Button type="submit" size="lg" loading={createMutation.isPending} className="mt-2 w-full">
@@ -216,14 +211,14 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
   새로고침으로 토큰이 재발급되면 공통 refresh 흐름이 이 조회를 다시 가져온다
 */
 const Signup = () => {
-  const { data, error } = useQuery(signUpQueries.profile());
-  const profile = useFormSnapshot(data);
+  const query = useQuery(signUpQueries.profile());
+  const profile = useFormSnapshot(query.data);
 
-  if (isSignUpClosedError(error)) return <SignupClosed />;
+  if (isSignUpClosedError(query.error)) return <SignupClosed />;
   if (!profile) {
     return (
       <MemberLayout centered>
-        <LazyFallback label="가입 정보를" failed={isLoadFailure(error)} />
+        <LoadStatus query={query} label="가입 정보를" />
       </MemberLayout>
     );
   }

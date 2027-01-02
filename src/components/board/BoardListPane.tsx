@@ -34,7 +34,7 @@ const BoardListPane = ({ board, group, list, selectedId, canWrite }: BoardListPa
   const scrollRef = useRef<HTMLDivElement>(null);
   const Title = selectedId ? 'h2' : 'h1';
   const loadState = getLoadState(listQuery);
-  const { data, isFetching, isPlaceholderData, refetch } = listQuery;
+  const { data, isPlaceholderData, refetch } = listQuery;
 
   // 백엔드는 검색해도 고정 글을 모두 준다. 검색 결과 위에는 올리지 않는다
   const pinnedPosts = search === '' ? (data?.pinnedData ?? []) : [];
@@ -99,9 +99,7 @@ const BoardListPane = ({ board, group, list, selectedId, canWrite }: BoardListPa
             ))}
           </ul>
         )}
-        {loadState === 'error' && (
-          <LoadError label="글 목록을" isRetrying={isFetching} onRetry={() => refetch()} />
-        )}
+        {loadState === 'error' && <LoadError label="글 목록을" onRetry={() => refetch()} />}
         {isEmpty &&
           (search ? (
             <StateMessage

@@ -8,7 +8,7 @@ interface LazyFallbackProps {
   failed?: boolean;
 }
 
-// 내려받는 부품이나 조회하는 내용의 자리. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
+// 내려받는 부품(편집기, 본문 보기)의 자리. 조회하는 내용의 자리는 LoadStatus가 맡는다. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
 const LazyFallback = ({ label, failed = false }: LazyFallbackProps) => (
   <div className="grid min-h-40 place-items-center text-center">
     {failed ? (

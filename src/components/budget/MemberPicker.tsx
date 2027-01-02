@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import LoadStatus from '@/components/budget/LoadStatus';
+import LoadError from '@/components/common/LoadError';
 import { FieldMessage } from '@/components/ui/text-field';
 import type { BankHistoryMember } from '@/functions/bankHistoryFunctions';
+import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { memberQueries } from '@/queries/member';
 
 interface MemberPickerProps {
@@ -19,14 +20,10 @@ type MemberOption = BankHistoryMember & { major?: string };
 const MemberPicker = ({ selected, onSelect, error }: MemberPickerProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const messageId = useId();
-  const {
-    data,
-    error: loadError,
-    refetch,
-  } = useQuery(memberQueries.notGraduatedList({ page: 1, size: 9999 }));
+  const query = useQuery(memberQueries.notGraduatedList({ page: 1, size: 9999 }));
 
   const keyword = searchTerm.trim().toLowerCase();
-  const found = data?.data.filter(
+  const found = query.data?.data.filter(
     ({ name, studentId }) => name.toLowerCase().includes(keyword) || studentId.includes(keyword),
   );
   const options: MemberOption[] | undefined = keyword ? found : selected ? [selected] : [];
@@ -50,8 +47,8 @@ const MemberPicker = ({ selected, onSelect, error }: MemberPickerProps) => {
         />
       </label>
 
-      {!options && loadError ? (
-        <LoadStatus error={loadError} refetch={refetch} label="부원 목록을" />
+      {!options && isLoadFailure(query.error) ? (
+        <LoadError label="부원 목록을" onRetry={() => query.refetch()} />
       ) : !options ? (
         <p role="status" className="mt-2 px-4 text-caption text-muted-foreground">
           부원 목록을 불러오고 있어요

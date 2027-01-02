@@ -110,11 +110,7 @@ const BoardDetail = ({ board, id }: BoardDetailProps) => {
         </div>
       )}
       {getLoadState(detailQuery) === 'error' && (
-        <LoadError
-          label="글을"
-          isRetrying={detailQuery.isFetching}
-          onRetry={() => detailQuery.refetch()}
-        />
+        <LoadError label="글을" onRetry={() => detailQuery.refetch()} />
       )}
       {post && (
         <div className="px-6 pt-3 pb-8 md:pt-6">

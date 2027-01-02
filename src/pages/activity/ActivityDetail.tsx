@@ -7,7 +7,7 @@ import { useRecoilValue } from 'recoil';
 import ActivityPhotos from '@/components/activity/ActivityPhotos';
 import CommentInput from '@/components/common/CommentInput';
 import CommentList from '@/components/common/CommentList';
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import TextViewer from '@/components/common/TextViewer';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
@@ -15,7 +15,6 @@ import { formatDotDate } from '@/functions/dateFunction';
 import { askConfirm } from '@/lib/confirm';
 import { downloadFile } from '@/lib/downloadFile';
 import { notify } from '@/lib/notify';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { clubActivityMutations, clubQueries } from '@/queries/club';
 import { tokenAccess } from '@/recoil/backState';
 import type { tokenInterface } from '@/types/TypeCommon';
@@ -27,7 +26,8 @@ const ActivityDetail = () => {
   const navigate = useNavigate();
   const { id = '' } = useParams();
   // 로그인하지 않아도 보는 화면이라 토큰 없이 조회한다
-  const { data: detail, error } = useQuery(clubQueries.activityDetail({ id, auth: false }));
+  const query = useQuery(clubQueries.activityDetail({ id, auth: false }));
+  const detail = query.data;
   const deleteMutation = useMutation(clubActivityMutations.delete());
   const access = useRecoilValue(tokenAccess);
   const userId = access === 'default' ? undefined : jwtDecode<tokenInterface>(access).memberId;
@@ -55,7 +55,7 @@ const ActivityDetail = () => {
   if (!detail) {
     return (
       <main className="w-full py-24">
-        <LazyFallback label="글을" failed={isLoadFailure(error)} />
+        <LoadStatus query={query} label="글을" />
       </main>
     );
   }

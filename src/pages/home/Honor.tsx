@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import HonorList from '@/components/honor/HonorList';
-import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { memberQueries } from '@/queries/member';
 
 const Honor = () => {
-  const { data: honors, error } = useQuery(memberQueries.hallOfFameList());
+  const query = useQuery(memberQueries.hallOfFameList());
+  const honors = query.data;
 
   return (
     <main className="bg-muted py-10 md:py-16">
@@ -18,7 +18,7 @@ const Honor = () => {
           </p>
         </div>
         {!honors ? (
-          <LazyFallback label="선배 목록을" failed={isLoadFailure(error)} />
+          <LoadStatus query={query} label="선배 목록을" />
         ) : honors.length === 0 ? (
           <p className="px-6 py-16 text-center text-body text-muted-foreground">
             아직 정보 공개에 동의한 선배가 없어요

@@ -2,10 +2,10 @@ import { type ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecoilValue } from 'recoil';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { notify } from '@/lib/notify';
-import { useMyRole } from '@/queries/myInfo';
+import { useMyInfoQuery, useMyRole } from '@/queries/myInfo';
 import { tokenAccess } from '@/recoil/backState';
 
 interface RoleGuardProps {
@@ -19,6 +19,7 @@ interface RoleGuardProps {
 */
 const RoleGuard = ({ role, children }: RoleGuardProps) => {
   const navigate = useNavigate();
+  const myInfoQuery = useMyInfoQuery();
   const myRole = useMyRole();
   // 가입 중인 사람은 내 정보를 조회하지 않아 역할을 기다려도 오지 않는다
   const isSigningUp = useRecoilValue(tokenAccess) === 'signing';
@@ -37,7 +38,7 @@ const RoleGuard = ({ role, children }: RoleGuardProps) => {
   }, [isDenied, navigate]);
 
   if (isAllowed) return children;
-  return isWaiting ? <LazyFallback label="화면을" /> : null;
+  return isWaiting ? <LoadStatus query={myInfoQuery} label="내 정보를" /> : null;
 };
 
 export default RoleGuard;

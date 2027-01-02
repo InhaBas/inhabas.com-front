@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import LazyFallback from '@/components/common/LazyFallback';
+import LoadStatus from '@/components/common/LoadStatus';
 import Pagination from '@/components/common/Pagination';
 import SearchField from '@/components/common/SearchField';
 import ApplicationView from '@/components/staff/ApplicationView';
@@ -37,11 +37,13 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
   const { params, setPage, searchField, checkedIds, setCheckedIds, toggle, reset } =
     useMemberListState();
 
-  const { data: list } = useQuery(memberQueries.unapprovedList(params));
-  const { data: application } = useQuery({
+  const listQuery = useQuery(memberQueries.unapprovedList(params));
+  const list = listQuery.data;
+  const applicationQuery = useQuery({
     ...memberQueries.application({ id: applicationId ?? '' }),
     enabled: applicationId !== undefined,
   });
+  const application = applicationQuery.data;
   const decideMutation = useMutation(memberMutations.updateUnapproved());
   const pendingState = decideMutation.isPending ? decideMutation.variables.state : undefined;
 
@@ -114,7 +116,7 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
             <SearchField label="이름이나 학번으로 찾아요" {...searchField} />
           </div>
           {!list ? (
-            <LazyFallback label="가입 신청을" />
+            <LoadStatus query={listQuery} label="가입 신청을" />
           ) : members.length === 0 ? (
             <p className="px-5 py-12 text-center text-body text-muted-foreground">
               {params.search ? '찾는 사람이 없어요' : '기다리는 가입 신청이 없어요'}
@@ -203,7 +205,7 @@ const ApplicationTab = ({ applicationId }: ApplicationTabProps) => {
             {application ? (
               <ApplicationView application={application} />
             ) : (
-              <LazyFallback label="지원서를" />
+              <LoadStatus query={applicationQuery} label="지원서를" />
             )}
           </div>
           {/* 넓은 화면에서는 왼쪽 목록에서 골라 처리한다 */}
