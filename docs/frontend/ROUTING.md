@@ -96,6 +96,7 @@ src/
 /                         # 메인 페이지
 /introduce                # 동아리 소개
 /honor                    # 명예의 전당
+/menu                     # 전체 메뉴 (767px 이하 하단 탭의 '전체')
 /myInfo                   # 내 정보
 /myInfo/posts             # 작성 글
 /myInfo/comments          # 작성 댓글

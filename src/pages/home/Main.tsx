@@ -5,14 +5,7 @@ import HomeHero from '@/components/home/HomeHero';
 import HomeMenu from '@/components/home/HomeMenu';
 import HomePosts from '@/components/home/HomePosts';
 import RecruitmentCard from '@/components/home/RecruitmentCard';
-import {
-  ACTIVITY_GROUP,
-  BOARD_GROUP,
-  BUDGET_GROUP,
-  getItems,
-  INTRODUCE_GROUP,
-  SCHOLARSHIP_GROUP,
-} from '@/constants/navMenu';
+import { BOARD_GROUP, getItems, INTRODUCE_GROUP, SCHOLARSHIP_GROUP } from '@/constants/navMenu';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { useRecruitment } from '@/hooks/useRecruitment';
 import { cn } from '@/lib/utils';
@@ -23,10 +16,6 @@ import { failRefreshing } from '@/recoil/frontState';
 const ABOUT_MENUS = [INTRODUCE_GROUP, SCHOLARSHIP_GROUP]
   .flatMap(getItems)
   .filter(({ path }) => !path.startsWith('/board/'));
-// 동아리 활동은 하단 탭에 있다
-const MEMBER_MENUS = [ACTIVITY_GROUP, BUDGET_GROUP]
-  .flatMap(getItems)
-  .filter(({ path }) => path !== '/activity');
 
 const Main = () => {
   const isNotLogin = useRecoilValue(failRefreshing);
@@ -58,7 +47,6 @@ const Main = () => {
       </div>
       {canApply && <RecruitmentCard endDate={recruitment.signupEndDate} />}
       <HomeMenu title="IBAS 알아보기" items={ABOUT_MENUS} />
-      {isAuthorizedOverDeactivate && <HomeMenu title="부원 메뉴" items={MEMBER_MENUS} />}
     </main>
   );
 };

@@ -1,7 +1,7 @@
-import { House, Image, MessageCircle, User } from 'lucide-react';
+import { House, Image, Menu, MessageCircle } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
-import { ACTIVITY_GROUP, BOARD_GROUP, isCurrentGroup, MY_GROUP } from '@/constants/navMenu';
+import { ACTIVITY_GROUP, ALL_MENU_PATH, BOARD_GROUP, isCurrentGroup } from '@/constants/navMenu';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
 
 // 헤더가 없는 화면, 그리고 한 가지 일에 집중하는 상세·글쓰기·지원서 화면에서는 탭을 숨긴다.
@@ -16,11 +16,11 @@ const MobileTabBar = () => {
 
   if (HIDDEN_PATHS.test(pathname)) return null;
 
-  // 비로그인은 로그인 없이 볼 수 있는 게시판과 로그인 화면으로 보낸다
-  const tabs = [
+  const mainTabs = [
     { name: '홈', path: '/', icon: House, isCurrent: pathname === '/' },
     {
       name: '게시판',
+      // 비로그인은 로그인 없이 볼 수 있는 게시판으로 보낸다
       path: isLoggedIn ? '/board/notice' : '/board/opensource',
       icon: MessageCircle,
       isCurrent: isCurrentGroup(BOARD_GROUP, pathname),
@@ -31,11 +31,15 @@ const MobileTabBar = () => {
       icon: Image,
       isCurrent: isCurrentGroup(ACTIVITY_GROUP, pathname),
     },
+  ];
+  const tabs = [
+    ...mainTabs,
     {
-      name: '내 정보',
-      path: isLoggedIn ? '/myInfo' : '/login',
-      icon: User,
-      isCurrent: isCurrentGroup(MY_GROUP, pathname),
+      name: '전체',
+      path: ALL_MENU_PATH,
+      icon: Menu,
+      // 회계, 내 정보처럼 앞의 탭에 없는 화면은 모두 전체에서 들어간다
+      isCurrent: !mainTabs.some(({ isCurrent }) => isCurrent),
     },
   ];
 

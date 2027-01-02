@@ -18,9 +18,12 @@ import {
 import type { NavGroup, NavItem } from '@/types/TypeCommon';
 
 /*
-  상단 메뉴, 하단 탭, 모바일 메인 아래쪽 목록이 함께 쓰는 메뉴 목록.
+  상단 메뉴, 하단 탭, 전체 화면, 모바일 메인 아래쪽 목록이 함께 쓰는 메뉴 목록.
   메뉴를 추가하거나 이름을 바꿀 때는 이 파일만 고친다
 */
+
+// 모든 메뉴를 모은 화면. 767px 이하의 하단 탭에서 연다
+export const ALL_MENU_PATH = '/menu';
 
 const TONE = {
   brand: 'bg-secondary text-secondary-foreground',
@@ -203,6 +206,7 @@ const PUBLIC_PATHS = [
   'introduce',
   'scholarship',
   'login',
+  'menu',
 ];
 
 // 약관은 번호마다, 404는 어디서든 로그인 없이 볼 수 있다

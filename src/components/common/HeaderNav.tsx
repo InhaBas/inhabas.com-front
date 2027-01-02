@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  ALL_MENU_PATH,
   findCurrentItem,
   isCurrentGroup,
   isPublicPath,
@@ -130,7 +131,13 @@ const HeaderNav = () => {
           ))}
         </nav>
 
-        <div className="justify-self-end">
+        {/* 767px 이하에서 내 정보는 하단 탭의 전체에 있고, 전체 화면에는 로그인도 따로 있다 */}
+        <div
+          className={cn(
+            'justify-self-end',
+            (isLoggedIn || pathname === ALL_MENU_PATH) && 'hidden md:block',
+          )}
+        >
           {isLoggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="muted" />}>

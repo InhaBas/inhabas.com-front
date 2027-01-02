@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 
 import HeaderNav from '@/components/common/HeaderNav';
 import HeaderTitleLayout from '@/layout/HeaderTitleLayout';
+import AllMenu from '@/pages/home/AllMenu';
 import Honor from '@/pages/home/Honor';
 import Introduce from '@/pages/home/Introduce';
 import Main from '@/pages/home/Main';
@@ -19,6 +20,7 @@ const HeaderNavPage = () => {
           <Route path="/" element={<Main />} />
           <Route path="introduce" element={<Introduce />} />
           <Route path="honor" element={<Honor />} />
+          <Route path="menu" element={<AllMenu />} />
 
           <Route path="myInfo/*" element={<MyInfo />} />
 

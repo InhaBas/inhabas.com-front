@@ -1,7 +1,6 @@
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 
 import SideMenu from '@/components/common/SideMenu';
-import MyMobileMenu from '@/components/myInfo/MyMobileMenu';
 import MyProfile from '@/components/myInfo/MyProfile';
 import { Spinner } from '@/components/ui/spinner';
 import MyBankSupportContainer from '@/containers/myInfo/MyBankSupportContainer';
@@ -58,12 +57,6 @@ const MyInfo = () => {
             </>
           )}
         </div>
-        {info && (
-          <Routes>
-            <Route index element={<MyMobileMenu />} />
-            <Route path="*" element={null} />
-          </Routes>
-        )}
       </div>
     </main>
   );
