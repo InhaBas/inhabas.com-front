@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import BoardListPane from '@/components/board/BoardListPane';
@@ -10,11 +8,9 @@ import StateMessage from '@/components/common/StateMessage';
 import { type Board } from '@/constants/boards';
 import { findCurrentGroup } from '@/constants/navMenu';
 import { useBoardAccess } from '@/hooks/useBoardAccess';
+import { useBoardList } from '@/hooks/useBoardList';
 import { cn } from '@/lib/utils';
 import BoardDetail from '@/pages/board/BoardDetail';
-import { boardQueries } from '@/queries/board';
-
-const BOARD_PAGE_SIZE = 10;
 
 /*
   게시판 화면. 넓은 화면은 메뉴+목록+본문, 태블릿은 목록+본문, 모바일은 주소에 따라 목록이나 본문 하나만 보인다.
@@ -22,24 +18,10 @@ const BOARD_PAGE_SIZE = 10;
 */
 const BoardPage = ({ board }: { board: Board }) => {
   const { id } = useParams();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState(''); // 제출한 검색어
   const { isChecking, canRead, canWrite } = useBoardAccess(board);
   const group = findCurrentGroup(`/board/${board}`);
 
-  const listQuery = useQuery({
-    ...boardQueries.list({ board, page, size: BOARD_PAGE_SIZE, search }),
-    enabled: canRead,
-  });
-
-  // 마지막 쪽의 글을 모두 지우면 그 쪽이 없어진다. 남은 마지막 쪽을 보여 준다
-  const lastPage = Math.max(1, listQuery.data?.pageInfo.totalPages ?? page);
-  if (!listQuery.isPlaceholderData && page > lastPage) setPage(lastPage);
-
-  const handleSearch = (term: string) => {
-    setSearch(term);
-    setPage(1);
-  };
+  const list = useBoardList({ board, selectedId: id, enabled: canRead });
 
   return (
     <main className="tw-base grid w-full bg-background md:h-[calc(100dvh-4rem)] md:min-h-120 md:grid-cols-[350px_minmax(0,1fr)] md:gap-3 md:bg-muted md:p-3 xl:grid-cols-[216px_430px_minmax(0,1fr)] xl:gap-4 xl:p-4">
@@ -57,13 +39,9 @@ const BoardPage = ({ board }: { board: Board }) => {
           <BoardListPane
             board={board}
             group={group}
-            listQuery={listQuery}
-            page={page}
-            search={search}
+            list={list}
             selectedId={id}
             canWrite={canWrite}
-            onPageChange={setPage}
-            onSearch={handleSearch}
           />
           {/* key가 바뀌면 새 글을 맨 위부터 보여 준다 */}
           <div
@@ -76,7 +54,7 @@ const BoardPage = ({ board }: { board: Board }) => {
             {id ? (
               <BoardDetail board={board} id={id} />
             ) : (
-              <BoardStartPane board={board} list={listQuery.data} />
+              <BoardStartPane board={board} list={list.listQuery.data} />
             )}
           </div>
         </>

@@ -1,5 +1,5 @@
 import { SearchX } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import BoardListItem from '@/components/board/BoardListItem';
@@ -10,56 +10,46 @@ import Pagination from '@/components/common/Pagination';
 import StateMessage from '@/components/common/StateMessage';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { type Board, getBoardMenu } from '@/constants/boards';
+import type { useBoardList } from '@/hooks/useBoardList';
 import { cn } from '@/lib/utils';
 import { getLoadState } from '@/queries/loadState';
-import type { boardListResponseInterface } from '@/types/TypeBoard';
 import type { NavGroup } from '@/types/TypeCommon';
-
-import type { UseQueryResult } from '@tanstack/react-query';
 
 const SKELETON_ROWS = Array.from({ length: 6 }, (_, index) => `skeleton-${index}`);
 
 interface BoardListPaneProps {
   board: Board;
   group: NavGroup;
-  listQuery: UseQueryResult<boardListResponseInterface>;
-  page: number;
-  search: string;
+  list: ReturnType<typeof useBoardList>;
   // 지금 읽는 글. 없으면 목록만 보고 있다
   selectedId?: string;
   canWrite: boolean;
-  onPageChange: (page: number) => void;
-  onSearch: (term: string) => void;
 }
 
 // 제목, 검색, 글 목록, 페이지 이동. 모바일에서 글을 읽는 동안에는 숨긴다
-const BoardListPane = ({
-  board,
-  group,
-  listQuery,
-  page,
-  search,
-  selectedId,
-  canWrite,
-  onPageChange,
-  onSearch,
-}: BoardListPaneProps) => {
+const BoardListPane = ({ board, group, list, selectedId, canWrite }: BoardListPaneProps) => {
   const menu = getBoardMenu(board);
-  // 검색어 지우기를 누르면 key를 바꿔 입력칸도 비운다
-  const [searchKey, setSearchKey] = useState(0);
+  const { listQuery, page, search, searchKey, changePage, submitSearch, clearSearch } = list;
+  const scrollRef = useRef<HTMLDivElement>(null);
   const Title = selectedId ? 'h2' : 'h1';
   const loadState = getLoadState(listQuery);
-  const { data, isFetching, refetch } = listQuery;
+  const { data, isFetching, isPlaceholderData, refetch } = listQuery;
 
   // 백엔드는 검색해도 고정 글을 모두 준다. 검색 결과 위에는 올리지 않는다
   const pinnedPosts = search === '' ? (data?.pinnedData ?? []) : [];
   const posts = (data?.data ?? []).filter(({ id }) => !pinnedPosts.some((post) => post.id === id));
   const isEmpty = loadState === 'ready' && pinnedPosts.length + posts.length === 0;
 
-  const clearSearch = () => {
-    setSearchKey((key) => key + 1);
-    onSearch('');
-  };
+  // 새로 보여 준 쪽에 읽는 글이 있는데 아래로 밀려 안 보이면 보이는 곳까지 내린다
+  const isSettled = loadState === 'ready' && !isPlaceholderData;
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    const selected = scroller?.querySelector('[aria-current="true"]');
+    if (!isSettled || !scroller || !selected) return;
+    const hiddenHeight =
+      selected.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+    if (hiddenHeight > -40) scroller.scrollTop += hiddenHeight + scroller.clientHeight / 2;
+  }, [page, search, isSettled]);
 
   return (
     <section
@@ -83,11 +73,15 @@ const BoardListPane = ({
         )}
       </div>
       <div className="px-6 pt-3 pb-3 md:px-5">
-        <BoardSearch key={searchKey} onSearch={onSearch} />
+        <BoardSearch key={searchKey} onSearch={submitSearch} />
       </div>
 
       {/* 쪽을 넘기거나 검색하면 목록의 맨 위부터 보여 준다 */}
-      <div key={`${page}/${search}`} className="flex min-h-0 flex-1 flex-col md:overflow-y-auto">
+      <div
+        key={`${page}/${search}`}
+        ref={scrollRef}
+        className="flex min-h-0 flex-1 flex-col md:overflow-y-auto"
+      >
         {loadState === 'loading' && (
           <ul role="status" aria-label="글 목록을 불러오는 중" className="px-3 md:px-2.5">
             {SKELETON_ROWS.map((key) => (
@@ -156,14 +150,21 @@ const BoardListPane = ({
             ))}
           </ul>
         )}
+        {/* 아래에 글이 더 있으면 마지막 줄이 흐려 보인다. 끝까지 내리면 빈 자리에 놓여 글을 가리지 않는다 */}
+        <div
+          aria-hidden
+          className="pointer-events-none sticky bottom-0 hidden h-12 shrink-0 bg-linear-to-t from-card to-transparent md:block"
+        />
       </div>
 
       {data && !isEmpty && data.pageInfo.totalPages > 1 && (
-        <Pagination
-          currentPage={page}
-          totalPage={data.pageInfo.totalPages}
-          onPageChange={onPageChange}
-        />
+        <div className="md:border-t">
+          <Pagination
+            currentPage={page}
+            totalPage={data.pageInfo.totalPages}
+            onPageChange={changePage}
+          />
+        </div>
       )}
     </section>
   );

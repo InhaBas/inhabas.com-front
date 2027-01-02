@@ -12,6 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { type Board, DATE_LABELS, getBoardMenu } from '@/constants/boards';
 import { DateFunction } from '@/functions/dateFunction';
 import { useBoardAccess } from '@/hooks/useBoardAccess';
+import { KEEP_LIST_STATE } from '@/hooks/useBoardList';
 import { useMemberId } from '@/hooks/useMemberId';
 import { askConfirm } from '@/lib/confirm';
 import { notify } from '@/lib/notify';
@@ -57,7 +58,7 @@ const BoardDetail = ({ board, id }: BoardDetailProps) => {
       {
         onSuccess: () => {
           notify.success('글을 삭제했어요');
-          navigate(`/board/${board}`);
+          navigate(`/board/${board}`, { state: KEEP_LIST_STATE });
         },
       },
     );
@@ -73,6 +74,7 @@ const BoardDetail = ({ board, id }: BoardDetailProps) => {
       >
         <Link
           to={`/board/${board}`}
+          state={KEEP_LIST_STATE}
           aria-label="목록으로"
           className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'md:hidden' })}
         >
