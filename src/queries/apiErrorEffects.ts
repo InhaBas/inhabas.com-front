@@ -125,7 +125,8 @@ export function handleQueryError(error: unknown) {
   }
 
   if (body.status === 404) {
-    navigate?.('/notfound');
+    // 뒤로 가기를 눌렀을 때 없는 화면으로 되돌아가지 않게 기록을 바꿔치기한다
+    navigate?.('/notfound', { replace: true });
   }
 }
 

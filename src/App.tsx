@@ -17,6 +17,7 @@ import NotFound from './pages/NotFound';
 import { failRefreshing } from './recoil/frontState';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/toaster';
+import type { LoginState } from '@/functions/loginReturn';
 import { notify } from '@/lib/notify';
 
 import './index.css';
@@ -25,12 +26,14 @@ const App = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isNotLogin = useRecoilValue(failRefreshing);
+
+  // 주소로 바로 들어와도 뒤로 가기가 막히지 않게 기록을 바꿔치기하고(replace), 로그인하면 보려던 화면으로 돌려보낸다
   useEffect(() => {
-    if (isNotLogin && !isPublicPath(location.pathname)) {
-      notify.warning('로그인을 해주세요');
-      navigate('/');
-    }
-  }, [location, isNotLogin]);
+    if (!isNotLogin || isPublicPath(location.pathname)) return;
+    notify.warning('로그인을 해주세요');
+    const state: LoginState = { returnTo: location.pathname + location.search };
+    navigate('/login', { replace: true, state });
+  }, [location, isNotLogin, navigate]);
 
   return (
     <>

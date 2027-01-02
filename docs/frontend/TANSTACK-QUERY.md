@@ -278,7 +278,7 @@ const handleDelete = (id: number) => {
 | 그 밖                                      | `notify.error('웹 팀에 문의해 주세요')`, 설명에 `${code} : ${message}` |
 | └ `auth` && status 401                     | `navigate(-1)`                                                         |
 | └ `auth` && status 403                     | `path === '/signUp'`이면 `navigate('/')`, 아니면 `navigate(-1)`        |
-| └ status 404 (`auth`와 무관)               | `navigate('/notfound')`                                                |
+| └ status 404 (`auth`와 무관)               | `navigate('/notfound', { replace: true })`                             |
 
 **변경이 실패하면** 쓰던 글이 사라지지 않게 화면을 옮기지 않고, 어떤 실패든 반드시 알린다.
 

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 
 import BoardForm from '@/components/board/BoardForm';
 import LoadStatus from '@/components/common/LoadStatus';
 import StateMessage from '@/components/common/StateMessage';
 import { buttonVariants } from '@/components/ui/button';
 import { type Board, getBoardMenu } from '@/constants/boards';
+import type { LoginState } from '@/functions/loginReturn';
 import { useBoardAccess } from '@/hooks/useBoardAccess';
 import { useMemberId } from '@/hooks/useMemberId';
 import { boardQueries } from '@/queries/board';
@@ -14,6 +15,7 @@ import { boardQueries } from '@/queries/board';
 // 글쓰기(/create)와 글 수정(/update/:id) 화면
 const BoardCreate = ({ board }: { board: Board }) => {
   const { id } = useParams();
+  const { pathname } = useLocation();
   const isEditing = id !== undefined;
   const { isChecking, isGuest, isStaffOnly, canWrite } = useBoardAccess(board);
   const memberId = useMemberId();
@@ -35,7 +37,11 @@ const BoardCreate = ({ board }: { board: Board }) => {
           title="로그인이 필요해요"
           description="로그인하면 글을 쓸 수 있어요."
         >
-          <Link to="/login" className={buttonVariants({ variant: 'secondary' })}>
+          <Link
+            to="/login"
+            state={{ returnTo: pathname } satisfies LoginState}
+            className={buttonVariants({ variant: 'secondary' })}
+          >
             로그인하기
           </Link>
         </StateMessage>

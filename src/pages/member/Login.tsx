@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 
 import MemberLayout from '@/components/member/MemberLayout';
+import { type LoginState, saveReturnPath } from '@/functions/loginReturn';
 import { useRecruitment } from '@/hooks/useRecruitment';
 import { cn } from '@/lib/utils';
 import { signUpQueries } from '@/queries/signUp';
@@ -38,6 +40,7 @@ const useSignUpGuide = () => {
 
 const Login = () => {
   const signUpGuide = useSignUpGuide();
+  const state = useLocation().state as LoginState | null;
 
   return (
     <MemberLayout centered>
@@ -51,6 +54,7 @@ const Login = () => {
             {/* 백엔드가 소셜 로그인 화면으로 보낸 뒤 /login/process로 돌려보낸다 */}
             <a
               href={`${import.meta.env.VITE_API_URL}/login/oauth2/authorization/${id}`}
+              onClick={() => saveReturnPath(state?.returnTo)}
               className={cn(
                 'relative flex min-h-14 items-center justify-center rounded-lg px-14 text-body font-semibold hover:bg-linear-to-b hover:from-black/8 hover:to-black/8',
                 tone,

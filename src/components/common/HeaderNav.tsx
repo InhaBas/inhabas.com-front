@@ -1,19 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
-import {
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useRecoilState, useRecoilValue } from 'recoil';
+import { useRecoilState } from 'recoil';
 
 import Logo from '@/components/common/Logo';
 import NavItemIcon from '@/components/common/NavItemIcon';
-import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,17 +21,17 @@ import {
   ALL_MENU_PATH,
   findCurrentItem,
   isCurrentGroup,
-  isPublicPath,
   MY_GROUP,
   NAV_GROUPS,
 } from '@/constants/navMenu';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
+import { askConfirm } from '@/lib/confirm';
 import { cn } from '@/lib/utils';
 import { myInfoQueries, useEndSession } from '@/queries/myInfo';
 import { signUpQueries } from '@/queries/signUp';
 import { tokenAccess } from '@/recoil/backState';
-import { failRefreshing } from '@/recoil/frontState';
 import type { NavGroup } from '@/types/TypeCommon';
 
 type MenuActionsRef = RefObject<DropdownMenuActions>;
@@ -68,8 +60,7 @@ const HeaderNav = () => {
   const { pathname } = useLocation();
   const endSession = useEndSession();
   const [access, setAccess] = useRecoilState(tokenAccess);
-  const isNotLogin = useRecoilValue(failRefreshing);
-  const [dialog, setDialog] = useState<'login' | 'logout' | null>(null);
+  const guardLink = useLoginGuard();
   const openedMenu = useRef<MenuActionsRef | null>(null);
 
   /*
@@ -96,16 +87,9 @@ const HeaderNav = () => {
   const visibleMyGroup = useVisibleMyGroup();
   const currentItem = findCurrentItem(pathname);
 
-  // 로그인해야 볼 수 있는 화면이면 옮기지 않고 그 자리에서 알린다
-  const guardLink = (event: MouseEvent, path: string) => {
-    if (isNotLogin && !isPublicPath(path)) {
-      event.preventDefault();
-      setDialog('login');
-    }
-  };
-
-  const logout = () => {
-    setDialog(null);
+  const logout = async () => {
+    const confirmed = await askConfirm({ title: '로그아웃할까요?', confirmLabel: '로그아웃' });
+    if (!confirmed) return;
     endSession();
     navigate('/');
   };
@@ -175,7 +159,7 @@ const HeaderNav = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {renderSections(visibleMyGroup)}
-                <DropdownMenuItem onClick={() => setDialog('logout')}>
+                <DropdownMenuItem onClick={logout}>
                   <NavItemIcon icon={LogOut} tone="bg-muted text-foreground-sub" />
                   로그아웃
                 </DropdownMenuItem>
@@ -188,29 +172,6 @@ const HeaderNav = () => {
           )}
         </div>
       </header>
-
-      <AlertDialog
-        open={dialog === 'login'}
-        onOpenChange={() => setDialog(null)}
-        title="로그인이 필요해요"
-        description="로그인하면 볼 수 있어요."
-      >
-        <Button
-          onClick={() => {
-            setDialog(null);
-            navigate('/login');
-          }}
-        >
-          로그인하기
-        </Button>
-      </AlertDialog>
-      <AlertDialog
-        open={dialog === 'logout'}
-        onOpenChange={() => setDialog(null)}
-        title="로그아웃할까요?"
-      >
-        <Button onClick={logout}>로그아웃</Button>
-      </AlertDialog>
     </>
   );
 };

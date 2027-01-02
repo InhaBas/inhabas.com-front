@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import HeaderNav from '@/components/common/HeaderNav';
 import RoleGuard from '@/components/common/RoleGuard';
@@ -61,6 +61,9 @@ const HeaderNavLayout = () => (
           </RoleGuard>
         }
       />
+
+      {/* 404 화면은 상단 메뉴가 없어 주소를 옮겨 그린다 */}
+      <Route path="*" element={<Navigate to="/notfound" replace />} />
     </Routes>
   </>
 );

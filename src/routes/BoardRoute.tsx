@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { BOARDS } from '@/constants/boards';
 import BoardCreate from '@/pages/board/BoardCreate';
@@ -17,6 +17,7 @@ const BoardRoute = () => (
         <Route path={`${board}/update/:id`} element={<BoardCreate key={board} board={board} />} />
       </Fragment>
     ))}
+    <Route path="*" element={<Navigate to="/notfound" replace />} />
   </Routes>
 );
 

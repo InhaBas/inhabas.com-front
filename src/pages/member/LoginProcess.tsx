@@ -6,6 +6,7 @@ import { useRecoilState } from 'recoil';
 
 import MemberLayout from '@/components/member/MemberLayout';
 import { buttonVariants } from '@/components/ui/button';
+import { getReturnPath, type LoginState } from '@/functions/loginReturn';
 import { notify } from '@/lib/notify';
 import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { signUpQueries } from '@/queries/signUp';
@@ -26,7 +27,8 @@ const LoginProcess = () => {
   useEffect(() => {
     if (hasFailed) {
       notify.error('로그인을 마치지 못했어요', { description: '다시 시도해 주세요' });
-      navigate('/login', { replace: true });
+      const state: LoginState = { returnTo: getReturnPath() };
+      navigate('/login', { replace: true, state });
       return;
     }
     document.cookie = `ibas_refresh=${refreshToken}; path=/; `;
@@ -42,7 +44,7 @@ const LoginProcess = () => {
 
   useEffect(() => {
     if (isSignedUp === undefined) return;
-    navigate(isSignedUp ? '/' : '/signup', { replace: true });
+    navigate(isSignedUp ? (getReturnPath() ?? '/') : '/signup', { replace: true });
   }, [isSignedUp, navigate]);
 
   // 토큰 만료는 공통 refresh 흐름이 다시 조회하므로 기다린다
@@ -53,7 +55,11 @@ const LoginProcess = () => {
           <h1 className="text-title">로그인을 마치지 못했어요</h1>
           <p className="mt-3 text-body text-foreground-sub">잠시 뒤에 다시 시도해 주세요.</p>
         </div>
-        <Link to="/login" className={buttonVariants({ size: 'lg', className: 'mt-10 w-full' })}>
+        <Link
+          to="/login"
+          state={{ returnTo: getReturnPath() } satisfies LoginState}
+          className={buttonVariants({ size: 'lg', className: 'mt-10 w-full' })}
+        >
           다시 로그인하기
         </Link>
       </MemberLayout>
