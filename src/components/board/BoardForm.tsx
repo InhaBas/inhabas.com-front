@@ -10,6 +10,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Board, DATE_LABELS } from '@/constants/boards';
 import { DateFunction } from '@/functions/dateFunction';
+import { isEditorChanged, isFileListChanged } from '@/functions/unsavedChanges';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { boardMutations } from '@/queries/board';
 import { fileIdList } from '@/recoil/backState';
@@ -82,6 +84,15 @@ const BoardForm = ({ board, post }: BoardFormProps) => {
   const createMutation = useMutation(boardMutations.create());
   const updateMutation = useMutation(boardMutations.update());
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+
+  useUnsavedChanges(
+    () =>
+      title !== (post?.title ?? '') ||
+      date !== (post?.dateHistory?.split('T')[0] ?? '') ||
+      pinOption !== getPinOption(post) ||
+      isFileListChanged(files, initialFiles) ||
+      isEditorChanged(editorRef.current, post?.content),
+  );
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

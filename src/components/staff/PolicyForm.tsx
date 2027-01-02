@@ -4,6 +4,8 @@ import { type ElementRef, useEffect, useRef } from 'react';
 import LazyFallback from '@/components/common/LazyFallback';
 import TextEditor from '@/components/common/TextEditor';
 import { Button } from '@/components/ui/button';
+import { isEditorChanged } from '@/functions/unsavedChanges';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { policyMutations, policyQueries } from '@/queries/policy';
 
@@ -30,6 +32,8 @@ const PolicyForm = ({ id }: PolicyFormProps) => {
     }
     appliedContent.current = policy.content;
   }, [policy]);
+
+  useUnsavedChanges(() => isEditorChanged(editorRef.current, appliedContent.current));
 
   if (!policy) return <LazyFallback label="약관을" />;
 

@@ -25,5 +25,6 @@ export const useReceiptUpload = (initialReceipts: fileDownloadInterface[]) => {
   }, [initialIds, setFileIds]);
 
   const receipts: ReceiptUpload = { fileIds, isUploading, hasFailed };
-  return { receipts, setHasFailed };
+  const hasChanged = isUploading || hasFailed || fileIds.join() !== initialIds.join();
+  return { receipts, hasChanged, setHasFailed };
 };

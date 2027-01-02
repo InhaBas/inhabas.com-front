@@ -16,6 +16,7 @@ import {
 } from '@/functions/signUpFunctions';
 import { useFocusFirstError } from '@/hooks/useFocusFirstError';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
@@ -28,12 +29,20 @@ interface QuestionFormProps {
 
 const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
   const [form, setForm] = useState(() => toSignUpAnswersForm(savedAnswers));
+  // 서버에 저장돼 있는 답변. 임시저장하면 그때 보낸 답변으로 바뀐다
+  const [savedForm, setSavedForm] = useState(form);
   // 마지막으로 누른 버튼. 임시저장은 빈 답을 오류로 보지 않는다
   const [lastAction, setLastAction] = useState<'save' | 'submit' | null>(null);
   const { formRef, focusFirstError } = useFocusFirstError();
   const saveMutation = useMutation(signUpMutations.saveAnswers());
   const completeMutation = useMutation(signUpMutations.complete());
   const isPending = saveMutation.isPending || completeMutation.isPending;
+
+  useUnsavedChanges(
+    () =>
+      !completeMutation.isSuccess &&
+      questions.some(({ id }) => (form[id] ?? '') !== (savedForm[id] ?? '')),
+  );
 
   const validate = (action: 'save' | 'submit') =>
     validateSignUpAnswers(questions, form, { requireAll: action === 'submit' });
@@ -50,7 +59,10 @@ const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
   const save = () => {
     if (isPending || !check('save')) return;
     saveMutation.mutate(toSignUpAnswers(questions, form), {
-      onSuccess: () => notify.success('답변을 저장했어요'),
+      onSuccess: () => {
+        setSavedForm(form);
+        notify.success('답변을 저장했어요');
+      },
     });
   };
 

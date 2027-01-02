@@ -14,6 +14,7 @@ import {
 import { getTodayKST, MAX_LENGTH, toDateOnly } from '@/functions/budgetValidation';
 import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useReceiptUpload } from '@/hooks/useReceiptUpload';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { bankSupportMutations } from '@/queries/bankSupport';
 import type { supportDetailInterface } from '@/types/TypeBank';
@@ -35,11 +36,15 @@ const BankSupportForm = ({ application }: BankSupportFormProps) => {
   const navigate = useNavigate();
   const [values, setValues] = useState(() => toFormValues(application));
   const [initialReceipts] = useState(application?.receipts ?? []);
-  const { receipts, setHasFailed } = useReceiptUpload(initialReceipts);
+  const { receipts, hasChanged, setHasFailed } = useReceiptUpload(initialReceipts);
   const { formRef, check, errors } = useFieldErrors(validateBankSupport(values, receipts));
   const createMutation = useMutation(bankSupportMutations.create());
   const updateMutation = useMutation(bankSupportMutations.update());
   const isSaving = createMutation.isPending || updateMutation.isPending;
+
+  useUnsavedChanges(
+    () => hasChanged || JSON.stringify(values) !== JSON.stringify(toFormValues(application)),
+  );
 
   const change = (changes: Partial<BankSupportFormValues>) =>
     setValues((prev) => ({ ...prev, ...changes }));

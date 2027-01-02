@@ -8,7 +8,9 @@ import LazyFallback from '@/components/common/LazyFallback';
 import TextEditor from '@/components/common/TextEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { isEditorChanged, isFileListChanged } from '@/functions/unsavedChanges';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { isLoadFailure } from '@/queries/apiErrorEffects';
 import { clubActivityMutations, clubQueries } from '@/queries/club';
@@ -49,6 +51,13 @@ const ActivityCreate = () => {
     }
     return () => setFileIds([]);
   }, [detail, setFiles, setFileIds]);
+
+  useUnsavedChanges(
+    () =>
+      (titleRef.current?.value ?? '') !== (detail?.title ?? '') ||
+      isFileListChanged(files, detail ? [...detail.images, ...detail.otherFiles] : []) ||
+      isEditorChanged(editorRef.current, detail?.content),
+  );
 
   const submit = () => {
     if (isSubmitting) return;

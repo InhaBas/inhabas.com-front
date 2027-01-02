@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { formatBudgetDate, formatSignedWon, formatWon } from '@/functions/budgetFormat';
+import { confirmDiscard } from '@/hooks/useUnsavedChanges';
 import { cn } from '@/lib/utils';
 import { bankHistoryQueries, useOnBankHistoryChanged } from '@/queries/bankHistory';
 import type { bankHistoryDetailInterface, bankHistoryInterface } from '@/types/TypeBankHistory';
@@ -143,7 +144,9 @@ const Bank = () => {
       <Dialog
         wide
         open={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
+        onClose={async () => {
+          if (await confirmDiscard()) setIsFormOpen(false);
+        }}
         title={editing ? '내역 수정' : '내역 추가'}
       >
         <BankHistoryForm history={editing} onClose={() => setIsFormOpen(false)} />

@@ -15,6 +15,7 @@ import {
 import { getTodayKST, MAX_LENGTH, toDateOnly } from '@/functions/budgetValidation';
 import { useFieldErrors } from '@/hooks/useFieldErrors';
 import { useReceiptUpload } from '@/hooks/useReceiptUpload';
+import { confirmDiscard, useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notify } from '@/lib/notify';
 import { bankHistoryMutations } from '@/queries/bankHistory';
 import type { bankHistoryDetailInterface } from '@/types/TypeBankHistory';
@@ -55,16 +56,28 @@ interface BankHistoryFormProps {
 // 회계내역 추가·수정 대화상자의 내용
 const BankHistoryForm = ({ history, onClose }: BankHistoryFormProps) => {
   // 연 순간의 내역으로 채운다. 그 뒤에 내역을 다시 받아도 쓰던 내용을 덮어쓰지 않는다
-  const [values, setValues] = useState(() => toFormValues(history));
+  const [initialValues] = useState(() => toFormValues(history));
+  const [values, setValues] = useState(initialValues);
   const [initialReceipts] = useState(history?.receipts ?? []);
-  const { receipts, setHasFailed } = useReceiptUpload(initialReceipts);
+  const { receipts, hasChanged, setHasFailed } = useReceiptUpload(initialReceipts);
   const { formRef, check, errors } = useFieldErrors(validateBankHistory(values, receipts));
   const createMutation = useMutation(bankHistoryMutations.create());
   const updateMutation = useMutation(bankHistoryMutations.update());
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
+  // 수입·지출만 바꿔 본 것은 잃을 내용이 아니다
+  useUnsavedChanges(
+    () =>
+      hasChanged ||
+      JSON.stringify({ ...values, type: initialValues.type }) !== JSON.stringify(initialValues),
+  );
+
   const change = (changes: Partial<BankHistoryFormValues>) =>
     setValues((prev) => ({ ...prev, ...changes }));
+
+  const close = async () => {
+    if (await confirmDiscard()) onClose();
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -178,7 +191,7 @@ const BankHistoryForm = ({ history, onClose }: BankHistoryFormProps) => {
 
       {/* 내용이 길어 스크롤되어도 버튼은 대화상자 아래에 남는다 */}
       <div className="sticky -bottom-6 -mx-6 -mb-6 grid gap-2 border-t bg-card px-6 py-3 md:grid-cols-[1fr_2fr] md:py-4">
-        <Button variant="muted" size="lg" className="hidden md:inline-flex" onClick={onClose}>
+        <Button variant="muted" size="lg" className="hidden md:inline-flex" onClick={close}>
           닫기
         </Button>
         <Button type="submit" size="lg" loading={isSaving}>

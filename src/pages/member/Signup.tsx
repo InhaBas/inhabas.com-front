@@ -20,6 +20,7 @@ import {
 } from '@/functions/signUpFunctions';
 import { useFocusFirstError } from '@/hooks/useFocusFirstError';
 import { useFormSnapshot } from '@/hooks/useFormSnapshot';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { cn } from '@/lib/utils';
 import { isLoadFailure, isSignUpClosedError } from '@/queries/apiErrorEffects';
 import { signUpMutations, signUpQueries } from '@/queries/signUp';
@@ -57,6 +58,12 @@ const SignupForm = ({ profile }: { profile: signUpInterface }) => {
   const isStudent = form.memberType === 'UNDERGRADUATE';
   const currentForm = { ...form, major: selectedMajor.major };
   const errors = hasSubmitted ? validateSignUpProfile(currentForm) : {};
+
+  useUnsavedChanges(
+    () =>
+      !createMutation.isSuccess &&
+      JSON.stringify(currentForm) !== JSON.stringify(toSignUpProfileForm(profile)),
+  );
 
   const change = (patch: Partial<SignUpProfileForm>) => setForm((prev) => ({ ...prev, ...patch }));
 
