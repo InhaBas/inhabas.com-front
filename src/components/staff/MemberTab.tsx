@@ -82,6 +82,12 @@ const MemberTab = ({ list }: MemberTabProps) => {
       options: (isSecretary ? ROLES_FOR_SECRETARY : ROLES).map((value) => ({
         value,
         label: convertRoleLabel(value),
+        // 회장이 둘이면 백엔드가 회장 연락처를 주지 못한다
+        ...(value === 'CHIEF' && {
+          disabledReason: selected.length > 1 ? '한 명만 골랐을 때 바꿀 수 있어요' : undefined,
+          notice:
+            '지금 회장이 있으면 그분의 역할도 이어서 바꿔 주세요. 회장이 두 명이면 사이트 아래에 회장 연락처가 보이지 않아요.',
+        }),
       })),
       onSubmit: (role: string) =>
         roleMutation.mutate(

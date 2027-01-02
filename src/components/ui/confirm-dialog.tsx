@@ -19,6 +19,7 @@ const ConfirmDialog = () => {
       onOpenChange={() => answerConfirm(false)}
       title={request?.title ?? ''}
       description={request?.description}
+      cancelLabel={request?.cancelLabel}
     >
       <Button
         variant={request?.destructive ? 'destructive' : 'primary'}

@@ -6,6 +6,7 @@ import Pagination from '@/components/common/Pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConvertLabel } from '@/functions/convertLabelFunctions';
+import { askConfirm } from '@/lib/confirm';
 import { notify } from '@/lib/notify';
 import { myInfoMutations, myInfoQueries } from '@/queries/myInfo';
 import type { changeNameUserInterface } from '@/types/ibas/TypeMyinfo';
@@ -19,11 +20,26 @@ const NameRequestTab = () => {
   const { data } = useQuery(myInfoQueries.nameRequestList({ page, size: PAGE_SIZE }));
   const handleMutation = useMutation(myInfoMutations.handleNameRequest());
 
-  const handle = (
+  const handle = async (
     { id, beforeName, afterName }: changeNameUserInterface,
     status: 'pass' | 'fail',
   ) => {
     if (handleMutation.isPending) return;
+    const confirmed = await askConfirm(
+      status === 'pass'
+        ? {
+            title: '이름 변경을 승인할까요?',
+            description: `${beforeName} 님의 이름이 ${afterName}(으)로 바로 바뀌어요.`,
+            confirmLabel: '승인하기',
+          }
+        : {
+            title: '이름 변경을 거절할까요?',
+            description: `${beforeName} 님의 이름은 그대로 남아요.`,
+            confirmLabel: '거절하기',
+            destructive: true,
+          },
+    );
+    if (!confirmed) return;
     handleMutation.mutate(
       { id, status },
       {

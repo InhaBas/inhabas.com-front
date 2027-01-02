@@ -16,18 +16,24 @@ import { askConfirm } from '@/lib/confirm';
 import { notify } from '@/lib/notify';
 import { bankSupportMutations, bankSupportQueries } from '@/queries/bankSupport';
 import { useMyInfo } from '@/queries/myInfo';
+import type { supportDetailInterface } from '@/types/TypeBank';
 
+// 되돌릴 수 없으므로 누구에게 얼마를 어디로 보내는지 다시 보여 준다
 const DECISIONS = {
   APPROVED: {
-    title: '이 신청을 승인할까요?',
-    description: '승인한 뒤에는 되돌릴 수 없어요.',
-    confirmLabel: '승인하기',
+    getQuestion: ({ applicantName, outcome }: supportDetailInterface) => ({
+      title: `${applicantName} 님의 ${formatWon(outcome)} 신청을 승인할까요?`,
+      description: '승인한 뒤에는 되돌릴 수 없어요.',
+      confirmLabel: '승인하기',
+    }),
     done: '신청을 승인했어요',
   },
   COMPLETED: {
-    title: '지급을 마쳤나요?',
-    description: '회계내역에 지출로 자동으로 올라가요. 되돌릴 수 없어요.',
-    confirmLabel: '지급 완료하기',
+    getQuestion: ({ applicantName, outcome, account }: supportDetailInterface) => ({
+      title: `${applicantName} 님에게 ${formatWon(outcome)}을 보냈나요?`,
+      description: `입금 계좌: ${account}\n회계내역에 지출로 자동으로 올라가요. 되돌릴 수 없어요.`,
+      confirmLabel: '지급 완료하기',
+    }),
     done: '지급 완료로 바꿨어요',
   },
 };
@@ -83,8 +89,8 @@ const BankSupportDetail = ({ id, onChanged }: BankSupportDetailProps) => {
 
   const changeStatus = async (status: keyof typeof DECISIONS) => {
     if (isLocked) return;
-    const { done, ...question } = DECISIONS[status];
-    if (!(await askConfirm(question))) return;
+    const { done, getQuestion } = DECISIONS[status];
+    if (!(await askConfirm(getQuestion(application)))) return;
     statusMutation.mutate(
       { id, body: { status } },
       {

@@ -3,6 +3,8 @@ export interface ConfirmOptions {
   description?: string;
   // '삭제하기'처럼 누르면 일어나는 일을 적는다
   confirmLabel: string;
+  // 그만두는 버튼. 적지 않으면 '닫기'다
+  cancelLabel?: string;
   // 되돌릴 수 없는 일이면 빨간 버튼으로 보여 준다
   destructive?: boolean;
 }
