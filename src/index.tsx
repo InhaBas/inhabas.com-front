@@ -19,7 +19,12 @@ root.render(
         <App />
       </BrowserRouter>
       {/* 빌드 시점 치환으로 프로덕션 번들에서 빠진다 */}
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+      {/* 휴대폰 폭에서는 버튼이 하단 탭의 '전체'를 덮어 누를 수 없으므로 숨긴다 */}
+      {import.meta.env.DEV && (
+        <div className="hidden md:block">
+          <ReactQueryDevtools initialIsOpen={false} />
+        </div>
+      )}
     </QueryClientProvider>
   </RecoilRoot>,
   // </React.StrictMode>
