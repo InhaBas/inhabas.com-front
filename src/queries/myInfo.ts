@@ -1,7 +1,7 @@
 import { mutationOptions, queryOptions, useQuery } from '@tanstack/react-query';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
 
-import { isTokenExpiredError, refreshAccessTokenOnce } from './apiErrorEffects';
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
@@ -37,7 +37,7 @@ export const myInfoQueries = {
       queryKey: [...myInfoQueries.all(), 'detail'],
       queryFn: getMyInfo,
     }),
-  // 내 정보 화면의 내가 쓴 글·댓글 목록. 페이지를 넘기는 동안 이전 목록을 보여 주던 옛 화면 동작을 보존한다
+  // 내 정보 화면의 작성 글·작성 댓글 목록. 페이지를 넘기는 동안 이전 목록을 보여 주던 옛 화면 동작을 보존한다
   boardList: (params: MyInfoListParams) =>
     queryOptions({
       queryKey: [...myInfoQueries.all(), 'boards', params],
@@ -72,7 +72,9 @@ export const myInfoQueries = {
   'default' 토큰으로 /myInfo가 한 번 더 나간다. 그래서 enabled: false로 두고, 재조회(무효화·refresh 뒤)는
   HeaderNav의 활성 쿼리가 맡는다. 이 값을 읽는 화면은 모두 HeaderNav가 함께 마운트된 HeaderNavLayout 아래에 있다
 */
-export const useMyInfo = () => useQuery({ ...myInfoQueries.detail(), enabled: false }).data;
+export const useMyInfoQuery = () => useQuery({ ...myInfoQueries.detail(), enabled: false });
+
+export const useMyInfo = () => useMyInfoQuery().data;
 
 /*
   옛 userRole atom의 값을 그대로 돌려준다
@@ -107,17 +109,6 @@ export const useEndSession = () => {
   };
 };
 
-// 공통 흐름은 토큰이 만료된 뮤테이션을 다시 보내지 않아 탈퇴를 눌러도 아무 일이 없는 것처럼 보인다. 토큰을 갱신하고 한 번만 다시 보낸다
-const withdrawRetryingOnExpiredToken = async () => {
-  try {
-    return await withdrawMyAccount();
-  } catch (error) {
-    if (!isTokenExpiredError(error)) throw error;
-    await refreshAccessTokenOnce();
-    return withdrawMyAccount();
-  }
-};
-
 // 화면에 보이는 내 정보가 바뀌는 변경만 무효화한다. Promise는 반환하지 않는다
 const invalidateMyInfo = () => {
   queryClient.invalidateQueries({ queryKey: myInfoQueries.detail().queryKey });
@@ -127,32 +118,36 @@ export const myInfoMutations = {
   // 학과·전화번호·소속
   updateDetail: () =>
     mutationOptions({
-      mutationFn: (body: updateMyInfoDetailInterface) => updateMyInfoDetail(body),
+      mutationFn: (body: updateMyInfoDetailInterface) =>
+        retryOnExpiredToken(() => updateMyInfoDetail(body)),
       onSuccess: invalidateMyInfo,
     }),
   updateIntro: () =>
     mutationOptions({
-      mutationFn: (body: updateMyInfoIntroInterface) => updateMyInfoIntro(body),
+      mutationFn: (body: updateMyInfoIntroInterface) =>
+        retryOnExpiredToken(() => updateMyInfoIntro(body)),
       onSuccess: invalidateMyInfo,
     }),
-  // 옛 화면은 사진 수정 뒤 내 정보를 다시 조회하지 않았다. 그 동작을 보존해 무효화하지 않는다
   updatePicture: () =>
     mutationOptions({
-      mutationFn: (body: FormData) => updateMyInfoPicture(body),
+      mutationFn: (body: FormData) => retryOnExpiredToken(() => updateMyInfoPicture(body)),
+      onSuccess: invalidateMyInfo,
     }),
   // 회장이 승인해야 이름이 바뀌므로 내 정보는 그대로다. 옛 화면도 다시 조회하지 않았다
   requestNameChange: () =>
     mutationOptions({
-      mutationFn: (name: string | undefined) => requestMyInfoNameChange(name),
+      mutationFn: (name: string | undefined) =>
+        retryOnExpiredToken(() => requestMyInfoNameChange(name)),
     }),
   withdraw: () =>
     mutationOptions({
-      mutationFn: withdrawRetryingOnExpiredToken,
+      mutationFn: () => retryOnExpiredToken(withdrawMyAccount),
     }),
   // 승인·거절. 표가 성공하면 1페이지로 돌아가므로 1페이지 목록만 무효화한다. 내 정보는 옛 화면도 다시 조회하지 않았다
   handleNameRequest: () =>
     mutationOptions({
-      mutationFn: (body: handleNameChangeRequestInterface) => handleNameChangeRequest(body),
+      mutationFn: (body: handleNameChangeRequestInterface) =>
+        retryOnExpiredToken(() => handleNameChangeRequest(body)),
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: myInfoQueries.nameRequestLists(),

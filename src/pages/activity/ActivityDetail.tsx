@@ -1,329 +1,123 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { jwtDecode } from 'jwt-decode';
-import { useCallback, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
+import { ChevronLeft, Download } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useRecoilValue } from 'recoil';
 
-import Carousel from '../../components/common/Carousel';
-import CommentInput from '../../components/common/CommentInput';
-import CommentList from '../../components/common/CommentList';
-import Loading from '../../components/common/Loading';
-import TextViewer from '../../components/common/TextViewer';
-import { GetRoleAuthorization } from '../../functions/authFunctions';
-import { clubActivityMutations, clubQueries } from '../../queries/club';
-import { tokenAccess } from '../../recoil/backState';
-import { carouselInitialState, carouselOpen } from '../../recoil/frontState';
-import A from '../../styles/assets/A';
-import Button from '../../styles/assets/Button';
-import { DetailContainer, Div, FlexDiv } from '../../styles/assets/Div';
-import { H2 } from '../../styles/assets/H';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media, theme } from '../../styles/theme';
-import { tokenInterface } from '../../types/TypeCommon';
+import ActivityPhotos from '@/components/activity/ActivityPhotos';
+import CommentInput from '@/components/common/CommentInput';
+import CommentList from '@/components/common/CommentList';
+import LoadStatus from '@/components/common/LoadStatus';
+import TextViewer from '@/components/common/TextViewer';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { GetRoleAuthorization } from '@/functions/authFunctions';
+import { formatDotDate } from '@/functions/dateFunction';
+import { askConfirm } from '@/lib/confirm';
+import { downloadFile } from '@/lib/downloadFile';
+import { notify } from '@/lib/notify';
+import { clubActivityMutations, clubQueries } from '@/queries/club';
+import { tokenAccess } from '@/recoil/backState';
+import type { tokenInterface } from '@/types/TypeCommon';
 
-const DetailMeta = styled(FlexDiv)`
-  justify-content: flex-start;
-  row-gap: 6px;
-  min-width: 0;
-
-  > div:last-child {
-    min-width: 0;
-  }
-
-  ${media.mobile} {
-    align-items: flex-start;
-  }
-`;
-
-const DetailTitle = styled(H2)`
-  overflow-wrap: anywhere;
-`;
-
-const ImageGallery = styled.div`
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  -webkit-overflow-scrolling: touch;
-
-  > * {
-    flex: 0 0 200px;
-  }
-`;
-
-const GalleryImage = styled.div`
-  width: 200px;
-  height: 200px;
-
-  img {
-    object-fit: cover;
-  }
-`;
-
-const FileList = styled.div`
-  width: 80%;
-  padding: 0 30px;
-  border: 2px solid ${({ theme }) => theme.color.border};
-  box-sizing: border-box;
-
-  a {
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    padding: 0 16px;
-  }
-`;
-
-const FileRow = styled(FlexDiv)`
-  min-width: 0;
-
-  > :last-child {
-    min-width: 0;
-  }
-`;
-
-const DetailActions = styled(FlexDiv)`
-  gap: 10px;
-
-  button {
-    margin: 0;
-  }
-
-  ${media.mobile} {
-    justify-content: flex-start;
-  }
-`;
+// 백엔드의 동아리 활동 메뉴 번호
+const ACTIVITY_MENU_ID = 2;
 
 const ActivityDetail = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const boardId = location.pathname.split('/')[3];
-  // 옛 화면 그대로 토큰 없이 조회한다
-  const { data: detail } = useQuery(clubQueries.activityDetail({ id: boardId, auth: false }));
+  const { id = '' } = useParams();
+  // 로그인하지 않아도 보는 화면이라 토큰 없이 조회한다
+  const query = useQuery(clubQueries.activityDetail({ id, auth: false }));
+  const detail = query.data;
   const deleteMutation = useMutation(clubActivityMutations.delete());
-  const menuId = 2;
-  const [isCarouselOpen, setIsCarouselOpen] = useRecoilState(carouselOpen);
-  const setCarouselInitial = useSetRecoilState(carouselInitialState);
   const access = useRecoilValue(tokenAccess);
+  const userId = access === 'default' ? undefined : jwtDecode<tokenInterface>(access).memberId;
   const { isAuthorizedOverVice, isAuthorizedOverDeactivate } = GetRoleAuthorization();
 
-  const onClickFileLink = useCallback((srcUrl: string, name: string) => {
-    fetch(srcUrl, { method: 'GET' })
-      .then((res) => res.blob())
-      .then((blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          window.URL.revokeObjectURL(url);
-        }, 1000);
-        a.remove();
-      })
-      .catch((err) => {
-        console.error('err', err);
-      });
-  }, []);
-
-  let decoded: tokenInterface | undefined;
-  if (access !== 'default') {
-    decoded = jwtDecode(access) as tokenInterface;
-  }
-  const userId = decoded?.memberId;
-
-  const handleCarousel = (idx: number) => {
-    setCarouselInitial(idx);
-
-    setIsCarouselOpen(true);
-  };
-
-  // 상세 화면을 떠나면 이미지 크게 보기를 닫는다
-  useEffect(() => {
-    return () => setIsCarouselOpen(false);
-  }, []);
-
-  const deleteDetail = () => {
-    if (deleteMutation.isPending) return;
-    if (window.confirm('정말 삭제 하시겠습니까?')) {
-      deleteMutation.mutate(
-        { id: boardId },
-        {
-          onSuccess: () => {
-            alert('게시글이 삭제 되었습니다');
-            navigate(`/activity`);
-          },
+  const deleteActivity = async () => {
+    const confirmed = await askConfirm({
+      title: '이 글을 삭제할까요?',
+      description: '삭제한 글은 되돌릴 수 없어요.',
+      confirmLabel: '삭제하기',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    deleteMutation.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          notify.success('글을 삭제했어요');
+          navigate('/activity');
         },
-      );
-    }
+      },
+    );
   };
+
+  if (!detail) {
+    return (
+      <main className="w-full py-24">
+        <LoadStatus query={query} label="글을" />
+      </main>
+    );
+  }
+
+  const { title, writerId, writerName, dateCreated, content, images, otherFiles } = detail;
+  const isMine = writerId === userId;
 
   return (
-    <>
-      {!detail ? (
-        <FlexDiv width="100%" height="100vh">
-          <Loading />
-        </FlexDiv>
-      ) : isCarouselOpen ? (
-        <Carousel images={detail?.images?.map((image) => image.url) || []} />
-      ) : (
-        <FlexDiv width="100%">
-          <DetailContainer $alignitems="start">
-            <Div width="100%" $margin="0 0 30px 0">
-              <DetailMeta $margin="50px 0 30px 0">
-                <FlexDiv width="12px" $margin="0 5px 0 0">
-                  <Img src="/images/user_grey.svg" />
-                </FlexDiv>
-                <Div>
-                  <P color="grey4" fontSize="sm">
-                    By {detail?.writerName} |
-                  </P>
-                </Div>
-                <FlexDiv width="12px" $margin="0 5px ">
-                  <Img src="/images/clock_grey.svg" />
-                </FlexDiv>
-                <Div wrap="break-word" $whiteSpace="pre-wrap">
-                  <P color="grey4" fontSize="sm">
-                    {detail?.dateCreated.split('T')[0]} {detail?.dateCreated.split('T')[1]}
-                  </P>
-                </Div>
-              </DetailMeta>
-              <Div>
-                <DetailTitle fontSize="xxl" fontWeight={800}>
-                  {detail?.title}
-                </DetailTitle>
-              </Div>
-
-              <Div width="100%" $margin="50px 0" overflow="">
-                {detail?.content && <TextViewer contents={detail?.content} />}
-              </Div>
-
-              <ImageGallery>
-                {detail?.images?.slice(0, 3)?.map(({ id, url }, idx) => (
-                  <Button key={id} onClick={() => handleCarousel(idx)}>
-                    <GalleryImage>
-                      <Img src={url} $HFilter="brightness(80%)" />
-                    </GalleryImage>
-                  </Button>
-                ))}
-                {detail && detail.images.length > 3 ? (
-                  <Div
-                    $pointer
-                    $position="relative"
-                    $HFilter="brightness(2)"
-                    onClick={() => handleCarousel(0)}
-                  >
-                    <GalleryImage>
-                      <Img src={detail.images[3].url} $filter="brightness(10%)" />
-                    </GalleryImage>
-                    <FlexDiv $position="absolute" $top="0" width="200px" height="200px">
-                      <Div>
-                        <P color="wh">이미지 더보기</P>
-                      </Div>
-                    </FlexDiv>
-                  </Div>
-                ) : (
-                  ''
-                )}
-              </ImageGallery>
-
-              <FlexDiv width="100%" $margin="50px 0 0 0">
-                {detail && detail.otherFiles && detail.otherFiles.length > 0 && (
-                  <FileList>
-                    {detail.otherFiles.map((file, index) => (
-                      <FileRow
-                        width="100%"
-                        $justifycontent="start"
-                        key={`otherFiles${index}`}
-                        $borderB={
-                          detail.otherFiles && index === detail.otherFiles.length - 1
-                            ? '0'
-                            : `1px solid ${theme.color.border}`
-                        }
-                        $padding="20px 0"
-                      >
-                        <FlexDiv>
-                          <Div width="16px" height="16px" $margin="0 10px 0 0">
-                            <Img src="/images/download_grey.svg" />
-                          </Div>
-                        </FlexDiv>
-                        <FlexDiv $pointer>
-                          <Div onClick={() => onClickFileLink(file.url, file.name)}>
-                            <A
-                              color="textColor"
-                              fontSize="sm"
-                              fontWeight={700}
-                              $hoverColor="bgColorHo"
-                            >
-                              {file.name}
-                            </A>
-                          </Div>
-                        </FlexDiv>
-                      </FileRow>
-                    ))}
-                  </FileList>
-                )}
-              </FlexDiv>
-
-              <DetailActions $margin="50px 0 0 0" width="100%" $justifycontent="end">
-                {detail?.writerId === userId && (
-                  <Button
-                    display="flex"
-                    $backgroundColor="bgColor"
-                    $HBackgroundColor="bgColorHo"
-                    $margin="0 10px 0 0"
-                    $padding="12px 15px"
-                    $borderRadius={30}
-                    onClick={() => navigate(`/activity/update/${boardId}`)}
-                  >
-                    <Div width="12px" $margin="0 10px 0 0">
-                      <Img src="/images/pencil_white.svg" />
-                    </Div>
-                    <Div $pointer>
-                      <P color="wh" fontSize="sm">
-                        게시글 수정
-                      </P>
-                    </Div>
-                  </Button>
-                )}
-                {(isAuthorizedOverVice || detail?.writerId === userId) && (
-                  <Button
-                    display="flex"
-                    $backgroundColor="red"
-                    $HBackgroundColor="red"
-                    $padding="12px 15px"
-                    $borderRadius={30}
-                    disabled={deleteMutation.isPending}
-                    onClick={deleteDetail}
-                  >
-                    <Div width="12px" $margin="0 10px 0 0">
-                      <Img src="/images/trash_white.svg" />
-                    </Div>
-                    <Div $pointer>
-                      <P color="wh" fontSize="sm">
-                        게시글 삭제
-                      </P>
-                    </Div>
-                  </Button>
-                )}
-              </DetailActions>
-            </Div>
-
-            <CommentList boardId={boardId} menuId={menuId} token={false} />
-            {isAuthorizedOverDeactivate && <CommentInput boardId={boardId} menuId={menuId} />}
-          </DetailContainer>
-        </FlexDiv>
+    <main className="mx-auto w-full max-w-3xl min-w-0 px-6 pt-2 pb-12 md:px-8 md:pt-8 md:pb-20">
+      <Link
+        to="/activity"
+        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-md pr-3 text-label text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft aria-hidden strokeWidth={2.2} className="size-5.5" />
+        동아리 활동
+      </Link>
+      <article>
+        <h1 className="mt-3 text-title">{title}</h1>
+        <p className="mt-2 text-caption text-muted-foreground">
+          {writerName} · {formatDotDate(dateCreated)} {dateCreated.slice(11, 16)}
+        </p>
+        <div className="mt-8">
+          <TextViewer contents={content} />
+        </div>
+        <ActivityPhotos images={images} />
+        {otherFiles.length > 0 && (
+          <ul aria-label="첨부 파일" className="mt-8 grid gap-2">
+            {otherFiles.map((file) => (
+              <li key={file.id}>
+                <button
+                  type="button"
+                  onClick={() => downloadFile(file.url, file.name)}
+                  className="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-lg bg-muted px-4 py-2 text-left text-label hover:text-secondary-foreground"
+                >
+                  <Download aria-hidden strokeWidth={2.2} className="size-5 shrink-0" />
+                  <span className="min-w-0">{file.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+      {(isMine || isAuthorizedOverVice) && (
+        <div className="mt-10 flex justify-end gap-2">
+          {isMine && (
+            <Link
+              to={`/activity/update/${id}`}
+              className={buttonVariants({ variant: 'secondary' })}
+            >
+              글 수정
+            </Link>
+          )}
+          <Button variant="destructive" loading={deleteMutation.isPending} onClick={deleteActivity}>
+            글 삭제
+          </Button>
+        </div>
       )}
-    </>
+      <div className="mt-10">
+        <CommentList boardId={id} menuId={ACTIVITY_MENU_ID} token={false} />
+        {isAuthorizedOverDeactivate && <CommentInput boardId={id} menuId={ACTIVITY_MENU_ID} />}
+      </div>
+    </main>
   );
 };
 

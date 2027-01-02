@@ -31,3 +31,43 @@
   word-break: normal;
   overflow-wrap: normal;
 }
+
+/* Toast UI 기본 글자와 색 대신 디자인 토큰을 쓴다 */
+.text-viewer .toastui-editor-contents {
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+.text-viewer .toastui-editor-contents > :first-child {
+  margin-top: 0;
+}
+
+.text-viewer .toastui-editor-contents :where(p, li, table, th, td) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.text-viewer .toastui-editor-contents th {
+  background-color: var(--color-muted);
+}
+
+/* 기본 글자색이 흐려서 본문 글자색으로 바꾼다 */
+.text-viewer .toastui-editor-contents blockquote,
+.text-viewer .toastui-editor-contents blockquote :where(p, ul, ol),
+.text-viewer .toastui-editor-contents code {
+  color: var(--color-foreground-sub);
+}
+
+.text-viewer .toastui-editor-contents a {
+  color: var(--color-secondary-foreground);
+}
+
+.text-viewer .toastui-editor-contents pre {
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-muted);
+  font-size: var(--text-caption);
+}

@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { myInfoQueries } from './myInfo';
 import { queryClient } from './queryClient';
@@ -37,7 +38,7 @@ export const bankSupportQueries = {
 
 /*
   목록(예산 신청 목록, 내 정보의 내 예산 신청 목록)에 보이는 내용이 바뀌는 변경 뒤에 부른다. Promise는 반환하지 않는다.
-  성공하면 화면이 목록으로 이동하거나 상세에 머물고, 목록은 마운트할 때 새로 조회하므로 지금은 대개 무효화할 활성 쿼리가 없다
+  예산 신청 목록은 상세와 한 화면에 떠 있어 바로 다시 조회된다
 */
 const invalidateBankSupportLists = () => {
   queryClient.invalidateQueries({ queryKey: bankSupportQueries.lists() });
@@ -47,13 +48,14 @@ const invalidateBankSupportLists = () => {
 export const bankSupportMutations = {
   create: () =>
     mutationOptions({
-      mutationFn: (body: saveSupportInterface) => createBankSupport(body),
+      mutationFn: (body: saveSupportInterface) =>
+        retryOnExpiredToken(() => createBankSupport(body)),
       onSuccess: invalidateBankSupportLists,
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: saveSupportInterface }) =>
-        updateBankSupport(id, body),
+        retryOnExpiredToken(() => updateBankSupport(id, body)),
       // 상세 캐시도 다시 받는다. 다음에 상세를 열 때 고치기 전 내용이 잠깐 보이지 않게 한다(수정 화면과 같은 키다)
       onSuccess: (_data, { id }) => {
         invalidateBankSupportLists();
@@ -65,7 +67,7 @@ export const bankSupportMutations = {
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: string }) => deleteBankSupport(id),
+      mutationFn: ({ id }: { id: string }) => retryOnExpiredToken(() => deleteBankSupport(id)),
       // 상세는 무효화하지 않는다. 지운 신청을 다시 요청하면 404로 /notfound에 간다. 성공하면 목록으로 이동한다
       onSuccess: invalidateBankSupportLists,
     }),
@@ -73,7 +75,7 @@ export const bankSupportMutations = {
   updateStatus: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: supportStatusInterface }) =>
-        updateBankSupportStatus(id, body),
+        retryOnExpiredToken(() => updateBankSupportStatus(id, body)),
       onSuccess: (_data, { id }) => {
         queryClient.invalidateQueries({ queryKey: bankSupportQueries.detail({ id }).queryKey });
         invalidateBankSupportLists();

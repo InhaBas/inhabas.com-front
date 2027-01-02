@@ -23,7 +23,7 @@ const Dropdown = ({ label, options, value, onChange }: DropdownProps) => {
 
   return (
     <Select.Root value={selected} onValueChange={handleSelect}>
-      <div className="tw-base w-full">
+      <div className="w-full">
         <Select.Trigger
           aria-label={selected ? `${label}: ${selected}` : label}
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md bg-muted px-4 text-left text-caption font-semibold text-foreground"
@@ -41,7 +41,7 @@ const Dropdown = ({ label, options, value, onChange }: DropdownProps) => {
           sideOffset={6}
           className="z-50 outline-none"
         >
-          <Select.Popup className="tw-base max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-xl bg-popover p-2 text-popover-foreground shadow-float outline-none">
+          <Select.Popup className="max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-xl bg-popover p-2 text-popover-foreground shadow-float outline-none">
             {options.map((option) => (
               <Select.Item
                 key={option}

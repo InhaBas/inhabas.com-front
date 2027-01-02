@@ -18,9 +18,12 @@ import {
 import type { NavGroup, NavItem } from '@/types/TypeCommon';
 
 /*
-  상단 메뉴, 햄버거 메뉴, 하단 탭이 함께 쓰는 메뉴 목록.
+  상단 메뉴, 하단 탭, 전체 화면, 모바일 메인 아래쪽 목록이 함께 쓰는 메뉴 목록.
   메뉴를 추가하거나 이름을 바꿀 때는 이 파일만 고친다
 */
+
+// 모든 메뉴를 모은 화면. 767px 이하의 하단 탭에서 연다
+export const ALL_MENU_PATH = '/menu';
 
 const TONE = {
   brand: 'bg-secondary text-secondary-foreground',
@@ -30,7 +33,7 @@ const TONE = {
   muted: 'bg-muted text-foreground-sub',
 };
 
-const INTRODUCE_GROUP: NavGroup = {
+export const INTRODUCE_GROUP: NavGroup = {
   name: '소개',
   sections: [
     {
@@ -89,7 +92,7 @@ export const BOARD_GROUP: NavGroup = {
   ],
 };
 
-const BUDGET_GROUP: NavGroup = {
+export const BUDGET_GROUP: NavGroup = {
   name: '회계',
   sections: [
     {
@@ -107,7 +110,7 @@ const BUDGET_GROUP: NavGroup = {
   ],
 };
 
-const SCHOLARSHIP_GROUP: NavGroup = {
+export const SCHOLARSHIP_GROUP: NavGroup = {
   name: '장학회',
   sections: [
     {
@@ -133,8 +136,7 @@ export const MY_GROUP: NavGroup = {
     {
       items: [
         { name: '내 정보', path: '/myInfo', icon: User, tone: TONE.info },
-        // 따로 주소가 없어 내 정보 화면으로 간다
-        { name: '작성 글', path: '/myInfo', icon: SquarePen, tone: TONE.brand },
+        { name: '작성 글', path: '/myInfo/posts', icon: SquarePen, tone: TONE.brand },
       ],
     },
     {
@@ -167,7 +169,7 @@ export const NAV_GROUPS: NavGroup[] = [
   SCHOLARSHIP_GROUP,
 ];
 
-const getItems = (group: NavGroup) => group.sections.flatMap((section) => section.items);
+export const getItems = (group: NavGroup) => group.sections.flatMap((section) => section.items);
 
 /*
   지금 주소에 해당하는 메뉴. /board/notice/detail/1처럼 더 깊은 주소도 그 메뉴로 친다.
@@ -187,6 +189,13 @@ export const isCurrentGroup = (group: NavGroup, pathname: string) => {
   return current !== undefined && getItems(group).includes(current);
 };
 
+// 왼쪽 메뉴와 화면 제목이 함께 쓰는 메뉴 묶음
+export const findCurrentGroup = (pathname: string): NavGroup => {
+  const group = NAV_GROUPS.find((navGroup) => isCurrentGroup(navGroup, pathname));
+  if (!group) throw new Error(`${pathname}이 들어 있는 메뉴 묶음이 없습니다`);
+  return group;
+};
+
 // 로그인하지 않아도 볼 수 있는 주소. 앞의 두 마디만 비교한다
 const PUBLIC_PATHS = [
   'board/opensource',
@@ -197,7 +206,13 @@ const PUBLIC_PATHS = [
   'introduce',
   'scholarship',
   'login',
+  'menu',
 ];
 
+// 약관은 번호마다, 404는 어디서든 로그인 없이 볼 수 있다
+const PUBLIC_PATH_PATTERN = /^\/(rule|notfound)(\/|$)/i;
+
 export const isPublicPath = (pathname: string) =>
-  pathname === '/' || PUBLIC_PATHS.includes(pathname.split('/').slice(1, 3).join('/'));
+  pathname === '/' ||
+  PUBLIC_PATH_PATTERN.test(pathname) ||
+  PUBLIC_PATHS.includes(pathname.split('/').slice(1, 3).join('/'));

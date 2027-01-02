@@ -20,6 +20,7 @@ interface CommentItemProps {
   boardId?: string;
   menuId?: number;
   userId?: number;
+  canReply: boolean;
   replyingId: number | null;
   editingId: number | null;
   onReplyingChange: (id: number | null) => void;
@@ -39,6 +40,7 @@ const CommentItem = ({ comment, parent, depth, ...shared }: CommentItemProps) =>
     boardId,
     menuId,
     userId,
+    canReply,
     replyingId,
     editingId,
     onReplyingChange: setReplyingId,
@@ -137,13 +139,15 @@ const CommentItem = ({ comment, parent, depth, ...shared }: CommentItemProps) =>
 
         {isAuthorizedOverDeactivate && !isDeleted && !isEditing && (
           <div className="mt-2 flex gap-1">
-            <Button
-              variant="muted"
-              aria-expanded={isReplying}
-              onClick={() => setReplyingId(isReplying ? null : id)}
-            >
-              답글쓰기
-            </Button>
+            {canReply && (
+              <Button
+                variant="muted"
+                aria-expanded={isReplying}
+                onClick={() => setReplyingId(isReplying ? null : id)}
+              >
+                답글쓰기
+              </Button>
+            )}
             {isMine && (
               <Button variant="ghost" disabled={isMutating} onClick={startEditing}>
                 수정

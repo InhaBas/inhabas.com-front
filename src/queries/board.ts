@@ -1,15 +1,14 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { keepPreviousPage } from './keepPreviousPage';
 import { queryClient } from './queryClient';
 import {
-  BoardCountGroup,
   BoardDetailParams,
   BoardListParams,
   createBoard,
   deleteBoard,
   getBoard,
-  getBoardCount,
   getBoardList,
   saveBoardInterface,
   updateBoard,
@@ -33,16 +32,11 @@ export const boardQueries = {
       queryKey: [...boardQueries.details(), params],
       queryFn: () => getBoard(params),
     }),
-  count: ({ group }: { group: BoardCountGroup }) =>
-    queryOptions({
-      queryKey: [...boardQueries.all(), 'count', { group }],
-      queryFn: () => getBoardCount(group),
-    }),
 };
 
 /*
   작성·수정·삭제 뒤에는 그 게시판의 목록만 무효화한다. Promise는 반환하지 않는다.
-  성공하면 화면이 목록으로 이동하고 목록은 마운트할 때 새로 조회하므로, 지금은 대개 무효화할 활성 쿼리가 없다
+  글쓰기·수정은 목록으로 이동해 새로 조회하고, 삭제는 본문 옆에 떠 있는 목록이 다시 조회된다
 */
 const invalidateBoardLists = (board: string) => {
   queryClient.invalidateQueries({ queryKey: [...boardQueries.lists(), { board }] });
@@ -52,13 +46,13 @@ export const boardMutations = {
   create: () =>
     mutationOptions({
       mutationFn: ({ board, body }: { board: string; body: saveBoardInterface }) =>
-        createBoard(board, body),
+        retryOnExpiredToken(() => createBoard(board, body)),
       onSuccess: (_data, { board }) => invalidateBoardLists(board),
     }),
   update: () =>
     mutationOptions({
       mutationFn: ({ board, id, body }: { board: string; id: string; body: saveBoardInterface }) =>
-        updateBoard(board, id, body),
+        retryOnExpiredToken(() => updateBoard(board, id, body)),
       // 토큰 유무로 나뉜 그 글의 상세 캐시를 모두 다시 받는다. 다음에 상세를 열 때 고치기 전 내용이 잠깐 보이지 않게 한다
       onSuccess: (_data, { board, id }) => {
         invalidateBoardLists(board);
@@ -74,7 +68,8 @@ export const boardMutations = {
     }),
   delete: () =>
     mutationOptions({
-      mutationFn: ({ board, id }: { board: string; id: string }) => deleteBoard(board, id),
+      mutationFn: ({ board, id }: { board: string; id: string }) =>
+        retryOnExpiredToken(() => deleteBoard(board, id)),
       onSuccess: (_data, { board }) => invalidateBoardLists(board),
     }),
 };

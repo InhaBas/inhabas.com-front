@@ -6,36 +6,6 @@
 
 ---
 
-## 수정 예정 사항
-
-### Layout Route 책임 분리
-
-현재 `HeaderNavLayout.tsx`와 `HeaderTitleLayout.tsx`는 레이아웃 구성과 라우팅 처리를 함께 담당하고 있다. Layout 파일의 책임을 레이아웃 구성으로 제한하고, 라우팅 관련 코드는 `routes/` 폴더에서 관리하도록 분리한다.
-
-**목표 구조:**
-
-```
-src/
-├── App.tsx
-├── layout/
-│   ├── HeaderNavLayout.tsx     # 레이아웃 구성만 담당 (Routes 제거)
-│   └── HeaderTitleLayout.tsx   # 레이아웃 구성만 담당 (Routes 제거)
-└── routes/
-    ├── HeaderNavRoute.tsx      # HeaderNavLayout 하위 라우트 (신규)
-    ├── HeaderTitleRoute.tsx    # HeaderTitleLayout 하위 라우트 (신규)
-    ├── MainRoute.tsx
-    └── BoardRoute.tsx
-```
-
-**수정 대상 파일:**
-
-- `layout/HeaderNavLayout.tsx` — `<Routes>`, `<Route>` 코드를 `HeaderNavRoute.tsx`로 이동
-- `layout/HeaderTitleLayout.tsx` — `<Routes>`, `<Route>` 코드를 `HeaderTitleRoute.tsx`로 이동
-- `routes/HeaderNavRoute.tsx` — 신규 생성
-- `routes/HeaderTitleRoute.tsx` — 신규 생성
-
----
-
 ## 권한 체계
 
 ### 사용자 역할
@@ -88,50 +58,39 @@ src/
 
 ---
 
-### 2. 네비게이션 헤더 라우트 (`HeaderNavRoute.tsx`) — 수정 예정
-
-> 현재는 `HeaderNavLayout.tsx` 내부에 라우트가 포함되어 있음. 분리 작업 후 이 파일로 이동.
+### 2. 상단 메뉴가 있는 라우트 (`HeaderNavLayout.tsx`)
 
 ```
 /                         # 메인 페이지
 /introduce                # 동아리 소개
 /honor                    # 명예의 전당
+/menu                     # 전체 메뉴 (767px 이하 하단 탭의 '전체')
 /myInfo                   # 내 정보
+/myInfo/posts             # 작성 글
+/myInfo/comments          # 작성 댓글
+/myInfo/supports          # 예산지원신청 목록
 /scholarship              # 장학금
-/*                        # HeaderTitleLayout 하위로 위임
-```
-
----
-
-### 3. 제목 헤더 라우트 (`HeaderTitleRoute.tsx`) — 수정 예정
-
-> 현재는 `HeaderTitleLayout.tsx` 내부에 라우트가 포함되어 있음. 분리 작업 후 이 파일로 이동.
-
-```
-/*                        # MainRoute
-/board/*                  # BoardRoute
+/board/*                  # BoardRoute 하위로 위임
+/*                        # 없는 주소. /notfound로 옮긴다
 ```
 
 #### 관리자 전용
 
-| 경로                             | 설명        | 필요 권한       |
-| -------------------------------- | ----------- | --------------- |
-| `/staff/member`                  | 회원 관리   | `OverSecretary` |
-| `/staff/member/newStudents`      | 신입생 관리 | `OverSecretary` |
-| `/staff/member/application/:id`  | 신청서 상세 | `OverSecretary` |
-| `/staff/member/students`         | 재학생 관리 | `OverSecretary` |
-| `/staff/member/graduateStudents` | 졸업생 관리 | `OverSecretary` |
-| `/staff/manage`                  | 임원 관리   | `OverVice`      |
+| 경로                             | 설명                                                 | 필요 권한       |
+| -------------------------------- | ---------------------------------------------------- | --------------- |
+| `/staff/member`                  | 회원 관리(가입 신청 탭, `?tab=names`는 이름 변경 탭) | `OverSecretary` |
+| `/staff/member/newStudents`      | 가입 신청 탭                                         | `OverSecretary` |
+| `/staff/member/application/:id`  | 지원서                                               | `OverSecretary` |
+| `/staff/member/students`         | 부원 탭                                              | `OverSecretary` |
+| `/staff/member/graduateStudents` | 졸업생 탭                                            | `OverSecretary` |
+| `/staff/manage`                  | 운영진 관리                                          | `OverVice`      |
 
 ---
-
-### 4. 메인 라우트 (`MainRoute.tsx`)
 
 #### 활동 (공개)
 
 ```
 /activity                 # 활동 목록
-/activity/detail          # 활동 상세 (목록)
 /activity/detail/:id      # 활동 상세
 /activity/create          # 활동 생성
 /activity/update/:id      # 활동 수정
@@ -141,6 +100,7 @@ src/
 
 ```
 /bank                     # 회계 내역
+/bank/detail/:id          # 회계 내역 상세 (같은 화면의 본문 칸)
 /bank/support             # 지원금 목록
 /bank/support/detail/:id  # 지원금 상세
 /bank/support/create      # 지원금 신청
@@ -149,9 +109,9 @@ src/
 
 ---
 
-### 5. 게시판 라우트 (`BoardRoute.tsx`)
+### 3. 게시판 라우트 (`BoardRoute.tsx`)
 
-각 게시판은 아래 4개의 경로 패턴을 공유한다.
+각 게시판은 아래 4개의 경로 패턴을 공유한다. 없는 게시판 주소는 `/notfound`로 옮긴다.
 
 ```
 /board/{type}             # 목록
@@ -206,32 +166,13 @@ src/
 
 ## 라우팅 파일 구조
 
-### 현재
-
 ```
 src/
-├── App.tsx
+├── App.tsx                     # 상단 메뉴가 없는 화면
 ├── layout/
-│   ├── HeaderNavLayout.tsx     # 레이아웃 + 라우트 혼재 ← 분리 필요
-│   └── HeaderTitleLayout.tsx   # 레이아웃 + 라우트 혼재 ← 분리 필요
+│   └── HeaderNavLayout.tsx     # 상단 메뉴가 있는 화면
 └── routes/
-    ├── MainRoute.tsx
-    └── BoardRoute.tsx
-```
-
-### 목표 (Layout Route 분리 후)
-
-```
-src/
-├── App.tsx
-├── layout/
-│   ├── HeaderNavLayout.tsx     # 레이아웃 UI만 담당
-│   └── HeaderTitleLayout.tsx   # 레이아웃 UI만 담당
-└── routes/
-    ├── HeaderNavRoute.tsx      # 신규 — HeaderNavLayout 하위 라우트
-    ├── HeaderTitleRoute.tsx    # 신규 — HeaderTitleLayout 하위 라우트
-    ├── MainRoute.tsx
-    └── BoardRoute.tsx
+    └── BoardRoute.tsx          # 게시판
 ```
 
 ---
@@ -239,8 +180,8 @@ src/
 ## 주의사항
 
 1. **권한 검사**: 각 라우트는 `GetRoleAuthorization` 함수를 통해 권한을 검사한다. ([CHECKLIST.md](./CHECKLIST.md) 참고 — 커스텀 훅 분리 예정)
-2. **로그인 상태 확인**: `failRefreshing` Recoil 상태로 토큰 갱신 실패 여부 확인.
-3. **자동 리다이렉트**: 권한이 없는 페이지 접근 시 이전 페이지(`navigate(-1)`)로 리다이렉트.
+2. **로그인 상태 확인**: `failRefreshing` Recoil 상태로 토큰 갱신 실패 여부 확인. 비로그인으로 로그인이 필요한 주소를 열면 `App.tsx`가 `/login`으로 옮기고, 로그인을 마치면 원래 주소로 돌려보낸다(`functions/loginReturn.ts`).
+3. **자동 리다이렉트**: 권한이 없는 페이지 접근 시 이전 페이지(`navigate(-1)`)로 리다이렉트. `/staff` 아래는 `RoleGuard`가 맡아 알림을 띄우고 홈으로 보낸다.
 4. **동적 라우트**: `:id` 파라미터는 게시글 ID를 의미.
 
 ---
@@ -252,3 +193,4 @@ src/
 | 2024-12-19 | 초기 라우팅 문서 작성                                                               |
 | 2026-05-19 | 문서 구조 개편, Layout Route 분리 계획 추가, 삭제 예정 라우트 표기                  |
 | 2027-01-01 | 백엔드 API가 없어진 강의, 공모전·대외활동, 자유·질문·건의·회장단 게시판 라우트 삭제 |
+| 2027-01-02 | 합쳐진 레이아웃에 맞춰 구조 갱신, 없는 주소와 로그인 뒤 돌아가기 추가               |

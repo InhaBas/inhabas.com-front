@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) => (
   <textarea
     className={cn(
-      'block min-h-28 w-full rounded-lg border-2 border-transparent bg-muted p-4 text-body text-foreground outline-none focus-visible:border-primary',
+      'block min-h-28 w-full rounded-lg border-2 border-transparent bg-muted p-4 text-body text-foreground outline-none focus-visible:border-primary aria-invalid:border-destructive',
       className,
     )}
     {...props}

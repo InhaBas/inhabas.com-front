@@ -20,20 +20,20 @@ src/
 │   └── ...
 └── queries/                # 캐시를 안다
     ├── queryClient.ts      # QueryClient 싱글턴, 전역 기본값, 전역 onError 연결
-    ├── apiErrorEffects.ts  # handleApiError, refresh 흐름, navigate 등록
+    ├── apiErrorEffects.ts  # handleQueryError·handleMutationError, refresh 흐름, navigate 등록
     ├── keepPreviousPage.ts # 페이지네이션 placeholder 헬퍼
     ├── board.ts            # boardQueries, boardMutations (src/api/board.ts와 1:1)
     └── ...
 ```
 
-| 하고 싶은 것               | 쓰는 것                                                                |
-| -------------------------- | ---------------------------------------------------------------------- |
-| 조회                       | `useQuery(boardQueries.detail({ id }))`                                |
-| 변경                       | `useMutation(boardMutations.update())` → `mutate(vars, { onSuccess })` |
-| 변경 뒤 목록 갱신          | 뮤테이션 팩토리의 `onSuccess`에서 `invalidateQueries`                  |
-| 에러 알림·이동·토큰 갱신   | 아무것도 하지 않는다. 공통 `handleApiError`가 맡는다                   |
-| 첫 로딩 표시               | `if (!data) return <Loading />`                                        |
-| 뮤테이션 중 중복 클릭 막기 | 트리거를 `mutation.isPending` 동안 disable                             |
+| 하고 싶은 것               | 쓰는 것                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| 조회                       | `useQuery(boardQueries.detail({ id }))`                                      |
+| 변경                       | `useMutation(boardMutations.update())` → `mutate(vars, { onSuccess })`       |
+| 변경 뒤 목록 갱신          | 뮤테이션 팩토리의 `onSuccess`에서 `invalidateQueries`                        |
+| 에러 알림·이동·토큰 갱신   | 아무것도 하지 않는다. 공통 `handleQueryError`·`handleMutationError`가 맡는다 |
+| 첫 로딩 표시               | `if (!data) return <LoadStatus query={query} label="글을" />`                |
+| 뮤테이션 중 중복 클릭 막기 | 트리거를 `mutation.isPending` 동안 disable                                   |
 
 ---
 
@@ -62,7 +62,7 @@ src/
   네트워크 오류는 감싸지 않고 원래 에러를 그대로 던진다.
 
 - **부수효과 없음**: 래퍼와 엔드포인트 함수는 알림, navigate, refresh, 토큰 쓰기를 하지 않는다.
-  - 왜: 부수효과가 한 곳(`handleApiError`)에만 있어야 화면마다 에러 경로를 QA하지 않아도 된다.
+  - 왜: 부수효과가 한 곳(`apiErrorEffects.ts`)에만 있어야 화면마다 에러 경로를 QA하지 않아도 된다.
 
 ### 1.2 토큰 저장소
 
@@ -167,7 +167,7 @@ const { data } = useQuery({ ...myInfoQueries.detail(), refetchOnMount: false });
 
 ### 2.6 실패를 알리지 않는 조회
 
-에러 알림을 띄우지 않고 조용히 무시해야 하는 조회(예: 메인의 모집 일정 공지)는 `queryFn` 안에서 에러를 잡아 `null`을 반환한다. 쿼리가 에러 상태가 되지 않으므로 `handleApiError`가 불리지 않는다. `meta`로 전역 처리를 끄는 방식은 쓰지 않는다. 같은 엔드포인트의 일반 조회와 캐시를 나누도록 키 끝에 용도(`'notice'` 등)를 붙이고, 이유 주석을 단다.
+에러 알림을 띄우지 않고 조용히 무시해야 하는 조회(예: 메인의 모집 일정 공지)는 `queryFn` 안에서 에러를 잡아 `null`을 반환한다. 쿼리가 에러 상태가 되지 않으므로 `handleQueryError`가 불리지 않는다. `meta`로 전역 처리를 끄는 방식은 쓰지 않는다. 같은 엔드포인트의 일반 조회와 캐시를 나누도록 키 끝에 용도(`'notice'` 등)를 붙이고, 이유 주석을 단다.
 
 ---
 
@@ -180,7 +180,8 @@ const { data } = useQuery({ ...myInfoQueries.detail(), refetchOnMount: false });
 export const commentMutations = {
   delete: () =>
     mutationOptions({
-      mutationFn: ({ id }: { id: number; boardId: number; menuId: number }) => deleteComment(id),
+      mutationFn: ({ id }: { id: number; boardId: number; menuId: number }) =>
+        retryOnExpiredToken(() => deleteComment(id)),
       onSuccess: (_data, { menuId, boardId }) => {
         // Promise를 반환하지 않는다 (3.3)
         queryClient.invalidateQueries({
@@ -202,6 +203,7 @@ export const commentMutations = {
 - 리소스를 넘는 관계도 그 뮤테이션의 `onSuccess`에 적는다. 예: 신입 회원 승인 → 재학생 목록, 졸업 처리 ↔ 재학생·졸업생 목록.
 - 리소스 전체(`all`)를 습관적으로 무효화하지 않는다. 한 화면에 같은 리소스 쿼리가 여럿 떠 있으면 요청이 늘어난다.
 - **`invalidateQueries`만 쓴다.** `setQueryData`·낙관적 업데이트는 과도기 기본값을 풀 때까지 쓰지 않는다.
+  - 예외: 가입 화면(`signUpMutations`)은 보낸 값이 곧 서버 값이고, 두 단계를 오갈 때 폼이 캐시 값으로 시작하므로 `setQueryData`로 넣는다.
   - 왜: `gcTime: 0`이라 관찰자 없는 쿼리에 넣은 데이터는 곧바로 사라지고, 엔드포인트마다 응답 모양을 맞추는 비용이 크다.
 
 ### 3.3 UI 부수효과는 `mutate` 쪽에
@@ -242,12 +244,10 @@ const handleDelete = (id: number) => {
 
 ### 4.2 남는 atom
 
-| 종류            | atom                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 클라이언트 인증 | `tokenAccess`, `failRefreshing`, `userEmail`, `userImage`                                                                |
-| UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 체크박스·모달·캐러셀 atom                                         |
-| 신호            | `relogin`(가입 완료 뒤 reload)                                                                                           |
-| 제목 덮어쓰기   | `headerTitleInfo` — 페이지가 직접 정한 제목만 담는다. HeaderTitle은 이 값이 있으면 쓰고, 없으면 메뉴 상세 쿼리 값을 쓴다 |
+| 종류            | atom                                                                    |
+| --------------- | ----------------------------------------------------------------------- |
+| 클라이언트 인증 | `tokenAccess`, `failRefreshing`                                         |
+| UI·폼           | `menuId`(경로에서 계산), `selectedFile`, `fileIdList`, 모달·캐러셀 atom |
 
 **role**은 atom이 아니라 `useMyRole()`로 얻는다. `/signUp/check` → `/myInfo` 쿼리 조합(`enabled`)에서 role을 꺼내며, 특수값을 그대로 돌려준다.
 
@@ -265,23 +265,34 @@ const handleDelete = (id: number) => {
 
 ### 5.1 한 곳에서 처리한다
 
-`src/queries/queryClient.ts`에서 `QueryCache`와 `MutationCache`의 `onError`에 공통 `handleApiError(error)`를 연결한다. **호출 지점에서는 에러를 처리하지 않는다.** 쿼리별 `meta`로 에러 동작을 바꾸지도 않는다.
+`src/queries/queryClient.ts`에서 `QueryCache`의 `onError`에 `handleQueryError(error)`를, `MutationCache`의 `onError`에 `handleMutationError(error)`를 연결한다. **호출 지점에서는 에러를 처리하지 않는다.** 쿼리별 `meta`로 에러 동작을 바꾸지도 않는다.
 
-분기 기준은 본문의 `status`다(백엔드에서 HTTP 상태와 항상 같다).
+**조회가 실패하면** 볼 수 없는 화면이므로 다른 화면으로 옮긴다. 분기 기준은 본문의 `status`다(백엔드에서 HTTP 상태와 항상 같다).
 
-| 조건                                      | 동작                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `ApiError`가 아님(네트워크 오류 등)       | 아무것도 하지 않는다(`console.error`)                                  |
-| `body === null`(본문 파싱 실패)           | 아무것도 하지 않는다                                                   |
-| `auth` && code ∈ {`A005`, `A006`, `A007`} | 5.2의 refresh 흐름. 알림 없음                                          |
-| 그 밖                                     | `notify.error('웹 팀에 문의해 주세요')`, 설명에 `${code} : ${message}` |
-| └ `auth` && status 401                    | `navigate(-1)`                                                         |
-| └ `auth` && status 403                    | `path === '/signUp'`이면 `navigate('/')`, 아니면 `navigate(-1)`        |
-| └ status 404 (`auth`와 무관)              | `navigate('/notfound')`                                                |
+| 조건                                       | 동작                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `ApiError`가 아님(네트워크 오류 등)        | 아무것도 하지 않는다(`console.error`)                                  |
+| `body === null`(본문 파싱 실패)            | 아무것도 하지 않는다                                                   |
+| `auth` && code ∈ {`A005`, `A006`, `A007`}  | 5.2의 refresh 흐름. 알림 없음                                          |
+| `/signUp`으로 시작하는 경로 && code `S001` | 알림 없음. 가입 화면이 `SignupClosed`를 그린다                         |
+| 그 밖                                      | `notify.error('웹 팀에 문의해 주세요')`, 설명에 `${code} : ${message}` |
+| └ `auth` && status 401                     | `navigate(-1)`                                                         |
+| └ `auth` && status 403                     | `path === '/signUp'`이면 `navigate('/')`, 아니면 `navigate(-1)`        |
+| └ status 404 (`auth`와 무관)               | `navigate('/notfound', { replace: true })`                             |
 
+**변경이 실패하면** 쓰던 글이 사라지지 않게 화면을 옮기지 않고, 어떤 실패든 반드시 알린다.
+
+| 조건                                       | 알림                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `ApiError`가 아님(네트워크 오류 등)        | 요청을 보내지 못했어요                                                                    |
+| 토큰 만료(5.2의 갱신까지 실패)             | 로그인을 해주세요                                                                         |
+| `/signUp`으로 시작하는 경로 && code `S001` | 지원 기간이 아니라서 보내지 못했어요                                                      |
+| 그 밖                                      | 요청을 처리하지 못했어요. 4xx면 설명에 서버 메시지와 코드, 그 밖에는 다시 시도하라는 안내 |
+
+- `S001`은 예산 신청의 상태 오류와 코드가 같아 경로까지 본다.
 - 백엔드에서 실제로 오는 토큰 무효 코드는 `A005`·`A006`(401)이고, `A007`과 status 401 분기는 사실상 도달하지 않는다. 옛 `useFetch`와 똑같이 두었으며, 정리는 에러 UX 개선 때 한다.
 - 권한 부족·비로그인은 대부분 403 `M002` 하나로 온다.
-- `code`가 없는 Spring 기본 500 본문은 `undefined : undefined` 알림이 뜬다. 옛 동작 그대로다.
+- 조회에서 `code`가 없는 Spring 기본 500 본문은 `undefined : undefined` 알림이 뜬다. 옛 동작 그대로다.
 - `QueryCache.onError`는 쿼리당 한 번 불리므로, 같은 쿼리를 여러 컴포넌트가 구독해도 알림은 한 번이다.
 
 ### 5.2 토큰 갱신(refresh)
@@ -289,7 +300,8 @@ const handleDelete = (id: number) => {
 비로그인 사용자도 `Bearer default`를 보낸다. 그래서 새로고침하면 `/signUp/check`가 A005를 받고, refresh 쿠키(`ibas_refresh`)로 새 토큰을 받아 로그인이 복원된다. **refresh는 사실상 페이지 로드 때 로그인을 복원하는 경로다.**
 
 - **single-flight**: 진행 중인 refresh 프라미스를 모듈 변수에 두고, 동시에 들어온 A005/A006이 함께 기다린다.
-- **성공**: 토큰 저장소에 새 토큰을 넣고, `invalidateQueries({ type: 'active', predicate })`로 **A005/A006으로 실패한 활성 쿼리만** 다시 가져온다. 이미 성공한 쿼리와 실패한 뮤테이션은 다시 보내지 않는다.
+- **성공**: 토큰 저장소에 새 토큰을 넣고, `invalidateQueries({ type: 'active', predicate })`로 **A005/A006으로 실패한 활성 쿼리만** 다시 가져온다. 이미 성공한 쿼리는 다시 보내지 않는다.
+- **뮤테이션**: 이 흐름이 다시 보내 주지 않는다. 글을 오래 쓰면 저장할 때 토큰(30분)이 만료돼 있으므로 로그인이 필요한 뮤테이션은 모두 `mutationFn`을 `retryOnExpiredToken`으로 감싼다. 토큰을 갱신하고 한 번만 다시 보낸다.
 - **실패**(non-2xx, 파싱 실패, 네트워크 오류 모두): `failRefreshing = true`, 토큰 `'default'`. 알림·navigate는 하지 않는다. 로그인 유도는 `App.tsx`의 `failRefreshing` effect가 맡는다.
 - refresh 요청 함수(`POST /token/refresh`, 본문 `{ refreshToken }`)는 `src/api/auth.ts`에, 흐름은 `src/queries/apiErrorEffects.ts`에 둔다.
 - 컴포넌트 effect에 `access`를 의존성으로 넣어 토큰이 바뀌면 다시 요청하는 패턴은 쓰지 않는다. 위의 "실패한 쿼리만 다시 가져오기"가 그 역할을 한다.
@@ -304,7 +316,7 @@ const handleDelete = (id: number) => {
 ## 6. 페이지네이션
 
 - **page의 주인은 부모 컴포넌트의 `useState(1)`이다.** URL 검색 파라미터에 넣지 않는다. 새로고침·뒤로가기하면 1페이지로 돌아가고, 페이지를 넘겨도 히스토리가 쌓이지 않는다.
-- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange` 세 개다.
+- **`Pagination`은 조회를 모르는 순수 UI다.** props는 `currentPage`, `totalPage`, `onPageChange`와 좁은 자리에 놓을 때 쓰는 `compact`다.
 - `totalPage`는 쿼리 결과의 `pageInfo.totalPages`에서 바로 읽는다. atom이나 로컬 state에 담지 않는다.
 - 목록 queryKey의 마지막 요소는 `{ page, size, ...필터 }`다. 예: `['boards', 'list', { board, page, size, search }]`. 목록마다 size는 고정값 하나다.
 - **page만 바뀔 때만 이전 목록을 유지한다.** 목록 `queryOptions`에 `placeholderData: keepPreviousPage(params)`를 이유 주석과 함께 지정한다.
@@ -322,7 +334,7 @@ const handleDelete = (id: number) => {
     };
   ```
 
-  게시판·정렬·필터·검색어가 바뀌면 pending이 되어 `<Loading />`이 보이고, 페이지만 넘기면 이전 목록과 이전 `totalPages`가 유지된다.
+  게시판·정렬·필터·검색어가 바뀌면 pending이 되어 `<LoadStatus />`가 보이고, 페이지만 넘기면 이전 목록과 이전 `totalPages`가 유지된다.
   - 왜: 공식 `keepPreviousData`를 쓰면 게시판을 바꿀 때 이전 게시판 목록이 잠깐 보인다. UX를 바꾸려면 이 한 줄만 교체하면 된다.
 
 - **1페이지 복귀는 부모가 명시적으로 `setPage(1)`을 부른다.** page가 아닌 파라미터(게시판·정렬·연도·상태)가 바뀔 때, 검색을 실행할 때, 목록을 바꾸는 뮤테이션의 `mutate(..., { onSuccess })`에서 부른다. `totalPage` 변화를 감시하는 effect는 두지 않는다.
@@ -332,25 +344,24 @@ const handleDelete = (id: number) => {
 
 ## 7. 로딩·에러 UI
 
-- **첫 조회는 `data`가 없으면 `<Loading />`을 그린다.** 판정은 `isPending`이 아니라 `!data`다.
+- **첫 조회는 `data`가 없으면 `<LoadStatus />`(`components/common/LoadStatus.tsx`)를 그린다.** 판정은 `isPending`이 아니라 `!data`다.
 
   ```tsx
-  const { data } = useQuery(boardQueries.detail({ board, id }));
-  if (!data) return <Loading />;
+  const query = useQuery(boardQueries.detail({ board, id }));
+  const { data } = query;
+  if (!data) return <LoadStatus query={query} label="글을" />;
   // 여기부터 data는 좁혀져 있으므로 옵셔널 체이닝이 필요 없다
   ```
 
-  - 에러가 나면 `data`가 없으므로 스피너가 계속 보인다. 알림·이동은 `handleApiError`가 한다. **에러 화면은 따로 그리지 않는다.**
+  - 불러오는 동안에는 도는 아이콘을, 실패하면 "불러오지 못했어요"와 다시 불러오는 버튼을 보여 준다. 알림·이동은 `handleQueryError`가 한다.
+  - 내려받는 부품(편집기, 본문 보기)의 자리는 `LazyFallback`이 맡는다.
   - `isPending`으로 판정하면 에러일 때 `data === undefined`인 채로 본문이 그려진다.
   - 분기 아래에 hook이 있으면 early return 대신 JSX 삼항을 쓴다.
   - 원래 로딩 표시가 없던 화면에 스피너를 새로 넣지 않는다.
 
 - **뮤테이션 중에는 본문을 가리지 않는다.** 콘텐츠는 그대로 두고, 트리거한 요소만 `mutation.isPending` 동안 막는다. 재조회가 끝나면 데이터가 조용히 바뀐다.
-  - 새 화면의 `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다. 아래는 아직 옮기지 않은 화면의 규칙이다.
-  - `<button>`(옛 공통 `Button` 포함)은 `disabled={mutation.isPending}`. 옛 공통 `Button`에는 `&:disabled` 스타일(`cursor: not-allowed`, `opacity: 0.5`, hover 배경 없음)이 있다.
-  - `<button>`이 아닌 트리거는 핸들러 맨 앞에 `if (mutation.isPending) return;`를 두고, pending 동안 `$pointer`를 끈다. 마크업을 `<button>`으로 바꾸지는 않는다.
-  - 버튼 안 스피너나 "처리 중" 문구는 넣지 않는다.
-- **공통 로딩 컴포넌트나 헬퍼는 만들지 않는다.** 규칙이 한 줄이고, `<Loading />`을 감싸는 레이아웃이 화면마다 다르다.
+  - `Button`(`components/ui/button.tsx`)은 `loading={mutation.isPending}`. 다시 눌리지 않게 막고 도는 아이콘을 붙인다.
+  - 버튼이 아니라 폼 제출이나 키로도 실행되면 핸들러 맨 앞에 `if (mutation.isPending) return;`를 둔다.
 - **Suspense·`useSuspenseQuery`·ErrorBoundary는 쓰지 않는다.** 에러를 throw해 에러 화면이 필요해지고, 여러 쿼리가 워터폴이 되며, `placeholderData`(`keepPreviousPage`)를 지원하지 않는다. 에러 UX 개선 때 함께 검토한다.
 
 ---
@@ -377,8 +388,8 @@ const handleDelete = (id: number) => {
 ```ts
 // src/queries/queryClient.ts (모양)
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: handleApiError }),
-  mutationCache: new MutationCache({ onError: handleApiError }),
+  queryCache: new QueryCache({ onError: handleQueryError }),
+  mutationCache: new MutationCache({ onError: handleMutationError }),
   defaultOptions: {
     queries: {
       retry: false, // 해제 조건: ...

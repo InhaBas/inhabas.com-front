@@ -1,235 +1,72 @@
-import { useNavigate } from 'react-router-dom';
-import styled from 'styled-components';
+import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import P from '../../styles/assets/P';
-import { media } from '../../styles/theme';
+import MemberLayout from '@/components/member/MemberLayout';
+import { type LoginState, saveReturnPath } from '@/functions/loginReturn';
+import { useRecruitment } from '@/hooks/useRecruitment';
+import { cn } from '@/lib/utils';
+import { signUpQueries } from '@/queries/signUp';
 
-const HrSect = styled.div`
-  display: flex;
-  flex-basis: 100%;
-  align-items: center;
-  color: rgba(0, 0, 0, 0.35);
-  font-size: 12px;
-  margin: 8px 0px;
+const PROVIDERS = [
+  {
+    id: 'google',
+    label: 'Google로 로그인',
+    logo: '/images/google.png',
+    tone: 'border-2 bg-white text-foreground',
+  },
+  {
+    id: 'naver',
+    label: '네이버로 로그인',
+    logo: '/images/naver.png',
+    tone: 'bg-naver text-white',
+  },
+  {
+    id: 'kakao',
+    label: '카카오로 로그인',
+    logo: '/images/kakao.svg',
+    tone: 'bg-kakao text-foreground',
+  },
+];
 
-  &::before,
-  &::after {
-    content: '';
-    flex-grow: 1;
-    background: rgba(0, 0, 0, 0.35);
-    height: 1px;
-    font-size: 0px;
-    line-height: 0px;
-    margin: 0px 16px;
-  }
-`;
-
-const OAuthButton = styled(FlexDiv)`
-  ${media.mobile} {
-    width: 100%;
-    max-width: 250px;
-  }
-`;
-
-const KakaoButton = styled(OAuthButton)`
-  background-color: #fee500;
-  border: 1px solid #fee500;
-`;
-
-const NaverButton = styled(OAuthButton)`
-  background-color: #03c75a;
-  border: 1px solid #03c75a;
-`;
-
-const Copyright = styled(P)`
-  color: rgba(0, 0, 0, 0.35);
-
-  ${media.mobile} {
-    white-space: normal;
-    overflow: visible;
-    text-align: center;
-    text-overflow: clip;
-  }
-`;
-
-const LoginPage = styled(FlexDiv)`
-  ${media.mobile} {
-    height: auto;
-    min-height: 100vh;
-    align-items: flex-start;
-  }
-`;
-
-const LoginPanel = styled(FlexDiv)`
-  ${media.desktop} {
-    width: max(27%, 380px);
-  }
-
-  ${media.tabletOnly} {
-    width: 44%;
-    padding: 0 32px;
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    height: auto;
-    min-height: 100vh;
-    margin: 0;
-    padding: 48px 24px 32px;
-  }
-`;
-
-const LoginContent = styled(FlexDiv)`
-  ${media.mobile} {
-    width: 100%;
-  }
-`;
-
-const LoginLogo = styled(FlexDiv)`
-  ${media.mobile} {
-    width: 120px;
-    margin-bottom: 24px;
-  }
-`;
-
-const LoginOptions = styled(FlexDiv)`
-  ${media.mobile} {
-    width: 100%;
-    max-width: 300px;
-  }
-`;
-
-const LoginBackground = styled(Div)`
-  ${media.desktop} {
-    width: calc(100% - max(27%, 380px));
-  }
-
-  ${media.tabletOnly} {
-    width: 56%;
-  }
-
-  ${media.mobile} {
-    display: none;
-  }
-`;
+// 처음 온 사람이 이어서 가입할 수 있는지 알려 준다. 모집 일정을 받기 전이거나 받지 못했으면 아무 말도 하지 않는다
+const useSignUpGuide = () => {
+  const { data: schedule } = useQuery(signUpQueries.recruitmentSchedule());
+  const recruitment = useRecruitment();
+  if (!schedule) return '';
+  return recruitment
+    ? '처음 오셨다면 회원가입으로 이어져요.'
+    : '지금은 모집 기간이 아니라서 부원만 로그인할 수 있어요.';
+};
 
 const Login = () => {
-  const navigate = useNavigate();
-
-  const moveMain = () => {
-    navigate('/');
-  };
-
-  const moveLogin = (method: string) => {
-    window.location.href = `${import.meta.env.VITE_API_URL}/login/oauth2/authorization/${method}`;
-  };
+  const signUpGuide = useSignUpGuide();
+  const state = useLocation().state as LoginState | null;
 
   return (
-    <>
-      <LoginPage width="100%" height="100vh">
-        <LoginPanel
-          width="27%"
-          height="80%"
-          direction="column"
-          $padding="0 45px"
-          $margin="0 auto"
-          $justifycontent="space-evenly"
-        >
-          <LoginContent>
-            <LoginLogo width="150px" $margin="0 0 30px 0" $pointer onClick={() => moveMain()}>
-              <Img src="/images/ibas-main-logo_navy.png" />
-            </LoginLogo>
-
-            <LoginOptions width="80%">
-              <HrSect>소셜 로그인</HrSect>
-              <OAuthButton
-                $backgroundColor="wh"
-                width="250px"
-                height="40px"
-                $margin="10px 0"
-                $padding="8px"
-                $pointer
-                radius={4}
-                $border="1px solid"
-                $borderColor="grey1"
-                $justifycontent="start"
-                onClick={() => moveLogin('google')}
-              >
-                <FlexDiv width="18px" $margin="0 22px 0 0 ">
-                  <Img src="/images/google.png" />
-                </FlexDiv>
-                <FlexDiv>
-                  <Div>
-                    <P fontSize="sm">Google 계정으로 로그인</P>
-                  </Div>
-                </FlexDiv>
-              </OAuthButton>
-              <NaverButton
-                $backgroundColor="wh"
-                width="250px"
-                height="40px"
-                $margin="0 0 10px 0"
-                $padding="8px"
-                $pointer
-                radius={4}
-                $justifycontent="start"
-                $borderColor="wh"
-                onClick={() => moveLogin('naver')}
-              >
-                <FlexDiv width="16px" $margin="0 24px 0 0 ">
-                  <Img src="/images/naver.png" />
-                </FlexDiv>
-                <FlexDiv>
-                  <Div>
-                    <P fontSize="sm" color="wh">
-                      네이버 계정으로 로그인
-                    </P>
-                  </Div>
-                </FlexDiv>
-              </NaverButton>
-
-              <KakaoButton
-                $backgroundColor="wh"
-                width="250px"
-                height="40px"
-                $padding="8px"
-                $pointer
-                radius={4}
-                $justifycontent="start"
-                $borderColor="wh"
-                onClick={() => moveLogin('kakao')}
-              >
-                <FlexDiv width="16px" $margin="0 24px 0 0 ">
-                  <Img src="/images/kakao.svg" />
-                </FlexDiv>
-                <FlexDiv>
-                  <Div>
-                    <P fontSize="sm">카카오 계정으로 로그인</P>
-                  </Div>
-                </FlexDiv>
-              </KakaoButton>
-            </LoginOptions>
-          </LoginContent>
-          <FlexDiv>
-            <Div>
-              <Copyright fontSize="xs" fontWeight={300} $lineHeight={1.3}>
-                ©INHA BAS All rights reserved.
-              </Copyright>
-            </Div>
-            <Div>
-              <Copyright fontSize="xs" fontWeight={300} $lineHeight={1.3}>
-                Developed by 양태영, 신승연, 김채림, 윤예진, 유동현
-              </Copyright>
-            </Div>
-          </FlexDiv>
-        </LoginPanel>
-        <LoginBackground width="73%" height="100vh" overflow="hidden">
-          <Img src="/images/member-background.jpg" />
-        </LoginBackground>
-      </LoginPage>
-    </>
+    <MemberLayout centered>
+      <h1 className="text-title">로그인</h1>
+      <p className="mt-3 min-h-[2lh] text-body text-foreground-sub">
+        쓰고 있는 소셜 계정으로 로그인해요. {signUpGuide}
+      </p>
+      <ul className="mt-10 flex flex-col gap-3">
+        {PROVIDERS.map(({ id, label, logo, tone }) => (
+          <li key={id}>
+            {/* 백엔드가 소셜 로그인 화면으로 보낸 뒤 /login/process로 돌려보낸다 */}
+            <a
+              href={`${import.meta.env.VITE_API_URL}/login/oauth2/authorization/${id}`}
+              onClick={() => saveReturnPath(state?.returnTo)}
+              className={cn(
+                'relative flex min-h-14 items-center justify-center rounded-lg px-14 text-body font-semibold hover:bg-linear-to-b hover:from-black/8 hover:to-black/8',
+                tone,
+              )}
+            >
+              <img src={logo} alt="" width={20} height={20} className="absolute left-5 size-5" />
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </MemberLayout>
   );
 };
 

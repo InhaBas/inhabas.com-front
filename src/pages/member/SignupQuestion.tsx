@@ -1,253 +1,148 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useSetRecoilState } from 'recoil';
-import styled from 'styled-components';
+import { type FormEvent, useState } from 'react';
 
-import { signUpMutations, signUpQueries } from '../../queries/signUp';
-import { relogin } from '../../recoil/frontState';
-import Button from '../../styles/assets/Button';
-import { Div, FlexDiv } from '../../styles/assets/Div';
-import Img from '../../styles/assets/Img';
-import { TextArea } from '../../styles/assets/Input';
-import P from '../../styles/assets/P';
-import { media } from '../../styles/theme';
+import LoadStatus from '@/components/common/LoadStatus';
+import MemberLayout from '@/components/member/MemberLayout';
+import SignupClosed from '@/components/member/SignupClosed';
+import SignupComplete from '@/components/member/SignupComplete';
+import { Button } from '@/components/ui/button';
+import { FieldMessage } from '@/components/ui/text-field';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  MAX_ANSWER_LENGTH,
+  toSignUpAnswers,
+  toSignUpAnswersForm,
+  validateSignUpAnswers,
+} from '@/functions/signUpFunctions';
+import { useFieldErrors } from '@/hooks/useFieldErrors';
+import { useFormSnapshot } from '@/hooks/useFormSnapshot';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { notify } from '@/lib/notify';
+import { isSignUpClosedError } from '@/queries/apiErrorEffects';
+import { signUpMutations, signUpQueries } from '@/queries/signUp';
+import type { answersInterface, questionnariesInterface } from '@/types/ibas/TypeMember';
 
-const QuestionPage = styled(FlexDiv)`
-  ${media.mobile} {
-    height: auto;
-    min-height: 100vh;
-    align-items: flex-start;
-  }
-`;
+interface QuestionFormProps {
+  questions: questionnariesInterface[];
+  savedAnswers: answersInterface[];
+}
 
-const QuestionPanel = styled(FlexDiv)`
-  ${media.tabletOnly} {
-    width: 60%;
-    padding: 0 32px;
-  }
-
-  ${media.mobile} {
-    width: 100%;
-    height: auto;
-    min-height: 100vh;
-    margin: 0;
-    padding: 32px 20px;
-  }
-`;
-
-const QuestionScroll = styled(FlexDiv)`
-  ${media.mobile} {
-    width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-`;
-
-const QuestionList = styled(FlexDiv)`
-  ${media.mobile} {
-    height: auto;
-    align-content: flex-start;
-
-    p {
-      white-space: normal;
-      overflow: visible;
-      text-overflow: clip;
-    }
-
-    textarea {
-      max-width: 100%;
-    }
-  }
-`;
-
-const QuestionTitle = styled(P).attrs({ $whiteSpace: 'normal' })`
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  line-height: 1.5;
-`;
-
-const QuestionActions = styled(FlexDiv)`
-  ${media.mobile} {
-    gap: 12px;
-    margin-top: 32px;
-  }
-`;
-
-const QuestionButton = styled(Button)`
-  min-width: 110px;
-
-  ${media.desktop} {
-    width: auto;
-    min-width: 110px;
-  }
-
-  ${media.tablet} {
-    width: auto;
-    min-width: 110px;
-  }
-
-  ${media.mobile} {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-  }
-`;
-
-const QuestionBackground = styled(Div)`
-  ${media.tabletOnly} {
-    width: 40%;
-  }
-
-  ${media.mobile} {
-    display: none;
-  }
-`;
-
-const SignupQuestion = () => {
-  const navigate = useNavigate();
-
-  const ref = useRef<any[]>([]);
-  const completeMutation = useMutation(signUpMutations.complete());
+const QuestionForm = ({ questions, savedAnswers }: QuestionFormProps) => {
+  const [form, setForm] = useState(() => toSignUpAnswersForm(savedAnswers));
+  // 서버에 저장돼 있는 답변. 임시저장하면 그때 보낸 답변으로 바뀐다
+  const [savedForm, setSavedForm] = useState(form);
+  // 마지막으로 누른 버튼. 임시저장은 빈 답을 오류로 보지 않는다
+  const [lastAction, setLastAction] = useState<'save' | 'submit'>('submit');
   const saveMutation = useMutation(signUpMutations.saveAnswers());
-  const setReload = useSetRecoilState(relogin);
+  const completeMutation = useMutation(signUpMutations.complete());
+  const isPending = saveMutation.isPending || completeMutation.isPending;
 
-  /*
-        회원가입 질문 리스트 호출
-    */
-  const { data: question } = useQuery(signUpQueries.questionnaires());
+  useUnsavedChanges(
+    () =>
+      !completeMutation.isSuccess &&
+      questions.some(({ id }) => (form[id] ?? '') !== (savedForm[id] ?? '')),
+  );
 
-  /*
-        회원가입 답변 저장을 한 이력이 있는 경우 저장된 답변 내용 호출.
-        새로고침으로 토큰이 재발급되면 공통 refresh 흐름이 이 조회를 다시 가져온다
-    */
-  const { data: answer } = useQuery(signUpQueries.answers());
+  const validate = (action: 'save' | 'submit') =>
+    validateSignUpAnswers(questions, form, { requireAll: action === 'submit' });
+  const { formRef, check, errors } = useFieldErrors(validate(lastAction));
 
-  /*
-        회원가입 답변 유효성 검사 후 PUT fetch
-    */
-  const sendInput = () => {
-    let check = true;
-    if (question) {
-      Object.values(question).forEach((item: any, idx: number) => {
-        if (check && ref.current[idx].value === '') {
-          alert(`'${item.question}' 항목을 입력해 주세요`);
-          check = false;
-        }
-      });
-
-      if (check) {
-        let inputData = Object.values(question).map((item: any, idx: number) => ({
-          questionId: item.id,
-          content: ref.current[idx]?.value,
-        }));
-
-        /*
-          회원가입 완료가 된 경우
-          토큰에 저장되어 있는 정보가 달라지므로, 회원 가입 후에는 항상 reload 해주어야 함
-        */
-        completeMutation.mutate(inputData, {
-          onSuccess: () => {
-            alert('회원가입을 축하합니다!');
-            setReload(true);
-            navigate('/');
-          },
-        });
-      }
-    }
+  const checkFor = (action: 'save' | 'submit') => {
+    setLastAction(action);
+    return check(validate(action));
   };
 
-  /*
-        회원가입 답변 POST fetch
-    */
-  const saveInput = () => {
-    let check = true;
-    if (question) {
-      if (check) {
-        let inputData = Object.values(question).map((item: any, idx: number) => ({
-          questionId: item.id,
-          content: ref.current[idx]?.value,
-        }));
-
-        saveMutation.mutate(inputData, {
-          onSuccess: () => {
-            alert('답변이 저장되었습니다.');
-          },
-        });
-      }
-    }
+  const save = () => {
+    if (isPending || !checkFor('save')) return;
+    saveMutation.mutate(toSignUpAnswers(questions, form), {
+      onSuccess: () => {
+        setSavedForm(form);
+        notify.success('답변을 저장했어요');
+      },
+    });
   };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (isPending || !checkFor('submit')) return;
+    completeMutation.mutate(toSignUpAnswers(questions, form));
+  };
+
+  if (completeMutation.isSuccess) return <SignupComplete />;
 
   return (
-    <>
-      <QuestionPage width="100%" height="100vh">
-        <QuestionPanel
-          width="56%"
-          height="85%"
-          direction="column"
-          $padding="0 45px"
-          $margin="0 auto"
-          $justifycontent="space-evenly"
-        >
-          <QuestionScroll width="90%" height="100%" overflow="auto">
-            <QuestionList width="100%" height="100%">
-              {question &&
-                Object.values(question).map((item: any, idx: number) => {
-                  return (
-                    <Div
-                      width="100%"
-                      $margin={idx === 0 ? '0' : '30px 0 0 0'}
-                      key={`question${idx}`}
-                    >
-                      <QuestionTitle fontWeight={700}>{item.question}</QuestionTitle>
-                      <TextArea
-                        defaultValue={(answer && answer[idx]?.content) || ''}
-                        ref={(el: never) => (ref.current[idx] = el)}
-                        height="150px"
-                        width="100%"
-                        $margin="10px 0 0 0"
-                      />
-                    </Div>
-                  );
-                })}
-              <QuestionActions width="100%" $justifycontent="end">
-                <QuestionButton
-                  display="flex"
-                  $backgroundColor="grey3"
-                  $margin="50px 30px "
-                  $padding="12px 15px"
-                  $borderRadius={2}
-                  $HBackgroundColor="grey"
-                  width="15%"
-                  disabled={saveMutation.isPending}
-                  onClick={() => saveInput()}
+    <MemberLayout>
+      <p className="mb-1 text-caption font-semibold text-secondary-foreground">2단계 중 2단계</p>
+      <h1 className="text-title">지원 질문에 답해 주세요</h1>
+      <p className="mt-3 text-body text-foreground-sub">
+        임시저장하면 나중에 다시 로그인해서 이어 쓸 수 있어요.
+      </p>
+
+      <form ref={formRef} noValidate onSubmit={submit} className="mt-8 flex flex-col gap-8">
+        {questions.map(({ id, question }) => {
+          const fieldId = `signup-question-${id}`;
+          const answer = form[id] ?? '';
+
+          return (
+            <div key={id} data-field>
+              <label htmlFor={fieldId} className="mb-2 block text-label whitespace-pre-line">
+                {question}
+              </label>
+              <Textarea
+                id={fieldId}
+                value={answer}
+                onChange={(event) => setForm((prev) => ({ ...prev, [id]: event.target.value }))}
+                aria-invalid={errors[id] ? true : undefined}
+                aria-describedby={`${errors[id] ? `${fieldId}-error ` : ''}${fieldId}-count`}
+                className="min-h-36"
+              />
+              <div className="flex items-start justify-between gap-4">
+                <FieldMessage id={`${fieldId}-error`} error={errors[id]} />
+                <p
+                  id={`${fieldId}-count`}
+                  className="mt-1.5 ml-auto shrink-0 text-caption text-muted-foreground"
                 >
-                  <P color="wh">임시저장</P>
-                </QuestionButton>
-                <QuestionButton
-                  display="flex"
-                  $backgroundColor="bgColor"
-                  $margin="50px 0"
-                  $padding="12px 15px"
-                  $borderRadius={2}
-                  $HBackgroundColor="bgColorHo"
-                  width="15%"
-                  disabled={completeMutation.isPending}
-                  onClick={() => sendInput()}
-                >
-                  <P color="wh">제출</P>
-                </QuestionButton>
-              </QuestionActions>
-            </QuestionList>
-          </QuestionScroll>
-        </QuestionPanel>
-        <QuestionBackground width="44%" height="100vh" overflow="hidden">
-          <Img src="/images/member-background.jpg" />
-        </QuestionBackground>
-      </QuestionPage>
-    </>
+                  {answer.length} / {MAX_ANSWER_LENGTH}자
+                </p>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" size="lg" loading={saveMutation.isPending} onClick={save}>
+            임시저장
+          </Button>
+          <Button type="submit" size="lg" loading={completeMutation.isPending}>
+            제출하기
+          </Button>
+        </div>
+      </form>
+    </MemberLayout>
   );
+};
+
+/*
+  가입 2단계(학생만). 임시저장한 답변이 있으면 채워 둔다.
+  새로고침으로 토큰이 재발급되면 공통 refresh 흐름이 답변 조회를 다시 가져온다
+*/
+const SignupQuestion = () => {
+  const questionsQuery = useQuery(signUpQueries.questionnaires());
+  const answersQuery = useQuery(signUpQueries.answers());
+  const savedAnswers = useFormSnapshot(answersQuery.data);
+
+  if (isSignUpClosedError(answersQuery.error)) return <SignupClosed />;
+  if (!questionsQuery.data || !savedAnswers) {
+    return (
+      <MemberLayout centered>
+        <LoadStatus
+          query={questionsQuery.data ? answersQuery : questionsQuery}
+          label="지원 질문을"
+        />
+      </MemberLayout>
+    );
+  }
+  return <QuestionForm questions={questionsQuery.data} savedAnswers={savedAnswers} />;
 };
 
 export default SignupQuestion;

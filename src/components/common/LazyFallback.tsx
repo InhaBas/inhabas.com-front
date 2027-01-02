@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 interface LazyFallbackProps {
   // '글 편집기를'처럼 조사까지 넣은 이름
   label: string;
-  failed: boolean;
+  failed?: boolean;
 }
 
-// useLazyModule로 받는 부품의 자리. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
-const LazyFallback = ({ label, failed }: LazyFallbackProps) => (
-  <div className="tw-base grid min-h-40 place-items-center text-center">
+// 내려받는 부품(편집기, 본문 보기)의 자리. 조회하는 내용의 자리는 LoadStatus가 맡는다. 받는 동안에는 도는 아이콘을, 실패하면 새로고침 버튼을 보여 준다
+const LazyFallback = ({ label, failed = false }: LazyFallbackProps) => (
+  <div className="grid min-h-40 place-items-center text-center">
     {failed ? (
       <div className="flex flex-col items-center gap-3">
         <p className="text-body text-foreground-sub">{label} 불러오지 못했어요</p>

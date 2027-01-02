@@ -3,38 +3,7 @@ import { atom } from 'recoil';
 import { getFailRefreshing, setFailRefreshing, subscribeFailRefreshing } from '../api/token';
 import { modalInterface } from '../types/TypeCommon';
 
-// common
-export const checkedList = atom({
-  key: 'checkedList',
-  default: [] as number[],
-});
-
-export const _checkedList = atom({
-  key: '_checkedList',
-  default: [] as number[],
-});
-
-export const __checkedList = atom({
-  key: '__checkedList',
-  default: [] as number[],
-});
-
-export const checkOne = atom({
-  key: 'checkOne',
-  default: 0,
-});
-
-export const menuId = atom({
-  key: 'menuId',
-  default: 0,
-});
-
 // login
-export const relogin = atom({
-  key: 'relogin',
-  default: false,
-});
-
 export const majorSelected = atom({
   key: 'majorSelected',
   default: { college: '', major: '' },
@@ -58,12 +27,6 @@ export const modalOpen = atom({
 export const selectedFile = atom<any[]>({
   key: 'selectedFile',
   default: [],
-});
-
-// bank
-export const bankSupportRejectReasonInfo = atom({
-  key: 'bankSupportRejectReasonInfo',
-  default: '',
 });
 
 // src/api/token.ts 저장소와 양방향 동기화한다. refresh 흐름은 React 밖에서 저장소만 쓴다

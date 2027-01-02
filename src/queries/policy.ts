@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+import { retryOnExpiredToken } from './apiErrorEffects';
 import { queryClient } from './queryClient';
 import { getPolicy, updatePolicy } from '../api/policy';
 import { policyInterface } from '../types/TypeCommon';
@@ -20,7 +21,7 @@ export const policyMutations = {
   update: () =>
     mutationOptions({
       mutationFn: ({ id, body }: { id: string; body: Pick<policyInterface, 'content'> }) =>
-        updatePolicy(id, body),
+        retryOnExpiredToken(() => updatePolicy(id, body)),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: policyQueries.details() });
       },

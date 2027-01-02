@@ -12,15 +12,6 @@ export interface boardListInterface {
   isPinned?: boolean;
 }
 
-// 백엔드 BoardCountDto (/board/count, /project/count)
-export interface boardCountInterface {
-  menuId: number;
-  priority: number;
-  type: string; // MenuType. 'STORAGE'는 opensource 게시판이다
-  menuName: string;
-  count: number;
-}
-
 // 백엔드 PagedPinnedResponseDto. 장학회 게시판(PagedResponseDto)은 pinnedData가 없다
 export interface boardListResponseInterface extends pagedResponseInterface<boardListInterface> {
   pinnedData?: boardListInterface[];

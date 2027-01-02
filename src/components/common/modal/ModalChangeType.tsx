@@ -1,69 +1,77 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useSetRecoilState } from 'recoil';
 
-import { myInfoMutations } from '../../../queries/myInfo';
-import { modalOpen } from '../../../recoil/frontState';
-import Button from '../../../styles/assets/Button';
-import { Div, FlexDiv } from '../../../styles/assets/Div';
-import P from '../../../styles/assets/P';
-import Dropdown from '../Dropdown';
+import { Button } from '@/components/ui/button';
 import { notify } from '@/lib/notify';
+import { myInfoMutations } from '@/queries/myInfo';
+import { modalOpen } from '@/recoil/frontState';
+
+const TYPE_OPTIONS = [
+  { value: 'GRADUATED', label: '졸업생' },
+  { value: 'BACHELOR', label: '대학원생' },
+];
 
 const ModalChangeType = () => {
   const setOpen = useSetRecoilState(modalOpen);
-
   const updateMutation = useMutation(myInfoMutations.updateDetail());
-  const [typeValue, setTypeValue] = useState('');
+  const [selectedType, setSelectedType] = useState('');
+  const [error, setError] = useState('');
 
-  // select 값 선택에 따른 state 변경 이벤트
-  const handleTypeChange = (value: string) => {
-    // 선택된 값을 업데이트
-    setTypeValue(value);
-  };
-
-  /* 타입 수정 fetch */
-  const changeType = () => {
-    const inputData = {
-      type: typeValue,
-    };
-
-    if (inputData.type !== '') {
-      updateMutation.mutate(inputData, {
+  const changeType = (event: FormEvent) => {
+    event.preventDefault();
+    if (updateMutation.isPending) return;
+    if (selectedType === '') {
+      setError('바꿀 구분을 골라 주세요');
+      return;
+    }
+    updateMutation.mutate(
+      { type: selectedType },
+      {
         onSuccess: () => {
-          notify.success('소속을 수정했어요');
+          notify.success('구분을 변경했어요');
           setOpen(false);
         },
-      });
-    }
+      },
+    );
   };
 
   return (
-    <FlexDiv width="100%" height="200px" direction="column" $justifycontent="space-around">
-      <Div width="100%" $margin="0 10px 0 0 ">
-        <Dropdown
-          label="승인여부"
-          options={['졸업생', '대학원생']}
-          value={['GRADUATED', 'BACHELOR']}
-          onChange={handleTypeChange}
-        />
-      </Div>
-      <FlexDiv width="100%">
-        <Button
-          $backgroundColor="bgColor"
-          $HBackgroundColor="bgColorHo"
-          $borderRadius={3}
-          width="100%"
-          height="40px"
-          disabled={updateMutation.isPending}
-          onClick={() => changeType()}
-        >
-          <P color="wh" fontWeight={400}>
-            수정
-          </P>
-        </Button>
-      </FlexDiv>
-    </FlexDiv>
+    <form onSubmit={changeType} className="flex flex-col gap-5">
+      <p className="text-body text-foreground-sub">
+        졸업했다면 바꿔 주세요. 바꾼 뒤에는 직접 되돌릴 수 없어요.
+      </p>
+      <div>
+        <div role="radiogroup" aria-label="구분">
+          {TYPE_OPTIONS.map(({ value, label }) => (
+            <label
+              key={value}
+              className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-label hover:bg-accent has-checked:bg-secondary has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ring"
+            >
+              {label}
+              <input
+                type="radio"
+                name="memberType"
+                checked={selectedType === value}
+                onChange={() => {
+                  setSelectedType(value);
+                  setError('');
+                }}
+                className="size-6 shrink-0 accent-primary outline-none"
+              />
+            </label>
+          ))}
+        </div>
+        {error && (
+          <p role="alert" className="mt-1.5 text-caption text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+      <Button type="submit" size="lg" loading={updateMutation.isPending}>
+        변경하기
+      </Button>
+    </form>
   );
 };
 

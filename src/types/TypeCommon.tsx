@@ -1,16 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-// headerNav & headerTitle
-export interface menuInterface {
-  menuId?: number;
-  priority?: number;
-  name: string;
-  type?: string;
-  description: string;
-  url?: string;
-}
-
-// 상단 메뉴, 햄버거 메뉴, 하단 탭
+// 상단 메뉴, 하단 탭, 모바일 메인 아래쪽 목록
 export interface NavItem {
   name: string;
   path: string;

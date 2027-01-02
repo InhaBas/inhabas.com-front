@@ -1,87 +1,24 @@
-import { useEffect } from 'react';
-import { Route, Routes, useNavigate } from 'react-router-dom';
-import { useRecoilValue } from 'recoil';
+import { Fragment } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
-import { GetRoleAuthorization } from '../functions/authFunctions';
-import BoardCreate from '../pages/board/BoardCreate';
-import BoardDetail from '../pages/board/BoardDetail';
-import BoardList from '../pages/board/BoardList';
-import { useMyRole } from '../queries/myInfo';
-import { failRefreshing } from '../recoil/frontState';
+import { BOARDS } from '@/constants/boards';
+import BoardCreate from '@/pages/board/BoardCreate';
+import BoardPage from '@/pages/board/BoardPage';
 
-const BoardRoute = () => {
-  const navigate = useNavigate();
-  const { isAuthorizedOverBasic, isAuthorizedOverSecretary, isAuthorizedOverDeactivate } =
-    GetRoleAuthorization();
-  const role = useMyRole();
-  const isNotLogin = useRecoilValue(failRefreshing);
-
-  useEffect(() => {
-    if (role !== '') {
-      if (
-        !isNotLogin &&
-        !isAuthorizedOverBasic &&
-        !isAuthorizedOverSecretary &&
-        !isAuthorizedOverDeactivate
-      ) {
-        alert('권한이 없습니다');
-        setTimeout(() => {
-          navigate(-1); // 이전 페이지로 돌아감
-        }, 0);
-      }
-    }
-  }, [role]);
-
-  return (
-    <Routes>
-      {isAuthorizedOverDeactivate && (
-        <>
-          <Route path="notice" element={<BoardList />} />
-          <Route path="notice/detail/:id" element={<BoardDetail />} />
-
-          <Route path="alpha" element={<BoardList />} />
-          <Route path="alpha/detail/:id" element={<BoardDetail />} />
-
-          <Route path="beta" element={<BoardList />} />
-          <Route path="beta/detail/:id" element={<BoardDetail />} />
-
-          <Route path="opensource/create" element={<BoardCreate />} />
-        </>
-      )}
-
-      {isAuthorizedOverBasic && (
-        <>
-          <Route path="alpha/create" element={<BoardCreate />} />
-          <Route path="beta/create" element={<BoardCreate />} />
-        </>
-      )}
-
-      {isAuthorizedOverSecretary && (
-        <>
-          <Route path="notice/create" element={<BoardCreate />} />
-        </>
-      )}
-
-      <Route path="opensource" element={<BoardList />} />
-      <Route path="opensource/detail/:id" element={<BoardDetail />} />
-
-      <Route path="sponsor" element={<BoardList />} />
-      <Route path="sponsor/detail/:id" element={<BoardDetail />} />
-      <Route path="sponsor/create" element={<BoardCreate />} />
-
-      <Route path="usage" element={<BoardList />} />
-      <Route path="usage/detail/:id" element={<BoardDetail />} />
-      <Route path="usage/create" element={<BoardCreate />} />
-
-      {/* update */}
-      <Route path="opensource/update/:id" element={<BoardCreate />} />
-      <Route path="alpha/update/:id" element={<BoardCreate />} />
-      <Route path="beta/update/:id" element={<BoardCreate />} />
-      <Route path="notice/update/:id" element={<BoardCreate />} />
-      <Route path="sponsor/update/:id" element={<BoardCreate />} />
-      <Route path="usage/update/:id" element={<BoardCreate />} />
-    </Routes>
-  );
-};
+// 권한은 화면이 useBoardAccess로 확인하고, 볼 수 없으면 그 자리에서 이유를 알린다
+const BoardRoute = () => (
+  <Routes>
+    {BOARDS.map((board) => (
+      <Fragment key={board}>
+        {/* 두 주소가 key가 같은 화면을 쓰므로 글을 골라도 목록이 그대로 남고, 게시판이 바뀌면 새로 그린다 */}
+        <Route path={board} element={<BoardPage key={board} board={board} />} />
+        <Route path={`${board}/detail/:id`} element={<BoardPage key={board} board={board} />} />
+        <Route path={`${board}/create`} element={<BoardCreate key={board} board={board} />} />
+        <Route path={`${board}/update/:id`} element={<BoardCreate key={board} board={board} />} />
+      </Fragment>
+    ))}
+    <Route path="*" element={<Navigate to="/notfound" replace />} />
+  </Routes>
+);
 
 export default BoardRoute;

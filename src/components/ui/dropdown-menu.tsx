@@ -12,6 +12,8 @@ const DropdownMenu = (props: MenuPrimitive.Root.Props) => (
   <MenuPrimitive.Root modal={false} {...props} />
 );
 
+type DropdownMenuActions = MenuPrimitive.Root.Actions;
+
 const DropdownMenuTrigger = MenuPrimitive.Trigger;
 
 interface DropdownMenuContentProps extends Omit<MenuPrimitive.Popup.Props, 'className'> {
@@ -28,7 +30,7 @@ const DropdownMenuContent = ({
     <MenuPrimitive.Positioner className="z-20" align={align} sideOffset={8} collisionPadding={12}>
       <MenuPrimitive.Popup
         className={cn(
-          'tw-base max-h-(--available-height) w-66 overflow-y-auto rounded-xl border bg-popover p-2.5 shadow-float outline-none',
+          'max-h-(--available-height) w-66 overflow-y-auto rounded-xl border bg-popover p-2.5 shadow-float outline-none',
           className,
         )}
         {...props}
@@ -60,6 +62,7 @@ const DropdownMenuLinkItem = (props: Omit<MenuPrimitive.LinkItem.Props, 'classNa
 
 export {
   DropdownMenu,
+  type DropdownMenuActions,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,

@@ -17,6 +17,18 @@ export function isTokenExpiredError(error: unknown) {
   );
 }
 
+// 모집 기간이 아니라서 막힌 가입 요청인지. S001은 예산 신청의 오류 코드와 겹쳐 경로까지 본다
+export function isSignUpClosedError(error: unknown) {
+  return (
+    error instanceof ApiError && error.path.startsWith('/signUp') && error.body?.code === 'S001'
+  );
+}
+
+// 화면에 "불러오지 못했어요"를 보여 줄 실패인지. 토큰 만료는 refresh 흐름이 곧 다시 조회하므로 실패로 치지 않는다
+export function isLoadFailure(error: unknown) {
+  return Boolean(error) && !isTokenExpiredError(error);
+}
+
 // ---- 라우터 밖에서 navigate ----
 
 let navigate: NavigateFunction | null = null;
@@ -60,10 +72,24 @@ async function runRefresh() {
   });
 }
 
+/*
+  글을 오래 쓰면 저장할 때 토큰이 만료돼 있다. 토큰을 갱신하고 한 번만 다시 보낸다.
+  로그인이 필요한 뮤테이션은 모두 mutationFn을 이것으로 감싼다
+*/
+export async function retryOnExpiredToken<T>(send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    if (!isTokenExpiredError(error)) throw error;
+    await refreshAccessTokenOnce();
+    return send();
+  }
+}
+
 // ---- 공통 에러 처리 ----
 
-// QueryCache·MutationCache의 onError에 연결한다. 옛 useFetch의 알림·navigate 분기를 그대로 옮겼다
-export function handleApiError(error: unknown) {
+// QueryCache의 onError에 연결한다. 볼 수 없는 화면이면 다른 화면으로 옮긴다
+export function handleQueryError(error: unknown) {
   if (!(error instanceof ApiError)) {
     console.error(error);
     return;
@@ -76,6 +102,9 @@ export function handleApiError(error: unknown) {
     refreshAccessTokenOnce();
     return;
   }
+
+  // 가입 화면이 모집 기간이 아니라고 안내한다(SignupClosed)
+  if (isSignUpClosedError(error)) return;
 
   // 코드와 메시지를 보고 문의할 수 있게 오래 띄운다
   notify.error('웹 팀에 문의해 주세요', {
@@ -96,6 +125,41 @@ export function handleApiError(error: unknown) {
   }
 
   if (body.status === 404) {
-    navigate?.('/notfound');
+    // 뒤로 가기를 눌렀을 때 없는 화면으로 되돌아가지 않게 기록을 바꿔치기한다
+    navigate?.('/notfound', { replace: true });
   }
+}
+
+// MutationCache의 onError에 연결한다. 쓰던 글이 사라지지 않게 화면을 옮기지 않고 알리기만 한다
+export function handleMutationError(error: unknown) {
+  if (!(error instanceof ApiError)) {
+    console.error(error);
+    notify.error('요청을 보내지 못했어요', {
+      description: '인터넷 연결을 확인하고 다시 시도해 주세요.',
+    });
+    return;
+  }
+
+  // retryOnExpiredToken이 토큰을 갱신하지 못했다. App.tsx의 알림과 문구가 같아 겹쳐 뜨지 않는다
+  if (isTokenExpiredError(error)) {
+    notify.warning('로그인을 해주세요');
+    return;
+  }
+
+  if (isSignUpClosedError(error)) {
+    notify.error('지원 기간이 아니라서 보내지 못했어요', {
+      description: '쓴 글이 필요하면 복사해 두세요.',
+      timeout: 10000,
+    });
+    return;
+  }
+
+  notify.error('요청을 처리하지 못했어요', { description: describeFailure(error), timeout: 10000 });
+}
+
+function describeFailure({ httpStatus, body }: ApiError) {
+  const code = body?.code ? ` (${body.code})` : '';
+  if (httpStatus === 404) return `이미 지워졌거나 찾을 수 없어요.${code}`;
+  if (httpStatus < 500 && body?.message) return `${body.message}${code}`;
+  return `잠시 뒤에 다시 시도해 주세요. 계속 안 되면 웹 팀에 알려 주세요.${code}`;
 }

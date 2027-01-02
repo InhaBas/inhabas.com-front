@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
+import { useRecoilState } from 'recoil';
 
 import Logo from '@/components/common/Logo';
-import MobileMenu from '@/components/common/MobileMenu';
 import NavItemIcon from '@/components/common/NavItemIcon';
-import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
+  type DropdownMenuActions,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -19,30 +18,51 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  ALL_MENU_PATH,
   findCurrentItem,
   isCurrentGroup,
-  isPublicPath,
   MY_GROUP,
   NAV_GROUPS,
 } from '@/constants/navMenu';
-import { GetRoleAuthorization } from '@/functions/authFunctions';
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn';
+import { useIsRestoringLogin } from '@/hooks/useIsRestoringLogin';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
+import { useVisibleMyGroup } from '@/hooks/useVisibleMyGroup';
+import { askConfirm } from '@/lib/confirm';
 import { cn } from '@/lib/utils';
 import { myInfoQueries, useEndSession } from '@/queries/myInfo';
 import { signUpQueries } from '@/queries/signUp';
 import { tokenAccess } from '@/recoil/backState';
-import { failRefreshing, menuId } from '@/recoil/frontState';
 import type { NavGroup } from '@/types/TypeCommon';
+
+type MenuActionsRef = RefObject<DropdownMenuActions>;
+
+interface HeaderMenuProps {
+  onOpen: (actionsRef: MenuActionsRef) => void;
+  children: ReactNode;
+}
+
+/*
+  상단 메뉴 하나. 밖에서는 actionsRef의 close()로 닫는다.
+  open 값을 바꿔 닫으면 Base UI가 눌러서 열었던 것을 잊지 않아 그 뒤로 마우스를 올려도 열리지 않는다
+*/
+const HeaderMenu = ({ onOpen, children }: HeaderMenuProps) => {
+  const actionsRef = useRef<DropdownMenuActions>(null);
+
+  return (
+    <DropdownMenu actionsRef={actionsRef} onOpenChange={(open) => open && onOpen(actionsRef)}>
+      {children}
+    </DropdownMenu>
+  );
+};
 
 const HeaderNav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isAuthorizedOverSecretary, isAuthorizedOverVice } = GetRoleAuthorization();
   const endSession = useEndSession();
   const [access, setAccess] = useRecoilState(tokenAccess);
-  const isNotLogin = useRecoilValue(failRefreshing);
-  const setCurrentMenuId = useSetRecoilState(menuId);
-  const [dialog, setDialog] = useState<'login' | 'logout' | null>(null);
+  const guardLink = useLoginGuard();
+  const openedMenu = useRef<MenuActionsRef | null>(null);
 
   /*
     로그인 상태와 내 정보 조회의 주인이다. 다른 화면은 useMyInfo()·useMyRole()로 이 결과를 구독만 한다.
@@ -58,42 +78,29 @@ const HeaderNav = () => {
   useQuery({ ...myInfoQueries.detail(), enabled: isSignedUp === true });
 
   useEffect(() => {
-    setCurrentMenuId(findCurrentItem(pathname)?.menuId ?? 0);
-    // 처음 열 때만 정한다
-  }, []);
-
-  useEffect(() => {
-    // check 가 false라면 회원가입 진행중인 사람이라는 의미. 'signing'이 되면 /signUp/check를 더 요청하지 않는다
-    if (isSignedUp === false) {
+    // check 가 false라면 회원가입 진행중인 사람이라는 의미. 'signing'이 되면 /signUp/check를 더 요청하지 않는다.
+    // 다른 조회가 토큰을 갱신하면 'signing'이 진짜 토큰으로 바뀌므로 access가 바뀔 때마다 다시 맞춘다
+    if (isSignedUp === false && access !== 'signing') {
       setAccess('signing');
     }
-  }, [isSignedUp, setAccess]);
+  }, [isSignedUp, access, setAccess]);
 
   const isLoggedIn = useIsLoggedIn();
-  const hasRole = { OverSecretary: isAuthorizedOverSecretary, OverVice: isAuthorizedOverVice };
-  const visibleMyGroup: NavGroup = {
-    ...MY_GROUP,
-    sections: MY_GROUP.sections
-      .map((section) => ({
-        ...section,
-        items: section.items.filter(({ role }) => !role || hasRole[role]),
-      }))
-      .filter((section) => section.items.length > 0),
-  };
+  const isRestoring = useIsRestoringLogin();
+  const visibleMyGroup = useVisibleMyGroup();
   const currentItem = findCurrentItem(pathname);
 
-  // 로그인해야 볼 수 있는 화면이면 옮기지 않고 그 자리에서 알린다
-  const guardLink = (event: MouseEvent, path: string) => {
-    if (isNotLogin && !isPublicPath(path)) {
-      event.preventDefault();
-      setDialog('login');
-    }
-  };
-
-  const logout = () => {
-    setDialog(null);
+  const logout = async () => {
+    const confirmed = await askConfirm({ title: '로그아웃할까요?', confirmLabel: '로그아웃' });
+    if (!confirmed) return;
     endSession();
     navigate('/');
+  };
+
+  // 메뉴는 한 번에 하나만 연다. 눌러서 연 메뉴는 마우스가 벗어나도 열려 있어 다른 메뉴와 겹친다
+  const closePreviousMenu = (opened: MenuActionsRef) => {
+    if (openedMenu.current !== opened) openedMenu.current?.current?.close();
+    openedMenu.current = opened;
   };
 
   const renderSections = (group: NavGroup) =>
@@ -116,14 +123,14 @@ const HeaderNav = () => {
 
   return (
     <>
-      <header className="tw-base sticky top-0 z-5 flex h-13 items-center justify-between bg-background px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr]">
+      <header className="sticky top-0 z-5 flex h-13 items-center justify-between bg-background px-6 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr]">
         <Link to="/" className="justify-self-start rounded-md">
           <Logo />
         </Link>
 
         <nav aria-label="주 메뉴" className="hidden md:flex">
           {NAV_GROUPS.map((group) => (
-            <DropdownMenu key={group.name}>
+            <HeaderMenu key={group.name} onOpen={closePreviousMenu}>
               {/* 스치기만 해서는 열리지 않고, 메뉴로 내려가는 동안 닫히지 않게 조금 늦춘다. 클릭과 터치로도 열린다 */}
               <DropdownMenuTrigger
                 openOnHover
@@ -137,63 +144,38 @@ const HeaderNav = () => {
                 {group.name}
               </DropdownMenuTrigger>
               <DropdownMenuContent>{renderSections(group)}</DropdownMenuContent>
-            </DropdownMenu>
+            </HeaderMenu>
           ))}
         </nav>
 
-        <div className="hidden justify-self-end md:block">
-          {isLoggedIn ? (
-            <DropdownMenu>
+        {/* 767px 이하에서 내 정보는 하단 탭의 전체에 있고, 전체 화면에는 로그인도 따로 있다 */}
+        <div
+          className={cn(
+            'justify-self-end',
+            (isLoggedIn || pathname === ALL_MENU_PATH) && 'hidden md:block',
+          )}
+        >
+          {!isRestoring && isLoggedIn && (
+            <HeaderMenu onOpen={closePreviousMenu}>
               <DropdownMenuTrigger render={<Button variant="muted" />}>
                 {MY_GROUP.name}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {renderSections(visibleMyGroup)}
-                <DropdownMenuItem onClick={() => setDialog('logout')}>
+                <DropdownMenuItem onClick={logout}>
                   <NavItemIcon icon={LogOut} tone="bg-muted text-foreground-sub" />
                   로그아웃
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
+            </HeaderMenu>
+          )}
+          {!isRestoring && !isLoggedIn && (
             <Link to="/login" className={buttonVariants({ variant: 'muted' })}>
               로그인
             </Link>
           )}
         </div>
-
-        {/* key가 바뀌면 새로 그려져 닫힌다. 뒤로 가기로 화면이 바뀔 때도 메뉴가 남지 않는다 */}
-        <MobileMenu
-          key={pathname}
-          groups={isLoggedIn ? [...NAV_GROUPS, visibleMyGroup] : NAV_GROUPS}
-          isLoggedIn={isLoggedIn}
-          onLinkClick={guardLink}
-          onLogout={() => setDialog('logout')}
-        />
       </header>
-
-      <AlertDialog
-        open={dialog === 'login'}
-        onOpenChange={() => setDialog(null)}
-        title="로그인이 필요해요"
-        description="로그인하면 볼 수 있어요."
-      >
-        <Button
-          onClick={() => {
-            setDialog(null);
-            navigate('/login');
-          }}
-        >
-          로그인하기
-        </Button>
-      </AlertDialog>
-      <AlertDialog
-        open={dialog === 'logout'}
-        onOpenChange={() => setDialog(null)}
-        title="로그아웃할까요?"
-      >
-        <Button onClick={logout}>로그아웃</Button>
-      </AlertDialog>
     </>
   );
 };

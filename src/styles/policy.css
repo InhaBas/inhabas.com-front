@@ -1,0 +1,33 @@
+/*
+  약관 본문. 한글 문서에서 붙여 넣은 HTML이라 글꼴·크기·너비가 요소마다 인라인으로 적혀 있다.
+  우리 글자 모양으로 맞추고 좁은 화면에서 넘치지 않게 하려면 !important로 이겨야 한다. Rule에서만 불러온다
+*/
+.policy-content {
+  white-space: pre-wrap;
+}
+
+.policy-content * {
+  max-width: 100%;
+  font-family: var(--font-sans) !important;
+  letter-spacing: normal !important;
+}
+
+/* Preflight가 지운 목록·링크 모양을 되살린다 */
+.policy-content ol {
+  padding-left: 1.5em;
+  list-style: decimal;
+}
+
+.policy-content ul {
+  padding-left: 1.5em;
+  list-style: disc;
+}
+
+.policy-content :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--color-foreground);
+  font-weight: 700;
+}
+
+.policy-content a {
+  text-decoration: underline;
+}

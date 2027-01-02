@@ -69,7 +69,7 @@ const Carousel = ({ images }: carouselInterface) => {
       <Dialog.Portal>
         <Dialog.Popup
           onKeyDown={handleKeyDown}
-          className="tw-base fixed inset-0 z-50 flex flex-col bg-background outline-none"
+          className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
         >
           <div className="flex items-center gap-1 border-b border-border py-1 pr-2 pl-6">
             <Dialog.Title className="flex-1 text-label">

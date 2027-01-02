@@ -119,8 +119,7 @@ package-lock.json
 ```
 
 Markdown, HTML, YAML은 **의도적으로 제외하지 않았다.** `docs/**`, `index.html`,
-`.github/workflows/*.yml`도 포매팅 대상이다. styled-components 템플릿 리터럴 안의
-CSS도 함께 포맷된다.
+`.github/workflows/*.yml`도 포매팅 대상이다.
 
 ---
 

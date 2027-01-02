@@ -330,25 +330,23 @@ return ModalComponent ? <ModalComponent /> : null;
 
 단일 파일이 너무 많은 역할을 담당. 150줄 초과 파일 목록:
 
-| 줄 수 | 파일                                                            |
-| ----- | --------------------------------------------------------------- |
-| 529   | `pages/scholarship/Scholarship.tsx`                             |
-| 475   | `pages/home/Introduce.tsx`                                      |
-| 457   | `pages/budget/BankSupportDetail.tsx`                            |
-| 394   | `pages/member/Signup.tsx`                                       |
-| 390   | `components/common/modal/ModalUpdateBankHistory.tsx`            |
-| 389   | `pages/board/BoardDetail.tsx`                                   |
-| 377   | `components/common/DragNDrop.tsx`                               |
-| 369   | `components/myInfo/MyUserTable.tsx` / `MyGraduateUserTable.tsx` |
-| 334   | `components/common/CommentList.tsx`                             |
-| 271   | `containers/myInfo/MyInfoContainer.tsx`                         |
+| 줄 수 | 파일                                                 |
+| ----- | ---------------------------------------------------- |
+| 529   | `pages/scholarship/Scholarship.tsx`                  |
+| 475   | `pages/home/Introduce.tsx`                           |
+| 457   | `pages/budget/BankSupportDetail.tsx`                 |
+| 394   | `pages/member/Signup.tsx`                            |
+| 390   | `components/common/modal/ModalUpdateBankHistory.tsx` |
+| 389   | `pages/board/BoardDetail.tsx`                        |
+| 377   | `components/common/DragNDrop.tsx`                    |
+| 334   | `components/common/CommentList.tsx`                  |
+| 271   | `containers/myInfo/MyInfoContainer.tsx`              |
 
 **리팩토링 방안:**
 
 - 로직을 Custom Hook으로 분리
 - 렌더링 부분을 하위 컴포넌트로 분리
 - TanStack Query 도입 시 data fetching 로직 제거로 자연스럽게 축소
-- `MyUserTable`, `MyGraduateUserTable`, `MyNewUserTable`은 공통 테이블 컴포넌트로 통합
 
 ---
 
@@ -356,7 +354,7 @@ return ModalComponent ? <ModalComponent /> : null;
 
 **문제점:**
 
-`fetch → blob → createElement('a') → click` 패턴이 2개 파일에 중복.
+`fetch → blob → createElement('a') → click` 패턴이 여러 파일에 중복. `src/lib/downloadFile.ts`로 뽑았고 활동 화면이 쓴다. 게시판 화면은 아직 옮기지 않았다.
 
 ```typescript
 // ❌ 동일 로직이 2곳에 중복
@@ -377,7 +375,7 @@ const onClickFileLink = useCallback(async (fileUrl: string, fileName: string) =>
 **리팩토링 방안:**
 
 ```typescript
-// src/utils/fileDownload.ts
+// src/lib/downloadFile.ts
 export const downloadFile = async (fileUrl: string, fileName: string) => {
   const response = await fetch(fileUrl);
   const blob = await response.blob();
@@ -458,7 +456,6 @@ TanStack Query 도입 후 서버 상태 atom 제거 시 함께 진행 권장.
 - `CommentList.tsx` (재귀적 렌더)
 - `Pagination.tsx`
 - `DragNDrop.tsx`
-- `MyUserTable` / `MyGraduateUserTable` / `MyNewUserTable`
 - 모달 폼 컴포넌트들
 
 **리팩토링 방안:**
@@ -581,7 +578,6 @@ src/components/common/ScrollToTop.tsx   ← return null, JSX 없음
 | --------------------------------------- | ----------------------------------- | --------------------------- |
 | `pages/myInfo/MyInfo.tsx`               | `setclicked`                        | `setClicked`                |
 | `containers/myInfo/MyInfoContainer.tsx` | `setMoalInfo`                       | `setModalInfo`              |
-| 파일명                                  | `MyStaffRuleContainter.tsx`         | `MyStaffRuleContainer.tsx`  |
 | `pages/member/Signup.tsx`               | `setSelecteMajor`                   | `setSelectedMajor`          |
 | `recoil/backState.tsx`                  | `_totalPageInfo`, `__totalPageInfo` | 의미 있는 이름으로 변경     |
 | `recoil/frontState.tsx`                 | `String[]`                          | `string[]` (래퍼 타입 금지) |
@@ -646,7 +642,7 @@ src/components/common/ScrollToTop.tsx   ← return null, JSX 없음
 
 13. [ ] useFetch 제네릭화 또는 TanStack Query로 대체
 14. [ ] Modal 컴포넌트 리팩토링 (Record 매핑)
-15. [ ] 파일 다운로드 공통 유틸 추출 (`utils/fileDownload.ts`)
+15. [ ] 파일 다운로드 공통 유틸 추출 (`src/lib/downloadFile.ts`, 게시판 화면 남음)
 16. [ ] BoardRoute 반복 패턴 config map으로 개선
 17. [ ] 긴 컴포넌트 분리 (Custom Hook, 하위 컴포넌트)
 18. [ ] `functions/` → `utils/` 폴더명 변경
