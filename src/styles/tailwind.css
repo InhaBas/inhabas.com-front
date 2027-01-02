@@ -161,6 +161,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* 포커스나 쪽 이동으로 스크롤할 때 붙박이 상단 메뉴에 가리지 않게 한다. HeaderNav의 높이와 같다 */
+  html {
+    scroll-padding-top: 3.25rem;
+
+    @media (width >= 48rem) {
+      scroll-padding-top: 4rem;
+    }
+  }
+
   ::placeholder {
     color: var(--color-muted-foreground);
   }
